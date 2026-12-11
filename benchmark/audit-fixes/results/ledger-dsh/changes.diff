@@ -1,0 +1,99 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,50 @@
++from decimal import Decimal, ROUND_HALF_UP
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Parse CSV text and yield (timestamp, currency, amount_cents, id) tuples."""
++    lines = text.replace('\r\n', '\n').splitlines()
++    
++    # Find header line and extract field names
++    header_line_idx = None
++    for i, line in enumerate(lines):
++        if ',' in line:
++            header_line_idx = i
++            break
++    
++    if header_line_idx is None:
++        return
++    
++    # Extract field names from header
++    header_fields = [f.strip() for f in lines[header_line_idx].split(',')]
++    
++    # Process data lines (skip header)
++    for line_idx, line in enumerate(lines[header_line_idx + 1:], start=header_line_idx + 2):
++        if not line:
++            continue
++        
++        fields = [f.strip() for f in line.split(',')]
++        
++        if len(fields) < 4:
++            continue
++        
++        timestamp_str, currency_str, amount_str, id_str = fields[0], fields[1], fields[2], fields[3]
++        
++        # Parse timestamp - handle ISO format with offset or Z
++        try:
++            # Remove trailing 'Z' if present and convert to UTC
++            ts_clean = timestamp_str.rstrip('Z')
++            # Parse the timestamp string (assume ISO 8601 format)
++            from datetime import datetime, timezone
++            dt = datetime.fromisoformat(ts_clean)
++        except ValueError:
++            continue
++        
++        # Round amount to cents using HALF_UP
++        try:
++            amount_decimal = Decimal(amount_str.strip())
++            amount_cents = int((amount_decimal * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
++        except Exception:
++            continue
++        
++        yield dt, currency_str.upper().strip(), amount_cents, id_str.strip()
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,37 @@
+ from parser import payments
+ 
++
+ def summarize(csv_text):
++    """Summarize CSV text into dict of 'YYYY-MM|CURRENCY' keys to signed integer cents."""
++    from datetime import datetime, timezone
++    
++    # Track seen (timestamp, currency, cents) tuples by id for deduplication
++    seen = {}  # id -> (timestamp, currency, cents)
++    
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    
++    for timestamp, currency, amount_cents, id_str in payments(csv_text):
++        # Create group key
++        group_key = timestamp.strftime('%Y-%m') + '|' + currency
++        
++        # Check for duplicate by id
++        if id_str in seen:
++            prev_ts, prev_currency, prev_cents = seen[id_str]
++            # Compare normalized values: UTC instant, currency, and rounded cents
++            if (timestamp == prev_ts and 
++                currency == prev_currency and 
++                amount_cents == prev_cents):
++                # Same payment - skip (deduplication)
++                continue
++            else:
++                # Conflicting reuse - raise ValueError
++                raise ValueError(f"Conflicting id '{id_str}': different values for timestamp={timestamp}, currency={currency}, cents={amount_cents} vs previous timestamp={prev_ts}, currency={prev_currency}, cents={prev_cents}")
++        
++        seen[id_str] = (timestamp, currency, amount_cents)
++        
++        # Add to totals
++        if group_key not in totals:
++            totals[group_key] = 0
++        totals[group_key] += amount_cents
++    
+     return totals

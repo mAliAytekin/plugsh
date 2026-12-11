@@ -262,7 +262,7 @@ registerPromptSection(s: { id: string; kind: 'static' | 'dynamic'; order?: numbe
 readonly history: readonly ChatMessage[]          // salt-okunur görünüm (D-59)
 append(msg: ChatMessage): void                    // geçmişe ekler ve günlüğe yazar
 clear(): void                                     // /clear: geçmişi boşaltır, günlüğe 'clear' kaydı yazar
-buildRequest(agent: string, messages: ChatMessage[]): Promise<{ system: string; messages: ChatMessage[] }>
+buildRequest(agent: string, messages: readonly ChatMessage[], systemOverride?: string, meta?: { model?: ModelInfo; isSubagent?: boolean; signal?: AbortSignal }): Promise<{ system: string; messages: ChatMessage[] }>
 processToolResult(r: ToolResult, meta: ToolEvent): Promise<ToolResult>
 compact(opts?: { force?: boolean; focus?: string; signal?: AbortSignal }): Promise<boolean>
 undoCompact(): Promise<boolean>                   // son compaction'ı günlükteki özgün mesajlarla geri alır (D-47)
@@ -325,6 +325,8 @@ listPages(): { plugin: string; path: string; url: string }[]  // kayıtlı tüm 
 - Sunucu ilk `route` çağrısında açılır, son yol düşünce kapanır. Yalnızca `127.0.0.1`'e bağlanır.
 - Token açılışta üretilir; ilk istekte adresten okunup çereze yazılır. Token'sız istek, `Host` başlığı yerel olmayan istek ve yazma isteklerinde yabancı `Origin` reddedilir.
 - Port `web.json`'dan gelir (varsayılan 4545); doluysa boş bir port seçilir ve `url()` onu döner.
+- Her yanıta `Content-Security-Policy`, `X-Content-Type-Options: nosniff` ve `Referrer-Policy: no-referrer` eklenir (D-74). HTML yanıtındaki her `<script` etiketine yanıt başına üretilen nonce'u sunucu ekler. Satır içi olay işleyicisi (`onclick="…"`), `javascript:` adresi, `eval` ve dış kaynak çalışmaz; olaylar `addEventListener` ile bağlanır. Eklentinin kendi CSP başlığı korunur, tarayıcı iki politikayı birlikte uygular.
+- İstek gövdesi `web.json` → `maxBodyBytes` (varsayılan 1 MiB) ile sınırlıdır; aşan istek handler'a ulaşmadan `413` alır.
 
 ### `ctx.notify` (D-45)
 

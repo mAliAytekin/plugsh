@@ -1,0 +1,30 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,25 @@
+ def reserve(state, request_id, lines):
++    # Group SKUs and sum quantities
++    sku_totals = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        if sku not in sku_totals:
++            sku_totals[sku] = 0
++        sku_totals[sku] += qty
++    
++    # Check total stock for each SKU
++    for sku, total_qty in sku_totals.items():
++        if state['stock'].get(sku, 0) < total_qty:
+             raise ValueError('insufficient stock')
+-        state['stock'][sku] -= qty
++    
++    # Check for duplicate request_id (already accepted)
++    if request_id in state.get('_requests', {}):
++        return False
++    
++    # Accept the request and update state
++    state['_requests'][request_id] = True
++    for sku, total_qty in sku_totals.items():
++        state['stock'][sku] -= total_qty
++    
+     return True

@@ -1,0 +1,15 @@
+I'll start by examining the current implementation of cursor pagination in feed.py and client.py to understand what needs to be fixed.
+Now I understand the current implementation. Let me analyze the issues:
+
+**feed.py problems:**
+1. Cursor is treated as a timestamp value (`row['ts'] > cursor`), but it should be an opaque token
+2. The cursor returned is just the last `ts`, not a proper token that can continue after any record
+3. If a record is removed, pagination doesn't work correctly because we're filtering by ts value
+4. Doesn't handle the case where limit=0 or negative
+
+**client.py problems:**
+1. Only fetches one page and returns it - doesn't consume all pages
+2. Doesn't handle ValueError for nonpositive limits
+
+Let me fix both files:
+I see the issue - when we don't return exactly `limit` items, the cursor should be `None`. Let me fix the logic:

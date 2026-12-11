@@ -263,9 +263,8 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
       const data = (await res.json()) as { models?: OllamaTagModel[] }
       const rawModels = data.models ?? []
 
-      const results: ModelInfo[] = []
-      await Promise.all(
-        rawModels.map(async (m) => {
+      const results = await Promise.all(
+        rawModels.map(async (m): Promise<ModelInfo | undefined> => {
           const modelName = m.name || m.model
           if (!modelName) return
           let showData: OllamaShowResponse | undefined
@@ -299,18 +298,18 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
               ? Math.min(nativeCtx, cfg.defaultNumCtx)
               : cfg.defaultNumCtx
 
-          results.push({
+          return {
             id: modelName,
             provider: 'ollama',
             model: modelName,
             context,
             caps,
             local: loopback && !isCloud,
-          })
+          }
         }),
       )
 
-      return results
+      return results.filter((model): model is ModelInfo => model !== undefined)
     },
 
     async *chat(req: ProviderRequest): AsyncIterable<StreamEvent> {

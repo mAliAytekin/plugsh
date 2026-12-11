@@ -345,9 +345,18 @@ export function buildBuiltinCatalog(args: CliArgs): PluginCatalogEntry[] {
 }
 
 export async function bootstrap(options: BootstrapOptions): Promise<BootstrapResult> {
+  const ctx = new Context()
+  try {
+    return await initialize(ctx, options)
+  } catch (err) {
+    await ctx.fiber.dispose()
+    throw err
+  }
+}
+
+async function initialize(ctx: Context, options: BootstrapOptions): Promise<BootstrapResult> {
   const stderr = options.stderr ?? ((line) => process.stderr.write(`${line}\n`))
   const oneShot = options.args.prompt !== undefined
-  const ctx = new Context()
 
   // 1. Core secrets registry first so session/tmp/config-fs can mask immediately
   await ctx.use(SecretRegistry)
@@ -360,8 +369,6 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
     onWarn: (msg) => stderr(`uyarı: ${msg}`),
   })
   const isResume = options.args.resume !== undefined
-  await ctx.use(SessionFsService, { deferCreate: isResume })
-  await ctx.use(TmpFsService)
 
   // 3. Resolve harness config & profile from global scope first (architecture.md step 3)
   let harnessConfig = ctx.config.load('harness', DEFAULT_HARNESS_CONFIG, { scope: 'global' })
@@ -376,9 +383,7 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
   await ctx.use(ToolRegistry)
   await ctx.use(CommandRegistry)
   await ctx.use(AgentRegistry)
-  await ctx.use(LLMService)
 
-  ctx.llm.setDiscoveryTimeout(harnessConfig.discoveryTimeoutMs)
   ctx.tools.setProfilePolicy(profile.tools)
 
   // 5. Load UI service, then verify project trust and `.dsh/plugins/*.json` hashes (D-26, D-57, D-60)
@@ -439,9 +444,13 @@ export async function bootstrap(options: BootstrapOptions): Promise<BootstrapRes
     if (!profile) {
       throw new UnknownProfileError(profileName, Object.keys(harnessConfig.profiles))
     }
-    ctx.llm.setDiscoveryTimeout(harnessConfig.discoveryTimeoutMs)
     ctx.tools.setProfilePolicy(profile.tools)
   }
+
+  await ctx.use(SessionFsService, { deferCreate: isResume })
+  await ctx.use(TmpFsService)
+  await ctx.use(LLMService)
+  ctx.llm.setDiscoveryTimeout(harnessConfig.discoveryTimeoutMs)
 
   // Record initial session header in log.jsonl for fresh sessions (resume appends after reopen)
   if (!isResume) {
@@ -586,16 +595,16 @@ export async function runCli(
   const { ctx } = result
   const oneShot = args.prompt !== undefined
 
-  if (!ctx.agent) {
-    stderr('Hata: agent-loop eklentisi yüklenemedi; oturum başlatılamıyor.')
-    return 1
-  }
-  if (!oneShot && !ctx.repl) {
-    stderr('Hata: repl eklentisi yüklenemedi; etkileşimli oturum başlatılamıyor.')
-    return 1
-  }
-
   try {
+    if (!ctx.agent) {
+      stderr('Hata: agent-loop eklentisi yüklenemedi; oturum başlatılamıyor.')
+      return 1
+    }
+    if (!oneShot && !ctx.repl) {
+      stderr('Hata: repl eklentisi yüklenemedi; etkileşimli oturum başlatılamıyor.')
+      return 1
+    }
+
     if (oneShot) {
       const run = await ctx.agent.send(args.prompt!)
       await ctx.session.append({
@@ -618,10 +627,12 @@ export async function runCli(
     stderr(`Hata: ${msg}`)
     await ctx.session.append({ t: 'end', reason: 'error' })
     return 1
+  } finally {
+    await ctx.fiber.dispose()
   }
 }
 
 if (import.meta.main) {
   const code = await runCli(process.argv.slice(2))
-  process.exit(code)
+  process.exitCode = code
 }

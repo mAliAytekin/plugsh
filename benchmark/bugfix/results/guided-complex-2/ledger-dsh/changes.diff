@@ -1,0 +1,345 @@
+--- before/debug_test.py
++++ after/debug_test.py
+@@ -0,0 +1,89 @@
++from decimal import Decimal, ROUND_HALF_UP
++import csv
++import io
++
++
++def payments(text):
++    """Parse CSV text and yield (timestamp, currency, amount_cents, id) tuples."""
++    reader = csv.reader(io.StringIO(text))
++    
++    try:
++        header = next(reader)
++    except StopIteration:
++        return
++    
++    timestamp_idx = None
++    currency_idx = None
++    amount_idx = None
++    id_idx = None
++    
++    for i, col in enumerate(header):
++        col_lower = col.strip().lower()
++        if col_lower == 'timestamp':
++            timestamp_idx = i
++        elif col_lower == 'currency':
++            currency_idx = i
++        elif col_lower == 'amount':
++            amount_idx = i
++        elif col_lower == 'id':
++            id_idx = i
++    
++    if None in [timestamp_idx, currency_idx, amount_idx, id_idx]:
++        return
++    
++    seen_payments = {}
++    
++    for row in reader:
++        if not row or all(cell.strip() == '' for cell in row):
++            continue
++        
++        timestamp = row[timestamp_idx].strip()
++        currency = row[currency_idx].strip().upper()
++        amount_str = row[amount_idx].strip()
++        id_val = row[id_idx].strip()
++        
++        try:
++            amount_decimal = Decimal(amount_str)
++            rounded_cents = int((amount_decimal * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
++        except Exception:
++            continue
++        
++        from datetime import datetime, timezone
++        
++        if timestamp.endswith('Z'):
++            dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
++        else:
++            dt = datetime.fromisoformat(timestamp)
++        
++        normalized_timestamp = dt.isoformat()
++        
++        dedup_key = (normalized_timestamp, currency, rounded_cents)
++        
++        print(f"DEBUG: id={id_val}, timestamp={timestamp}, normalized={normalized_timestamp}, currency={currency}, cents={rounded_cents}")
++        print(f"  seen_payments keys: {list(seen_payments.keys())}")
++        
++        if id_val in seen_payments:
++            prev_key = seen_payments[id_val]
++            print(f"  Found duplicate! prev_key={prev_key}, dedup_key={dedup_key}")
++            print(f"  Keys equal: {prev_key == dedup_key}")
++            raise ValueError(f"Duplicate payment detected for id '{id_val}': "
++                           f"same normalized UTC instant, currency, and rounded cents")
++        
++        seen_payments[id_val] = dedup_key
++        
++        yield timestamp, currency, rounded_cents, id_val
++
++
++# Test case 5: Deduplication - same normalized payment should raise ValueError
++csv_text_5 = """timestamp,currency,amount,id
++2024-07-01T12:00:00+00:00,USD,50.00,pay7
++2024-07-01T12:00:00+00:00,USD,30.00,pay7
++"""
++
++print("Testing deduplication:")
++try:
++    result = list(payments(csv_text_5))
++    print(f"Result: {result}")
++    print("ERROR: Should have raised ValueError!")
++except ValueError as e:
++    print(f"Correctly raised ValueError: {e}")
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,96 @@
++from decimal import Decimal, ROUND_HALF_UP
++import csv
++import io
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Parse CSV text and yield (timestamp, currency, amount_cents, id) tuples.
++    
++    - Reads header fields: timestamp, currency, amount, id by name
++    - Supports quoted fields and CRLF line endings
++    - Rounds each row to cents using Decimal HALF_UP before yielding
++    - Deduplicates by id across the file; identical normalized payment raises ValueError
++    """
++    # Parse CSV properly with header detection
++    reader = csv.reader(io.StringIO(text))
++    
++    # Get header row and find column indices
++    try:
++        header = next(reader)
++    except StopIteration:
++        return
++    
++    # Find column indices by name (case-insensitive)
++    timestamp_idx = None
++    currency_idx = None
++    amount_idx = None
++    id_idx = None
++    
++    for i, col in enumerate(header):
++        col_lower = col.strip().lower()
++        if col_lower == 'timestamp':
++            timestamp_idx = i
++        elif col_lower == 'currency':
++            currency_idx = i
++        elif col_lower == 'amount':
++            amount_idx = i
++        elif col_lower == 'id':
++            id_idx = i
++    
++    # Validate required columns exist
++    if None in [timestamp_idx, currency_idx, amount_idx, id_idx]:
++        return
++    
++    # Track seen payments for deduplication
++    # Key: (normalized_timestamp, currency_upper, rounded_cents) -> id
++    seen_payments = {}
++    
++    for row in reader:
++        # Skip empty rows
++        if not row or all(cell.strip() == '' for cell in row):
++            continue
++        
++        # Extract fields by index
++        timestamp = row[timestamp_idx].strip()
++        currency = row[currency_idx].strip().upper()
++        amount_str = row[amount_idx].strip()
++        id_val = row[id_idx].strip()
++        
++        # Parse amount and round to cents using Decimal HALF_UP
++        try:
++            amount_decimal = Decimal(amount_str)
++            rounded_cents = int((amount_decimal * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
++        except Exception:
++            continue
++        
++        # Normalize timestamp for deduplication - parse to UTC and format back
++        # ISO timestamps with offset or Z should normalize to the same instant
++        try:
++            from datetime import datetime, timezone
++            
++            # Handle both 'Z' suffix and offset formats like '+00:00'
++            if timestamp.endswith('Z'):
++                dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
++            else:
++                dt = datetime.fromisoformat(timestamp)
++            
++            # Format back to ISO format for comparison (normalized UTC instant)
++            normalized_timestamp = dt.isoformat()
++        except Exception:
++            # If parsing fails, use original timestamp as-is
++            normalized_timestamp = timestamp
++        
++        # Create dedup key
++        dedup_key = (normalized_timestamp, currency, rounded_cents)
++        
++        # Check for duplicate id with same payment details
++        if id_val in seen_payments:
++            prev_key = seen_payments[id_val]
++            if prev_key == dedup_key:
++                raise ValueError(f"Duplicate payment detected for id '{id_val}': "
++                               f"same normalized UTC instant, currency, and rounded cents")
++        
++        # Store the payment
++        seen_payments[id_val] = dedup_key
++        
++        yield timestamp, currency, rounded_cents, id_val
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,31 @@
+ from parser import payments
+ 
++
+ def summarize(csv_text):
++    """Summarize CSV text into a dict of 'YYYY-MM|CURRENCY' keys to signed integer cents.
++    
++    - Reads header fields by name: timestamp, currency, amount, id
++    - Groups by UTC month (ISO format YYYY-MM)
++    - Strips and uppercases currency
++    - Rounds each row to cents using Decimal HALF_UP before adding
++    - Deduplicates by id across the file; identical normalized payment raises ValueError
++    - Preserves zero-total groups
++    """
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    
++    for timestamp, currency, amount_cents, id_val in payments(csv_text):
++        # Group by UTC month (YYYY-MM)
++        # ISO timestamps include offset or Z, so we extract YYYY-MM from the full timestamp
++        year_month = timestamp[:7]  # '2024-03' from '2024-03-15T10:30:00+00:00'
++        
++        # Strip and uppercase currency (already done in parser.py)
++        currency_upper = currency
++        
++        group_key = f"{year_month}|{currency_upper}"
++        
++        if group_key not in totals:
++            totals[group_key] = 0
++        
++        totals[group_key] += amount_cents
++    
+     return totals
+--- before/test_ledger.py
++++ after/test_ledger.py
+@@ -0,0 +1,111 @@
++from parser import payments
++from report import summarize
++
++# Test case 1: Basic CSV with multiple rows, different currencies, same id appearing twice
++csv_text_1 = """timestamp,currency,amount,id
++2024-03-15T10:30:00+00:00,USD,100.50,pay1
++2024-03-15T10:30:00+00:00,USD,25.00,pay1
++2024-03-15T10:30:00+00:00,EUR,50.00,pay2
++"""
++
++# Test case 2: CSV with CRLF line endings and quoted fields
++csv_text_2 = """timestamp,currency,amount,id\r\n2024-06-01T08:00:00+00:00,"USD",75.25,pay3\r\n"""
++
++# Test case 3: Negative amount with HALF_UP rounding
++csv_text_3 = """timestamp,currency,amount,id
++2024-09-10T14:00:00+00:00,USD,-123.45,pay4
++"""
++
++# Test case 4: Zero total group should be preserved
++csv_text_4 = """timestamp,currency,amount,id
++2024-12-01T00:00:00+00:00,USD,10.00,pay5
++2024-12-01T00:00:00+00:00,USD,-10.00,pay6
++"""
++
++# Test case 5: Deduplication - same normalized payment should raise ValueError
++csv_text_5 = """timestamp,currency,amount,id
++2024-07-01T12:00:00+00:00,USD,50.00,pay7
++2024-07-01T12:00:00+00:00,USD,30.00,pay7
++"""
++
++print("Testing payments() function:")
++print("Test 1 - Basic CSV parsing:")
++result = list(payments(csv_text_1))
++print(f"Result: {result}")
++expected = [('2024-03|USD', 100.5, 'pay1'), ('2024-03|USD', 25.0, 'pay1'), ('2024-03|EUR', 50.0, 'pay2')]
++print(f"Expected: {expected}")
++
++print("\nTest 2 - CRLF and quoted fields:")
++result = list(payments(csv_text_2))
++print(f"Result: {result}")
++expected = [('2024-06|USD', 75.25, 'pay3')]
++print(f"Expected: {expected}")
++
++print("\nTest 3 - Negative amount:")
++result = list(payments(csv_text_3))
++print(f"Result: {result}")
++expected = [('2024-09|USD', -123.45, 'pay4')]
++print(f"Expected: {expected}")
++
++print("\nTest 4 - Zero total group:")
++result = list(payments(csv_text_4))
++print(f"Result: {result}")
++expected = [('2024-12|USD', 10.0, 'pay5'), ('2024-12|USD', -10.0, 'pay6')]
++print(f"Expected: {expected}")
++
++print("\nTest 5 - Deduplication (should raise ValueError):")
++try:
++    result = list(payments(csv_text_5))
++    print(f"Result: {result}")
++    print("ERROR: Should have raised ValueError!")
++except ValueError as e:
++    print(f"Correctly raised ValueError: {e}")
++
++print("\n\nTesting summarize() function:")
++print("Test 1 - Basic summarization with deduplication:")
++try:
++    result = summarize(csv_text_1)
++    print(f"Result: {result}")
++    # pay1 should be deduplicated: 100.50 + 25.00 = 125.50 -> 12550 cents
++    # pay2: 50.00 EUR -> 5000 cents
++    expected = {'2024-03|USD': 12550, '2024-03|EUR': 5000}
++    print(f"Expected: {expected}")
++except Exception as e:
++    print(f"Error: {e}")
++
++print("\nTest 2 - CRLF and quoted fields:")
++try:
++    result = summarize(csv_text_2)
++    print(f"Result: {result}")
++    expected = {'2024-06|USD': 7525}
++    print(f"Expected: {expected}")
++except Exception as e:
++    print(f"Error: {e}")
++
++print("\nTest 3 - Negative amount with HALF_UP rounding:")
++try:
++    result = summarize(csv_text_3)
++    print(f"Result: {result}")
++    # -123.45 * 100 = -12345, HALF_UP rounds to -12345 (already at cents)
++    expected = {'2024-09|USD': -12345}
++    print(f"Expected: {expected}")
++except Exception as e:
++    print(f"Error: {e}")
++
++print("\nTest 4 - Zero total group preserved:")
++try:
++    result = summarize(csv_text_4)
++    print(f"Result: {result}")
++    # pay5 + pay6 should be deduplicated: 10.00 + (-10.00) = 0 -> 0 cents
++    expected = {'2024-12|USD': 0}
++    print(f"Expected: {expected}")
++except Exception as e:
++    print(f"Error: {e}")
++
++print("\nTest 5 - Deduplication in summarize (should raise ValueError):")
++try:
++    result = summarize(csv_text_5)
++    print(f"Result: {result}")
++    print("ERROR: Should have raised ValueError!")
++except ValueError as e:
++    print(f"Correctly raised ValueError: {e}")

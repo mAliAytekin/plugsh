@@ -1,0 +1,18 @@
+
+[atomic]
+
+[replay]
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    else: raise AssertionError('conflicting replay accepted')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: conflicting replay accepted
+
+[persistence]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    assert reserve(s,'q',[('a',2)]) is False and s['stock']['a']==2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

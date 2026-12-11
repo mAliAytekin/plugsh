@@ -53,33 +53,72 @@ export function isWithinQuietHours(
   return cur >= from || cur < to
 }
 
-function defaultSendOsNotification(n: Notification): void {
-  const title = n.title.replace(/["'\\]/g, '')
-  const body = (n.body ?? '').replace(/["'\\]/g, '')
-  try {
-    if (process.platform === 'darwin') {
-      const child = spawn(
-        'osascript',
-        ['-e', `display notification "${body}" with title "dsh: ${title}"`],
-        { stdio: 'ignore', detached: true },
-      )
-      child.unref()
-    } else if (process.platform === 'linux') {
-      const child = spawn('notify-send', [`dsh: ${title}`, body], {
-        stdio: 'ignore',
-        detached: true,
-      })
-      child.on('error', () => {})
-      child.unref()
-    } else if (process.platform === 'win32') {
-      const script = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null`
-      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
-        stdio: 'ignore',
-        detached: true,
-      })
-      child.on('error', () => {})
-      child.unref()
+export interface OsNotificationCommand {
+  command: string
+  args: string[]
+  env?: Record<string, string>
+}
+
+// Windows PowerShell 5.1 projects WinRT types; PowerShell 7 (pwsh) does not, so powershell.exe is required.
+// Text arrives through environment variables and never becomes part of the script.
+const WINDOWS_TOAST_SCRIPT = [
+  "$ErrorActionPreference = 'Stop'",
+  '[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null',
+  '[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null',
+  '$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)',
+  "$text = $xml.GetElementsByTagName('text')",
+  '[void]$text.Item(0).AppendChild($xml.CreateTextNode($env:DSH_NOTIFY_TITLE))',
+  '[void]$text.Item(1).AppendChild($xml.CreateTextNode($env:DSH_NOTIFY_BODY))',
+  '$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
+  // Toasts need a registered AppUserModelID; this is Windows PowerShell's own.
+  "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast)",
+].join('; ')
+
+/** Builds the OS notification command. Title and body are passed as data, never spliced into a script. */
+export function osNotificationCommand(
+  platform: NodeJS.Platform,
+  n: Pick<Notification, 'title' | 'body'>,
+): OsNotificationCommand | undefined {
+  const title = `dsh: ${n.title}`
+  const body = n.body ?? ''
+  if (platform === 'darwin') {
+    return {
+      command: 'osascript',
+      args: [
+        '-e', 'on run argv',
+        '-e', 'display notification (item 2 of argv) with title (item 1 of argv)',
+        '-e', 'end run',
+        title,
+        body,
+      ],
     }
+  }
+  if (platform === 'linux') {
+    return { command: 'notify-send', args: ['--', title, body] }
+  }
+  if (platform === 'win32') {
+    return {
+      command: 'powershell.exe',
+      args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', WINDOWS_TOAST_SCRIPT],
+      env: { DSH_NOTIFY_TITLE: title, DSH_NOTIFY_BODY: body },
+    }
+  }
+  return undefined
+}
+
+function defaultSendOsNotification(n: Notification): void {
+  const cmd = osNotificationCommand(process.platform, n)
+  if (!cmd) return
+  try {
+    const child = spawn(cmd.command, cmd.args, {
+      stdio: 'ignore',
+      detached: process.platform !== 'win32',
+      windowsHide: true,
+      ...(cmd.env ? { env: { ...process.env, ...cmd.env } } : {}),
+    })
+    // A missing binary is reported asynchronously; it must not crash dsh.
+    child.on('error', () => {})
+    child.unref()
   } catch {
     // OS notification failures must never interrupt dsh
   }

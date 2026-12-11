@@ -1,0 +1,359 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ write_file /testbed/test_inventory.py
+⚠ ↳ write_file: Araç hatası (write_file): EPERM: operation not permitted, mkdir '/testbed'
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo && python3 -c "
+import json
+from inventory import reserve
+
+def test_insufficient_stock_raises_valueerror():
+    state = {'stock': {'A': 5, 'B': 10}}
+    request_id = 'req-1'
+    lines = [('A', 10)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print(f'FAIL: Expected ValueError but got result={result}')
+        return False
+    except ValueError as e:
+        if 'insufficient stock' in str(e):
+            print('PASS: Insufficient stock raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 5, 'B': 10}:
+        print('PASS: State unchanged after rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_duplicate_request_returns_false():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('A', 5)]
+    
+    result1 = reserve(state, request_id, lines)
+    if not result1:
+        print('FAIL: First call should return True')
+        return False
+    
+    result2 = reserve(state, request_id, lines)
+    if result2:
+        print('FAIL: Duplicate request should return False')
+        return False
+    
+    if state['stock'] == {'A': 5}:
+        print('PASS: Stock correctly reduced after duplicate rejection')
+    else:
+        print(f'FAIL: Stock incorrect: {state}')
+        return False
+    
+    return True
+
+def test_grouped_skus():
+    state = {'stock': {'A': 10, 'B': 10}}
+    request_id = 'req-1'
+    lines = [('A', 3), ('B', 2), ('A', 5)]
+    
+    result = reserve(state, request_id, lines)
+    if not result:
+        print('FAIL: Should accept grouped SKUs')
+        return False
+    
+    if state['stock'] == {'A': 2, 'B': 8}:
+        print('PASS: Grouped SKUs handled correctly')
+    else:
+        print(f'FAIL: Stock incorrect: {state}')
+        return False
+    
+    return True
+
+def test_nonpositive_quantity_raises_valueerror():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('A', 0)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print('FAIL: Expected ValueError for zero quantity')
+        return False
+    except ValueError as e:
+        if 'nonpositive' in str(e):
+            print('PASS: Non-positive quantity raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 10}:
+        print('PASS: State unchanged after nonpositive rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_unknown_sku_raises_valueerror():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('B', 5)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print('FAIL: Expected ValueError for unknown SKU')
+        return False
+    except ValueError as e:
+        if 'unknown' in str(e):
+            print('PASS: Unknown SKU raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 10}:
+        print('PASS: State unchanged after unknown SKU rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_json_roundtrip():
+    state = {'stock': {'A': 10, 'B': 20}}
+    request_id = 'req-1'
+    lines = [('A', 3), ('B', 5)]
+    
+    result1 = reserve(state, request_id, lines)
+    if not result1:
+        print('FAIL: First reservation should succeed')
+        return False
+    
+    json_str = json.dumps(state)
+    loaded_state = json.loads(json_str)
+    
+    result2 = reserve(loaded_state, request_id, lines)
+    if result2:
+        print('FAIL: Duplicate request should return False after round trip')
+        return False
+    
+    expected_stock = {'A': 7, 'B': 15}
+    if loaded_state['stock'] == expected_stock:
+        print('PASS: JSON round trip works correctly')
+    else:
+        print(f'FAIL: Stock incorrect after round trip: {loaded_state[\"stock\"]} (expected {expected_stock})')
+        return False
+    
+    return True
+
+tests = [
+    test_insufficient_stock_raises_valueerror,
+    test_duplicate_request_returns_false,
+    test_grouped_skus,
+    test_nonpositive_quantity_raises_valueerror,
+    test_unknown_sku_raises_valueerror,
+    test_json_roundtrip,
+]
+
+passed = 0
+failed = 0
+
+for test in tests:
+    try:
+        if test():
+            passed += 1
+        else:
+            failed += 1
+    except Exception as e:
+        print(f'FAIL: {test.__name__} raised exception: {e}')
+        failed += 1
+
+print(f'{passed}/{len(tests)} tests passed')
+"
+
+ℹ ▸ edit_file /testbed/inventory.py
+⚠ ↳ edit_file: Dosya bulunamadı: /testbed/inventory.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo && cat inventory.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo && python3 -c "
+import json
+from inventory import reserve
+
+def test_insufficient_stock_raises_valueerror():
+    state = {'stock': {'A': 5, 'B': 10}}
+    request_id = 'req-1'
+    lines = [('A', 10)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print(f'FAIL: Expected ValueError but got result={result}')
+        return False
+    except ValueError as e:
+        if 'insufficient stock' in str(e):
+            print('PASS: Insufficient stock raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 5, 'B': 10}:
+        print('PASS: State unchanged after rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_duplicate_request_returns_false():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('A', 5)]
+    
+    result1 = reserve(state, request_id, lines)
+    if not result1:
+        print('FAIL: First call should return True')
+        return False
+    
+    result2 = reserve(state, request_id, lines)
+    if result2:
+        print('FAIL: Duplicate request should return False')
+        return False
+    
+    if state['stock'] == {'A': 5}:
+        print('PASS: Stock correctly reduced after duplicate rejection')
+    else:
+        print(f'FAIL: Stock incorrect: {state}')
+        return False
+    
+    return True
+
+def test_grouped_skus():
+    state = {'stock': {'A': 10, 'B': 10}}
+    request_id = 'req-1'
+    lines = [('A', 3), ('B', 2), ('A', 5)]
+    
+    result = reserve(state, request_id, lines)
+    if not result:
+        print('FAIL: Should accept grouped SKUs')
+        return False
+    
+    if state['stock'] == {'A': 2, 'B': 8}:
+        print('PASS: Grouped SKUs handled correctly')
+    else:
+        print(f'FAIL: Stock incorrect: {state}')
+        return False
+    
+    return True
+
+def test_nonpositive_quantity_raises_valueerror():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('A', 0)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print('FAIL: Expected ValueError for zero quantity')
+        return False
+    except ValueError as e:
+        if 'nonpositive' in str(e):
+            print('PASS: Non-positive quantity raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 10}:
+        print('PASS: State unchanged after nonpositive rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_unknown_sku_raises_valueerror():
+    state = {'stock': {'A': 10}}
+    request_id = 'req-1'
+    lines = [('B', 5)]
+    
+    try:
+        result = reserve(state, request_id, lines)
+        print('FAIL: Expected ValueError for unknown SKU')
+        return False
+    except ValueError as e:
+        if 'unknown' in str(e):
+            print('PASS: Unknown SKU raises ValueError')
+        else:
+            print(f'FAIL: Wrong error message: {e}')
+            return False
+    
+    if state['stock'] == {'A': 10}:
+        print('PASS: State unchanged after unknown SKU rejection')
+    else:
+        print(f'FAIL: State was modified: {state}')
+        return False
+    
+    return True
+
+def test_json_roundtrip():
+    state = {'stock': {'A': 10, 'B': 20}}
+    request_id = 'req-1'
+    lines = [('A', 3), ('B', 5)]
+    
+    result1 = reserve(state, request_id, lines)
+    if not result1:
+        print('FAIL: First reservation should succeed')
+        return False
+    
+    json_str = json.dumps(state)
+    loaded_state = json.loads(json_str)
+    
+    result2 = reserve(loaded_state, request_id, lines)
+    if result2:
+        print('FAIL: Duplicate request should return False after round trip')
+        return False
+    
+    expected_stock = {'A': 7, 'B': 15}
+    if loaded_state['stock'] == expected_stock:
+        print('PASS: JSON round trip works correctly')
+    else:
+        print(f'FAIL: Stock incorrect after round trip: {loaded_state[\"stock\"]} (expected {expected_stock})')
+        return False
+    
+    return True
+
+tests = [
+    test_insufficient_stock_raises_valueerror,
+    test_duplicate_request_returns_false,
+    test_grouped_skus,
+    test_nonpositive_quantity_raises_valueerror,
+    test_unknown_sku_raises_valueerror,
+    test_json_roundtrip,
+]
+
+passed = 0
+failed = 0
+
+for test in tests:
+    try:
+        if test():
+            passed += 1
+        else:
+            failed += 1
+    except Exception as e:
+        print(f'FAIL: {test.__name__} raised exception: {e}')
+        failed += 1
+
+print(f'{passed}/{len(tests)} tests passed')
+"
+

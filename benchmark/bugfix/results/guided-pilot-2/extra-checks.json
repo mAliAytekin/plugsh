@@ -1,0 +1,6 @@
+{
+  "bug": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n    assert total_cents(4300, 4400) == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  }
+}

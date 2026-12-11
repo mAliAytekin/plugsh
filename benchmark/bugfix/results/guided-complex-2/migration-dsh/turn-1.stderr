@@ -1,0 +1,42 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /workspace
+⚠ ↳ list_dir: Dizin bulunamadı: /workspace
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/config.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/test_cli.py
+ℹ ▸ run
+⚠ ↳ run: Bilinmeyen araç: run
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python test_cli.py
+⚠ ↳ shell: FAIL: Version 1 - basic
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/debug.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python test_cli.py
+⚠ ↳ shell: PASS: Version 1 - basic
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/debug2.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug2.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug2.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/debug3.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug3.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/debug4.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo && python debug4.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/config.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo/debug5.py

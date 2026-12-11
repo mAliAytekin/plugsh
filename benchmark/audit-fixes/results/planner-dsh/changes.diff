@@ -1,0 +1,131 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,10 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    graph = json.load(sys.stdin)
++    targets = sys.argv[1:]
++    try:
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,105 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++    """
++    Compute a topological order of requested targets and their prerequisites.
++    
++    - Returns only the requested targets and their transitive prerequisites,
++      each once, with prerequisites listed first.
++    - When multiple nodes are ready, choose the lexicographically smallest.
++    - Ignores unrelated invalid graph entries (nodes not in targets or their
++      transitive closure).
++    - Raises ValueError if there's a reachable cycle or missing node.
++    """
++    # Build set of requested targets
++    target_set = set(targets)
++    
++    # Compute the full closure: all nodes reachable from any target
++    visited_closure = set()
++    stack = list(target_set)
++    while stack:
++        node = stack.pop()
++        if node not in visited_closure:
++            visited_closure.add(node)
++            # Add dependencies (reverse direction: we need deps before node)
++            if node in graph:
++                for dep in graph[node]:
++                    if dep not in visited_closure:
++                        stack.append(dep)
++    
++    # Build reverse mapping: which nodes depend on each node
++    dependents = {node: set() for node in visited_closure}
++    for node in visited_closure:
++        if node in graph:
++            for dep in graph[node]:
++                if dep in visited_closure:
++                    dependents[dep].add(node)
++    
++    # Check for missing nodes (nodes referenced but not in closure)
++    all_referenced = set()
++    for node in visited_closure:
++        if node in graph:
++            all_referenced.update(graph[node])
++    missing = all_referenced - visited_closure
++    if missing:
++        raise ValueError(f"Missing nodes: {missing}")
++    
++    # Check for cycles using DFS with coloring
++    WHITE, GRAY, BLACK = 0, 1, 2
++    color = {node: WHITE for node in visited_closure}
++    
++    def has_cycle(node):
++        if color[node] == GRAY:
++            return True
++        if color[node] == BLACK:
++            return False
++        color[node] = GRAY
++        if node in graph:
++            for dep in graph[node]:
++                if dep in visited_closure:
++                    if has_cycle(dep):
++                        return True
++        color[node] = BLACK
++        return False
++    
++    for node in visited_closure:
++        if has_cycle(node):
++            raise ValueError(f"Cycle detected involving {node}")
++    
++    # Topological sort using Kahn's algorithm with lexicographic ordering
++    in_degree = {node: 0 for node in visited_closure}
++    for node in visited_closure:
++        if node in graph:
++            for dep in graph[node]:
++                if dep in visited_closure:
++                    in_degree[node] += 1
++    
++    # Use a min-heap to always pick lexicographically smallest ready node
++    import heapq
++    ready = [node for node in visited_closure if in_degree[node] == 0]
++    heapq.heapify(ready)
++    
++    result = []
++    while ready:
++        node = heapq.heappop(ready)
++        result.append(node)
++        # Update dependents' in-degrees
++        for dependent in dependents[node]:
++            in_degree[dependent] -= 1
++            if in_degree[dependent] == 0:
++                heapq.heappush(ready, dependent)
++    
++    return result
++
++
++if __name__ == '__main__':
++    import json
++    graph = json.load(sys.stdin)
++    targets = sys.argv[1:]
++    try:
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        sys.exit(2)

@@ -642,6 +642,37 @@ export interface SessionFsOptions {
   deferCreate?: boolean
 }
 
+function readSessionHeader(logPath: string): Extract<LogEntry, { t: 'session' }> | undefined {
+  function parseHeader(line: string) {
+    if (!line) return undefined
+    const header = JSON.parse(line) as LogEntry
+    return header.t === 'session' ? header : undefined
+  }
+  const fd = fs.openSync(logPath, 'r')
+  const chunks: Buffer[] = []
+  try {
+    const buffer = Buffer.alloc(4096)
+    for (;;) {
+      const length = fs.readSync(fd, buffer, 0, buffer.length, null)
+      if (!length) break
+      let offset = 0
+      while (offset < length) {
+        const data = buffer.subarray(offset, length)
+        const newline = data.indexOf(10)
+        chunks.push(Buffer.from(newline < 0 ? data : data.subarray(0, newline)))
+        if (newline < 0) break
+        const line = Buffer.concat(chunks).toString('utf8').trim()
+        if (line) return parseHeader(line)
+        chunks.length = 0
+        offset += newline + 1
+      }
+    }
+    return parseHeader(Buffer.concat(chunks).toString('utf8'))
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
 export class SessionFsService extends SessionLog {
   static inject = ['config', 'secrets']
 
@@ -659,7 +690,7 @@ export class SessionFsService extends SessionLog {
     this.sessionsRoot = path.join(ctx.config.paths.global, 'sessions')
     fs.mkdirSync(this.sessionsRoot, { recursive: true })
 
-    this.cleanupOldSessions(sessionCfg)
+    this.cleanupOldSessions(sessionCfg, ctx.config.load('session', DEFAULT_SESSION_CONFIG, { scope: 'global' }))
 
     this._id = options.sessionId ?? this.generateSessionId(ctx.config.paths.workspace)
     const sessionDir = path.join(this.sessionsRoot, this._id)
@@ -689,10 +720,10 @@ export class SessionFsService extends SessionLog {
     return `${project}-${date}-${shortId}`
   }
 
-  private cleanupOldSessions(cfg: SessionConfig): void {
+  private cleanupOldSessions(projectCfg: SessionConfig, globalCfg: SessionConfig): void {
     const now = Date.now()
-    const logCutoff = now - cfg.logKeepDays * 24 * 60 * 60 * 1000
-    const tmpCutoff = now - cfg.tmpKeepDays * 24 * 60 * 60 * 1000
+    const projectOverride = projectCfg.tmpKeepDays !== globalCfg.tmpKeepDays || projectCfg.logKeepDays !== globalCfg.logKeepDays
+    const workspace = normalizeWorkspaceKey(this.ownCtx.config.paths.workspace)
 
     let entries: string[]
     try {
@@ -704,11 +735,18 @@ export class SessionFsService extends SessionLog {
     for (const dirName of entries) {
       const sessionDir = path.join(this.sessionsRoot, dirName)
       try {
-        const stat = fs.statSync(sessionDir)
+        const stat = fs.lstatSync(sessionDir)
         if (!stat.isDirectory()) continue
         const logFile = path.join(sessionDir, 'log.jsonl')
         const refMtime = fs.existsSync(logFile) ? fs.statSync(logFile).mtimeMs : stat.mtimeMs
 
+        let cfg = globalCfg
+        if (projectOverride && fs.existsSync(logFile)) {
+          const header = readSessionHeader(logFile)
+          if (header && normalizeWorkspaceKey(header.workspace) === workspace) cfg = projectCfg
+        }
+        const logCutoff = now - cfg.logKeepDays * 86400000
+        const tmpCutoff = now - cfg.tmpKeepDays * 86400000
         if (refMtime < logCutoff) {
           fs.rmSync(sessionDir, { recursive: true, force: true })
           continue
@@ -864,11 +902,8 @@ export class SessionFsService extends SessionLog {
       if (!fs.existsSync(logFile)) continue
       try {
         const stat = fs.statSync(logFile)
-        const content = fs.readFileSync(logFile, 'utf8')
-        const firstLine = content.split('\n').find((l) => l.trim().length > 0)
-        if (!firstLine) continue
-        const header = JSON.parse(firstLine) as LogEntry
-        if (header.t !== 'session') continue
+        const header = readSessionHeader(logFile)
+        if (!header) continue
         if (filterKey && normalizeWorkspaceKey(header.workspace) !== filterKey) continue
         infos.push({
           id: dirName,

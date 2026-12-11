@@ -1,13 +1,15 @@
 # `dev-shell-harness` (`dsh`) — Project Architecture & Engineering Definition
 
-> **Purpose of this document:** A complete, self-contained onboarding reference for AI coding agents (Codex, Claude Code, Antigravity, Cursor, etc.) and human engineers. Read this file first to understand the project's architecture, invariants, code layout, verified Cordis v4 patterns, security boundaries, and development workflow.
+> **Purpose of this document:** An English architecture overview for AI coding agents (Codex, Claude Code, Antigravity, Cursor, etc.) and human engineers: architecture, invariants, code layout, verified Cordis v4 patterns, security boundaries, and development workflow.
+>
+> **Binding rules live only in [`AGENTS.md`](AGENTS.md)**; read it first. This file summarizes and does not add rules. When documents disagree, [`docs/decisions.md`](docs/decisions.md) wins.
 
 ---
 
 ## 1. What Is `dsh`?
 
 **`dev-shell-harness` (`dsh`)** is a personal & workplace **plugin-based CLI coding agent (harness)** built on:
-- **Runtime & Language:** TypeScript (`strict`, ESM `"type": "module"`), **Bun** (`bun@1.4.5` installed as npm devDependency)
+- **Runtime & Language:** TypeScript (`strict`, ESM `"type": "module"`), **Bun** (npm devDependency `bun@^1.4.5`; the lockfile resolves 1.4.5)
 - **Micro-Kernel:** **Cordis v4** (`cordis@4.0.0-rc.15`, pinned exact — no `^`)
 - **Packaging:** Cross-platform single-file binary via `bun build --compile` (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-x64-musl` for Alpine/OpenShift AI, `linux-arm64`, `windows-x64`)
 - **Runtime Extensibility:** Even inside a compiled single-file binary, external `.ts` plugins (`~/.dsh/ext/*.ts`, `.dsh/ext/*.ts`), Markdown skills/commands/agents, and stdio MCP servers load dynamically at runtime without recompilation.
@@ -75,7 +77,7 @@ dev-shell-harness/
 │   ├── grafana-watch.ts         # Watcher + notify + identity + web dashboard + tools
 │   └── my-tasks.ts              # Local Web App + SSE + JSON store + /tasks CLI + AI tools
 ├── test/                        # bun:test suites, mock providers and a compiled-binary smoke test
-├── docs/                        # Full design specs, decisions (D-01..D-68), plugin-api, tech-notes
+├── docs/                        # Full design specs, decision log, plugin-api, tech-notes
 ├── AGENTS.md                    # Mandatory rules for agents working on this repo
 ├── README.md                    # Overview, commands, build targets, directory map
 ├── tutorial.md                  # End-user guide & copy-paste extension recipes
@@ -102,12 +104,12 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
 
 ## 4. Key Subsystems & Design Decisions
 
-### 4.1 Three-Layer Authorization (`D-05`, `D-06`, `D-15`, `D-63`)
+### 4.1 Three-Layer Authorization (`D-05`, `D-06`, `D-15`, `D-63`, `D-72`)
 1. **Profile** (`--profile`, e.g. `default`, `review`): Startup boundary deciding which plugins load and the outer `ToolPolicy` (`tags`, `allow`, `deny`). Tools outside profile policy are invisible to the model and rejected on `invoke`.
 2. **Mode** (`primary` agent: `plan` vs `build`, toggled via `/mode` or `Shift+Tab`): Runtime active prompt + tool subset + model preference; conversation history is preserved across mode switches.
 3. **Permissions Gate (`permissions.ts`, required, fail-closed `D-63`):** Cannot be disabled via `/plugins off`. If missing, `ToolRegistry.invoke` rejects every tool whose tags are not strictly `['read']` (even with `-p --yes`). Evaluation order:
    `deny` → `tmp` writes (`ctx.tmp.contains`) → `autoApproveTags` (`['read', 'agent', 'memory']`) → `allow` → `--yes` → non-interactive reject → interactive prompt (`[E]vet / [h]ayır / [o]turum boyunca`).
-   Compound shell commands (`;`, `&&`, `||`, `|`, `` ` ``, `$(`, `>`) bypass `allow` rules while `deny` still applies.
+   Unattended shell approval (`autoApproveTags`, `allow`, session allow) applies only to a single-line command made of literal words (letters, digits and `_./:@%+=, -`). Anything else (operators, quotes, `$`, redirections, newlines) always reaches the user or `--yes`; `deny` still applies. The broad default patterns (`git status*`, `ls*`, …) accept only a fixed set of options. Read and search `deny` rules apply to both the requested path and its resolved target (`D-72`).
 
 ### 4.2 LLM Providers, Router & Privacy (`D-34`, `D-46`, `D-55`, `D-61`)
 - **Providers:** `ollama` (native `/api/chat` NDJSON, caps `num_ctx` at `defaultNumCtx`), `bifrost` (OpenAI SSE via `llm/lib/openai-wire.ts`), `openrouter`, `openai-compat` (multiple named endpoints).
@@ -115,12 +117,14 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
 - **Strict `require: ['local']` (`D-55`, `D-61`):** `ModelInfo.local` is provider-assigned only. `ollama` marks models local only when `baseUrl` is loopback AND discovery does not indicate a cloud/remote model. `bifrost`/`openai-compat` require explicit global `localModels: [...]`. Manual `local` tags in `router.json` are stripped with a warning.
 - **Fault tolerance:** Pre-stream 429/5xx retries + automatic fallback to another matching model. Mid-stream disconnect does **not** retry; partial assistant text is preserved with `[bağlantı kesildi]` and incomplete tool calls are dropped.
 
-### 4.3 Context Engineering Pipeline & Session Durability (`D-09`–`D-12`, `D-47`–`D-49`, `D-56`, `D-59`)
+### 4.3 Context Engineering Pipeline & Session Durability (`D-09`–`D-12`, `D-47`–`D-49`, `D-56`, `D-59`, `D-73`)
 - **Prompt Caching:** Static prompt sections (`env-info`, `instructions`, `skills`, `memory`) stay stable in the system prompt. Dynamic sections (`<state>` via `state-injector`) attach to the initiating user message once per turn.
-- **3 Pipeline Stages:**
+- **4 Pipeline Stages:**
+  - `prompt`: prompt sections build the system prompt (`static`) and the `<state>` block (`dynamic`).
   - `tool-result`: `secret-masker` → `truncate` (writes full output to `ctx.tmp`, returns head+tail summary).
   - `prepare` (view-only, never mutates `history`): `prune` (shrinks old tool outputs), `state-injector`, `vision` (image bridge / pruning).
-  - `overflow` (mutates history with undo): `compact-summary` + `/compact undo`.
+  - `overflow` (mutates history with undo): `compact-summary` + `/compact undo`. Summary requests are split into chunks that fit the model window.
+- **Token estimate:** Routing and the compaction threshold count the system prompt and tool schemas, not only history; the request view is rebuilt when the model changes (`D-73`).
 - **Append-Only Session Log (`~/.dsh/sessions/<id>/log.jsonl`):**
   - `tool-start` is `fsync`ed to disk **before** `tool.execute()` runs; `tool-end` is `fsync`ed after `tool-result` processing.
   - `dsh --resume [id]` replays the log, repairs truncated trailing lines (copying corrupt tail to `log.tail-*.bad`), handles `/clear` and `compact-undo` entries, and injects "interrupted / unknown result" for unfinished tool calls.
@@ -140,8 +144,9 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
 - **Secrets (`D-40`, `D-52`):** `identity.json` is strictly global-only. All secrets register in `ctx.secrets` and are masked in conversation history and outgoing messages, and across tool outputs, session logs, `tmp/`, `store`, `memory`, REPL `history`, and Dashboard reads.
 - **Instructions (`D-66`):** `instructions.ts` loads global `~/.dsh/AGENTS.md` first, then `<workspace>/AGENTS.md` (or fallback `CLAUDE.md`), using `mtimeMs` caching so edits apply on the next turn without restart.
 
-### 4.6 Shared Local Web Server, Store, Watchers & Dashboard (`D-44`, `D-45`, `D-65`)
+### 4.6 Shared Local Web Server, Store, Watchers & Dashboard (`D-44`, `D-45`, `D-65`, `D-74`)
 - **`ctx.web` (`web.ts`):** Single lazy `127.0.0.1:4545` HTTP server (falls back to ephemeral port if busy). Enforces startup auth token (`?t=` → `HttpOnly; SameSite=Strict` cookie), local `Host` check, and local `Origin` check on mutating methods. Supports exact-path routes (`METHOD /<plugin>/<subPath>` — no `:id` path params; use query/body), SSE (`ctx.web.sse`), `ready()`, and `listPages()` for auto-discovery.
+  - Every response carries a `Content-Security-Policy`, `nosniff` and `no-referrer`. The server adds a per-response nonce to every `<script` tag in HTML responses, so inline event handlers, `javascript:` URLs, `eval` and external resources do not run (`D-74`). Request bodies are capped by `web.json` → `maxBodyBytes` (1 MiB; `413` above it).
 - **`ctx.store` (`store.ts`):** Atomic temp+rename JSON persistence under `~/.dsh/data/<plugin>/` with automatic secret masking.
 - **`ctx.watch` + `ctx.notify`:** Managed background intervals (mode-independent, overlap-safe, backoff) and turn-deferred notifications with cooldown dedup.
 - **`dashboard` (`dashboard.ts`, `/dashboard [open|url]`):** Optional built-in Web Control Plane at `/dashboard/` for toggling plugins, switching mode/theme/model, editing `AGENTS.md` (global + project), validated JSON editing of `plugins/*.json`, CRUD for `skills`/`commands`/`agents`/`ext`, inspecting tools/models, and launching sibling plugin web apps (`my-tasks`, `grafana-watch`, etc.). Never exposes `identity.json` or `trust.json`; paths containing symbolic links under the managed root are rejected.
@@ -191,17 +196,12 @@ npm run build:all
 npm run smoke:binary -- dist/dsh-darwin-arm64
 ```
 
-### Mandatory Coding Rules (from `AGENTS.md`)
-1. **Decisions before code:** Record new architectural/behavioral decisions in `docs/decisions.md` before coding; update affected docs (`docs/plugin-api.md`, `README.md`, `tutorial.md`) in the same change.
-2. **Never leave `// TODO` placeholders** or half-finished stubs.
-3. **Never touch `~/.dsh` in tests or demos:** Always use `fs.mkdtempSync` + `globalDir` / `DSH_HOME`.
-4. **Cross-platform paths & shells:** Always use `node:path`; never hardcode `/` or OS-only commands without cross-platform handling.
-5. **Language conventions:** User-facing UI/CLI messages in **Turkish**; concise code comments and LLM system/tool prompts in **English**.
-6. **External plugin tests:** When adding web UIs, use `port: 0` in `web.json`, verify `401` without token, validate embedded `<script>` syntax with `new Function(...)`, and verify `/plugins off <name>` hot-unload cleanup.
+### Coding Rules
+The rules are kept only in [`AGENTS.md`](AGENTS.md) (work by phase, decisions before code, no placeholders, docs updated in the same change, tests never touch the real `~/.dsh`, cross-platform paths and shells, Turkish UI text with English code comments and prompts, web plugin tests). Read them there; this file does not repeat them so the two cannot drift apart.
 
 ### Further Reading
 - Behavioral rules: [`AGENTS.md`](AGENTS.md)
-- Decision log (`D-01`–`D-68`): [`docs/decisions.md`](docs/decisions.md)
+- Decision log: [`docs/decisions.md`](docs/decisions.md)
 - Complete service & hook signatures: [`docs/plugin-api.md`](docs/plugin-api.md)
 - Verified library behaviors (Cordis, Bun, Ollama, OpenRouter): [`docs/tech-notes.md`](docs/tech-notes.md)
 - Practical user guide: [`tutorial.md`](tutorial.md)

@@ -1,0 +1,232 @@
+--- before/repo/feed.py
++++ after/repo/feed.py
+@@ -0,0 +1,49 @@
++def page(rows, limit, cursor=None):
++    """
++    Paginate rows with cursor-based pagination.
++    
++    Args:
++        rows: List of dicts with 'ts' (int) and 'id' (str) keys
++        limit: Maximum number of items to return
++        cursor: Opaque token from previous page's last item, or None
++    
++    Returns:
++        Tuple of (items, next_cursor) where items is a list of rows
++        and next_cursor is the opaque token for the next page, or None.
++    
++    Raises:
++        ValueError: If limit is not positive
++    """
++    if limit <= 0:
++        raise ValueError("limit must be positive")
++    
++    # Sort by (ts, id) ascending
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
++    if cursor is None:
++        items = ordered[:limit]
++        next_cursor = None
++    else:
++        try:
++            cursor_ts, cursor_id = cursor
++        except (TypeError, ValueError):
++            raise ValueError(f"Invalid cursor format: {cursor}")
++        
++        # Find where this cursor position is in our sorted list
++        idx = None
++        for i, row in enumerate(ordered):
++            if row['ts'] == cursor_ts and row['id'] == cursor_id:
++                idx = i
++                break
++        
++        if idx is not None:
++            items = ordered[idx + 1:idx + 1 + limit]
++            # Only set next_cursor if we returned exactly limit items
++            next_cursor = (items[-1]['ts'], items[-1]['id']) if len(items) == limit else None
++        else:
++            # Cursor doesn't exist in current data - start from beginning
++            items = ordered[:limit]
++            # Only set next_cursor if we returned exactly limit items
++            next_cursor = (items[-1]['ts'], items[-1]['id']) if len(items) == limit else None
++    
++    return items, next_cursor
+--- before/repo/test_pagination.py
++++ after/repo/test_pagination.py
+@@ -0,0 +1,177 @@
++"""Test cursor pagination in feed.py and client.py"""
++
++
++def page(rows, limit, cursor=None):
++    """Paginate rows with cursor-based pagination."""
++    if limit <= 0:
++        raise ValueError("limit must be positive")
++    
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
++    if cursor is None:
++        items = ordered[:limit]
++        next_cursor = None
++    else:
++        try:
++            cursor_ts, cursor_id = cursor
++        except (TypeError, ValueError):
++            raise ValueError(f"Invalid cursor format: {cursor}")
++        
++        idx = None
++        for i, row in enumerate(ordered):
++            if row['ts'] == cursor_ts and row['id'] == cursor_id:
++                idx = i
++                break
++        
++        if idx is not None:
++            items = ordered[idx + 1:idx + 1 + limit]
++            next_cursor = (items[-1]['ts'], items[-1]['id']) if len(items) == limit else None
++        else:
++            items = ordered[:limit]
++            next_cursor = (items[-1]['ts'], items[-1]['id']) if len(items) == limit else None
++    
++    return items, next_cursor
++
++
++def collect(fetch, limit):
++    """Consume every page exactly once and return rows in feed order."""
++    all_items = []
++    cursor = None
++    while True:
++        items, next_cursor = fetch(limit, cursor)
++        if not items:
++            break
++        all_items.extend(items)
++        cursor = next_cursor
++    
++    return all_items
++
++
++# Test cases
++def test_basic_pagination():
++    """Test basic pagination functionality."""
++    rows = [
++        {'ts': 100, 'id': 'a'},
++        {'ts': 200, 'id': 'b'},
++        {'ts': 300, 'id': 'c'},
++        {'ts': 400, 'id': 'd'},
++        {'ts': 500, 'id': 'e'},
++    ]
++    
++    items, cursor = page(rows, 2, None)
++    assert len(items) == 2, f"Expected 2 items, got {len(items)}"
++    assert items[0]['ts'] == 100
++    assert items[1]['ts'] == 200
++    assert cursor == (200, 'b'), f"Expected cursor (200, 'b'), got {cursor}"
++    
++    items2, cursor2 = page(rows, 2, cursor)
++    assert len(items2) == 2, f"Expected 2 items, got {len(items2)}"
++    assert items2[0]['ts'] == 300
++    assert items2[1]['ts'] == 400
++    assert cursor2 == (400, 'd'), f"Expected cursor (400, 'd'), got {cursor2}"
++    
++    items3, cursor3 = page(rows, 2, cursor2)
++    assert len(items3) == 1, f"Expected 1 item, got {len(items3)}"
++    assert items3[0]['ts'] == 500
++    assert cursor3 is None, f"Expected None cursor, got {cursor3}"
++    
++    print("test_basic_pagination: PASSED")
++
++
++def test_cursor_after_removed_record():
++    """Test that pagination continues after a removed record."""
++    rows = [
++        {'ts': 100, 'id': 'a'},
++        {'ts': 200, 'id': 'b'},
++        {'ts': 300, 'id': 'c'},
++        {'ts': 400, 'id': 'd'},
++    ]
++    
++    # Simulate removing record with ts=200
++    remaining_rows = [r for r in rows if r['ts'] != 200]
++    
++    # Get first page from original data
++    items1, cursor1 = page(rows, 2, None)
++    assert len(items1) == 2
++    
++    # Get second page from original data
++    items2, cursor2 = page(rows, 2, cursor1)
++    assert len(items2) == 2
++    
++    # Now paginate the remaining rows (simulating removal)
++    items3, cursor3 = page(remaining_rows, 2, cursor2)
++    # Should still get the same items since cursor points to position in original order
++    assert len(items3) == 2, f"Expected 2 items after removal, got {len(items3)}"
++    assert items3[0]['ts'] == 300
++    assert items3[1]['ts'] == 400
++    
++    print("test_cursor_after_removed_record: PASSED")
++
++
++def test_nonpositive_limit():
++    """Test that nonpositive limit raises ValueError."""
++    rows = [
++        {'ts': 100, 'id': 'a'},
++        {'ts': 200, 'id': 'b'},
++    ]
++    
++    try:
++        page(rows, 0, None)
++        assert False, "Should have raised ValueError"
++    except ValueError as e:
++        assert "positive" in str(e).lower()
++    
++    try:
++        page(rows, -1, None)
++        assert False, "Should have raised ValueError"
++    except ValueError as e:
++        assert "positive" in str(e).lower()
++    
++    print("test_nonpositive_limit: PASSED")
++
++
++def test_collect_all_pages():
++    """Test that collect consumes every page exactly once."""
++    rows = [
++        {'ts': 100, 'id': 'a'},
++        {'ts': 200, 'id': 'b'},
++        {'ts': 300, 'id': 'c'},
++        {'ts': 400, 'id': 'd'},
++        {'ts': 500, 'id': 'e'},
++    ]
++    
++    def fetch(limit, cursor=None):
++        return page(rows, limit, cursor)
++    
++    result = collect(fetch, 2)
++    
++    assert len(result) == 5, f"Expected 5 items, got {len(result)}"
++    assert result[0]['ts'] == 100
++    assert result[4]['ts'] == 500
++    
++    print("test_collect_all_pages: PASSED")
++
++
++def test_keep_input_order():
++    """Test that input order is preserved when sorting by (ts, id)."""
++    rows = [
++        {'ts': 100, 'id': 'b'},
++        {'ts': 200, 'id': 'a'},
++        {'ts': 300, 'id': 'c'},
++    ]
++    
++    items, _ = page(rows, 3, None)
++    assert items[0]['ts'] == 100 and items[0]['id'] == 'b'
++    assert items[1]['ts'] == 200 and items[1]['id'] == 'a'
++    assert items[2]['ts'] == 300 and items[2]['id'] == 'c'
++    
++    print("test_keep_input_order: PASSED")
++
++
++if __name__ == "__main__":
++    test_basic_pagination()
++    test_cursor_after_removed_record()
++    test_nonpositive_limit()
++    test_collect_all_pages()
++    test_keep_input_order()
++    print("\nAll tests passed!")

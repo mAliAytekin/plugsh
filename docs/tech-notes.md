@@ -97,7 +97,10 @@
 
 ## İzleyiciler (doğrulanmadı; Faz 6'da denenecek)
 
-- **İşletim sistemi bildirimleri:** macOS'ta `osascript -e 'display notification …'`, Linux'ta `notify-send` (masaüstünde kurulu olmayabilir), Windows'ta PowerShell ile bildirim. Üçü de denenmedi.
+- **İşletim sistemi bildirimleri:** Komutları `osNotificationCommand` üretir (`src/plugins/notify.ts`).
+  - **macOS (doğrulandı: 2026-12-11, macOS'ta `osascript` ve `osacompile` ile, bildirim gösterilmeden):** `osascript -e 'on run argv' -e '…' -e 'end run' <başlık> <metin>` biçiminde argümanlar `item N of argv` ile okunur. Tırnak, ters bölü, yeni satır ve `--help` gibi `-` ile başlayan metinler veri olarak geçti. `display notification (item 2 of argv) with title (item 1 of argv)` betiği `osacompile` ile hatasız derlendi.
+  - **Linux (doğrulanmadı):** `notify-send -- <başlık> <metin>`. `--`, `-` ile başlayan metnin seçenek sayılmaması içindir. `notify-send` masaüstünde kurulu olmayabilir; eksikse `error` olayı yutulur.
+  - **Windows (doğrulanmadı, elle doğrulanacak):** Windows PowerShell 5.1 (`powershell.exe`) WinRT `ToastNotificationManager` ile `ToastText02` şablonunu gösterir. PowerShell 7 (`pwsh`) WinRT tiplerini yüklemediği için kullanılmaz. Bildirim, Windows PowerShell'in AppUserModelID'siyle (`{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe`) gönderilir. Başlık ve metin `DSH_NOTIFY_TITLE` / `DSH_NOTIFY_BODY` ortam değişkenleriyle geçer.
 - **Terminale prompt beklenirken yazmak:** readline satırı açıkken araya bir satır basıp prompt'u yeniden çizmek gerekir; "Bilinen tuzaklar"daki readline notlarıyla birlikte denenecek.
 - **Grafana API:** Tetiklenmiş alarmları ve sorgu sonuçlarını veren uç noktalar kurumdaki Grafana sürümünde doğrulanacak.
 
@@ -108,5 +111,5 @@
   - Metin `choices[0].delta.content` alanında gelir.
   - Araç çağrıları `delta.tool_calls[{ index, id, function: { name, arguments } }]` olarak parça parça gelir; `index`'e göre biriktirilir.
   - Kullanım bilgisi son parçada `usage` alanında gelir.
-- **Ollama:** `index` ya da `id` göndermeyebilir. `index` yoksa sırası kullanılır, `id` yoksa `call_<rastgele>` üretilir. `stream_options` alanını yok sayabilir.
+- **`index` göndermeyen sunucular (Ollama'nın OpenAI uyumlu ucu gibi):** `openai-wire` parçayı aynı `id`'li çağrıya ekler. `id` yoksa parça son çağrının devamıdır; yeni bir fonksiyon adı taşıyorsa yeni çağrı başlar. `id` hiç gelmezse `call_<rastgele>` üretilir. `stream_options` alanı yok sayılabilir. (Davranış `test/faz1b.test.ts`'te sahte SSE ile sınandı, 2026-12-11.)
 - **DeepSeek:** `delta.reasoning_content` alanında düşünce metni gelebilir. Bu metin geçmişe **yazılmaz**; yalnızca `ui.showReasoning` açıksa soluk renkte gösterilir.

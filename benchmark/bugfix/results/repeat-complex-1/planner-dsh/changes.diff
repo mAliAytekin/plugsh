@@ -1,0 +1,124 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,15 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        # Convert targets to list if it's a tuple or other iterable
++        if isinstance(targets, str):
++            targets = [targets]
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,94 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
++    """
++    Compute a topological ordering of the requested targets and their prerequisites.
++    
++    - Returns only the requested targets and their transitive prerequisites (each once, prerequisites first).
++    - When multiple nodes are ready, choose the lexicographically smallest.
++    - Ignores unrelated invalid graph entries.
++    - Raises ValueError for reachable missing nodes or cycles.
++    - Handles duplicate targets and edges.
++    """
++    # Build a clean graph from the input (ignore duplicates)
++    adj = {}  # node -> set of dependencies
++    
++    # First, add all target nodes to adj with empty deps if not present
+     for target in targets:
+-        visit(target)
+-    return done
++        if target not in adj:
++            adj[target] = set()
++    
++    # Now populate adj from the graph data (ignore duplicates)
++    for node, deps in graph.items():
++        if node in adj:
++            adj[node].update(deps)
++        else:
++            adj[node] = set(deps)
++    
++    # Collect all reachable nodes from targets (including duplicates in graph)
++    all_nodes = set(targets)
++    for node in list(all_nodes):
++        if node in adj:
++            for dep in adj[node]:
++                all_nodes.add(dep)
++    
++    # Check for missing nodes (nodes that exist in the graph but not in targets)
++    for node in all_nodes:
++        if node not in adj:
++            raise ValueError(f"Missing node: {node}")
++    
++    # Build reverse dependency map (for topological sort)
++    # prereqs[node] = set of nodes that must come before node
++    prereqs = {node: set() for node in all_nodes}
++    
++    for node in all_nodes:
++        if node in adj:
++            for dep in adj[node]:
++                # dep is a prerequisite of node (dep must come before node)
++                prereqs[node].add(dep)
++    
++    # Kahn's algorithm with lexicographic ordering
++    in_degree = {node: len(prereqs[node]) for node in all_nodes}
++    ready = sorted([n for n in all_nodes if in_degree[n] == 0])
++    
++    result = []
++    processed = set()
++    
++    while ready:
++        # Pick lexicographically smallest (already sorted)
++        node = ready.pop(0)
++        result.append(node)
++        processed.add(node)
++        
++        # Update in-degrees of nodes that depend on this node
++        for other in all_nodes:
++            if node in prereqs[other]:
++                in_degree[other] -= 1
++                if in_degree[other] == 0 and other not in processed:
++                    ready.append(other)
++                    ready.sort()
++    
++    # Check if we processed all nodes (cycle detection)
++    if len(processed) != len(all_nodes):
++        raise ValueError("Cycle detected in graph")
++    
++    return result
++
++
++if __name__ == '__main__':
++    import json
++    
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        # Convert targets to list if it's a tuple or other iterable
++        if isinstance(targets, str):
++            targets = [targets]
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception as e:
++        sys.exit(2)

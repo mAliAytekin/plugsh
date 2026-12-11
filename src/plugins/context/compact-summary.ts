@@ -1,3 +1,4 @@
+import { ProviderError } from '../../core/llm.ts'
 import type { Context } from 'cordis'
 import type { ChatMessage } from '../../core/types.ts'
 
@@ -86,25 +87,41 @@ export const compactSummaryPlugin = {
           ? `\n\nAdditional focus requested by the user: ${focus.trim()}`
           : ''
 
-        const res = await ctx.llm.chat({
-          messages: [
-            { role: 'system', content: COMPACT_SYSTEM_PROMPT },
-            {
-              role: 'user',
-              content: `Summarize the following conversation history:${focusLine}\n\n${transcript}`,
-            },
-          ],
-          agent: 'compact-summary',
-          needs: [],
-          prefer: ['fast', 'cheap'],
-          signal,
-        })
-
-        const summary =
-          typeof res.message.content === 'string' ? res.message.content.trim() : ''
-        if (!summary) {
-          return { compacted: false }
+        let source = transcript
+        let summary = ''
+        // On overflow, summarize smaller pieces, then summarize their combined output.
+        while (!signal?.aborted) {
+          const parts: string[] = []
+          let size = source.length
+          for (let offset = 0; offset < source.length;) {
+            signal?.throwIfAborted()
+            const chunk = source.slice(offset, offset + size)
+            try {
+              const res = await ctx.llm.chat({
+                messages: [
+                  { role: 'system', content: COMPACT_SYSTEM_PROMPT },
+                  { role: 'user', content: `Summarize the following conversation history:${focusLine}\n\n${chunk}` },
+                ],
+                agent: 'compact-summary', needs: [], prefer: ['fast', 'cheap'], signal,
+              })
+              const text = typeof res.message.content === 'string' ? res.message.content.trim() : ''
+              if (!text) return { compacted: false }
+              parts.push(text)
+              offset += chunk.length
+            } catch (err) {
+              if (!(err instanceof ProviderError) || err.kind !== 'context_length' || chunk.length <= 1) throw err
+              size = Math.floor(chunk.length / 2)
+            }
+          }
+          if (parts.length === 1) {
+            summary = parts[0]!
+            break
+          }
+          const reduced = parts.join('\n\n')
+          if (!reduced || reduced.length >= source.length) return { compacted: false }
+          source = reduced
         }
+        if (!summary || signal?.aborted) return { compacted: false }
 
         return {
           compacted: true,

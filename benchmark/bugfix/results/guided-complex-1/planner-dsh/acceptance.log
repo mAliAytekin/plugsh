@@ -1,0 +1,36 @@
+
+[stable]
+
+[closure]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['out','out'])==['a','l','r','out']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    try: plan(g,t)
+         ~~~~^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/planner-dsh/repo/planner.py", line 47, in plan
+    mark_reachable(target)
+    ~~~~~~~~~~~~~~^^^^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/planner-dsh/repo/planner.py", line 42, in mark_reachable
+    mark_reachable(dep)
+    ~~~~~~~~~~~~~~^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/planner-dsh/repo/planner.py", line 42, in mark_reachable
+    mark_reachable(dep)
+    ~~~~~~~~~~~~~~^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/planner-dsh/repo/planner.py", line 42, in mark_reachable
+    mark_reachable(dep)
+    ~~~~~~~~~~~~~~^^^^^
+  [Previous line repeated 995 more times]
+RecursionError: maximum recursion depth exceeded
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    x=run({'z':['x']}); assert x.returncode==2 and x.stdout==''
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

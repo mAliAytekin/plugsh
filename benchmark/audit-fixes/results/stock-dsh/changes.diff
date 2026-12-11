@@ -1,0 +1,45 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,41 @@
+ def reserve(state, request_id, lines):
++    """
++    Reserve inventory for a request.
++    
++    Args:
++        state: The inventory state with 'stock' dict mapping sku -> qty
++        request_id: A string identifier for the request
++        lines: List of (sku, positive integer quantity) tuples
++    
++    Returns:
++        True if newly accepted request, False if identical already accepted request
++    
++    Raises:
++        ValueError: For unknown SKUs, nonpositive quantities, or insufficient total stock
++    """
++    # Group by SKU and sum quantities
++    sku_totals = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('quantity must be a positive integer')
++        sku_totals[sku] = sku_totals.get(sku, 0) + qty
++    
++    # Check for unknown SKUs and insufficient stock
++    total_needed = sum(sku_totals.values())
++    for sku, needed in sku_totals.items():
++        if state['stock'].get(sku, 0) < needed:
+             raise ValueError('insufficient stock')
++    
++    # Check if this request_id already exists with the same SKU totals
++    existing = state.get('_requests', {}).get(request_id)
++    if existing is not None and existing.get('sku_totals') == sku_totals:
++        return False
++    
++    # Accept the request - deduct stock and record it
++    for sku, qty in sku_totals.items():
+         state['stock'][sku] -= qty
++    state['_requests'][request_id] = {
++        'sku_totals': dict(sku_totals),
++        'timestamp': None  # Will be set by storage if needed
++    }
+     return True

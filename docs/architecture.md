@@ -128,13 +128,13 @@ Yeni bir eklenti eklendiğinde bu ağaç da güncellenir.
 ## Açılış sırası
 
 1. Argümanlar parse edilir (`--profile`, `--mode`, `-p`, `--yes`, `--cwd`, `--model`, `--resume`). `--model` bir model id'sini sabitler.
-2. `new Context()` ile kök context oluşturulur, ardından `secrets` (`core/secrets.ts`) ve `config-fs` yüklenir. Oturum klasörü oluşturulur (ya da `--resume` ile mevcut oturum açılır). `tmpKeepDays`'ten eski `tmp/` klasörleri ve `logKeepDays`'ten eski oturumlar silinir.
+2. `new Context()` ile kök context oluşturulur, ardından `secrets` (`core/secrets.ts`) ve `config-fs` yüklenir.
 3. `config.load('harness')` okunur ve profil çözülür (profil yoksa hata verip mevcut profiller listelenir).
-4. Kalan çekirdek servisler yüklenir: `plugins`, `tools`, `commands`, `agents`, `llm`. Profilin araç politikası `tools` servisine verilir.
-5. `ui` yüklenir. Proje kökünde `./.dsh` varsa güven kontrolü yapılır ve `config.setProjectTrust(...)` çağrılır (`config.md` "Proje güveni"). Profil bu noktadan önce yalnızca global `harness.json`'dan çözülür. Proje güvenilirse `harness.json` yeniden okunur; proje profili değiştirirse yeni profil kullanılır ve `tools` politikası güncellenir.
+4. Kalan çekirdek servisler yüklenir: `plugins`, `tools`, `commands`, `agents`. Profilin araç politikası `tools` servisine verilir.
+5. `ui` yüklenir. Proje kökünde `./.dsh` varsa güven kontrolü yapılır ve `config.setProjectTrust(...)` çağrılır (`config.md` "Proje güveni"). Profil bu noktadan önce yalnızca global `harness.json`'dan çözülür. Proje güvenilirse `harness.json` yeniden okunur; proje profili değiştirirse yeni profil kullanılır ve `tools` politikası güncellenir. Ardından oturum, geçici dosya ve LLM servisleri oluşturulur. Oturum temizliği ve LLM zaman aşımı ilk açılışta onaylanan ayarlarla çalışır.
 6. Profildeki diğer eklentiler sırayla `plugins.enable(name)` ile yüklenir. `identity` sağlayıcılardan önce, sağlayıcılar ve router `agent-loop`'tan önce gelir. Model keşfi arka planda yapılır ve açılışı bekletmez; ilk `route()` çağrısı en fazla `discoveryTimeoutMs` kadar bekler (`llm.md` §4). Hata veren eklenti raporlanır ama açılış durmaz. Ancak `ui`, `agent-loop` ya da `repl` (etkileşimli modda) yüklenemezse program çıkar.
 7. `--resume` verildiyse `context-manager` geçmişi günlükten yeniden kurar (`context-engineering.md` "Oturum günlüğü").
-8. `-p "..."` verildiyse tek seferlik çalışılır ve çıkış kodu döner. Verilmediyse `repl.start()` çağrılır.
+8. `-p "..."` verildiyse tek seferlik çalışılır ve çıkış kodu döner. Verilmediyse `repl.start()` çağrılır. CLI her iki modun sonunda kök fiberı kapatır ve eklenti temizliklerini bekler.
 
 ## Yaşam döngüsü ve hot-unload
 

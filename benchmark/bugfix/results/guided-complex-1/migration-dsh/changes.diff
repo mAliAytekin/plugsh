@@ -1,0 +1,45 @@
+--- before/cli.py
++++ after/cli.py
+@@ -2,6 +2,21 @@
+ import sys
+ from config import load
+ 
++def main():
++    try:
++        data = json.load(sys.stdin)
++    except json.JSONDecodeError:
++        sys.exit(2)
++    
++    try:
++        timeout, tags = load(data)
++    except ValueError:
++        sys.exit(2)
++    
++    if '--json' in sys.argv:
++        print(json.dumps({'timeout_ms': timeout, 'labels': tags}))
++    else:
++        print(timeout)
++
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    main()
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,15 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    version = raw.get('version')
++    
++    if version is None:
++        # Old documents omit version or use version 1
++        return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    
++    if version == 1:
++        return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    
++    if version == 2:
++        return raw.get('limits', {}).get('timeout_ms', 1000), raw.get('labels', [])
++    
++    # Reject unknown versions with ValueError
++    raise ValueError(f"Unsupported version: {version}")

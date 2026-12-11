@@ -1,0 +1,118 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,11 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    import json
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,91 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++    """
++    Plan a topological order of requested targets and their prerequisites.
++    
++    Args:
++        graph: dict mapping node -> list of dependencies (prerequisites)
++        targets: list of target nodes to include in the plan
++    
++    Returns:
++        List of nodes in topological order (prerequisites first)
++    
++    Raises:
++        ValueError: If there's a cycle or missing node reachable from targets
++    """
++    # Normalize graph: keep only valid entries, ignore duplicates
++    normalized_graph = {}
++    for node, deps in graph.items():
++        if node not in normalized_graph:
++            normalized_graph[node] = []
++        for dep in deps:
++            if dep not in normalized_graph:
++                normalized_graph[dep] = []
++    
++    # Build set of all nodes reachable from targets
++    reachable = set()
++    queue = list(targets)
++    while queue:
++        node = queue.pop(0)
++        if node in reachable:
++            continue
++        reachable.add(node)
++        if node in normalized_graph:
++            for dep in normalized_graph[node]:
++                if dep not in reachable:
++                    queue.append(dep)
++    
++    # Check for missing nodes (nodes that are referenced but not in graph)
++    for node in reachable:
++        if node not in normalized_graph:
++            raise ValueError(f"Missing node: {node}")
++    
++    # Build reverse dependency map (who depends on whom)
++    dependents = {node: set() for node in reachable}
++    for node, deps in normalized_graph.items():
++        for dep in deps:
++            if dep in reachable and node in reachable:
++                dependents[dep].add(node)
++    
++    # Kahn's algorithm with lexicographic ordering
++    # Start with nodes that have no dependencies (in-degree 0)
++    in_degree = {node: len(normalized_graph.get(node, [])) for node in reachable}
++    result = []
++    
++    # Use a sorted list to always pick lexicographically smallest
++    available = sorted([n for n in reachable if in_degree[n] == 0])
++    
++    while available:
++        # Pick lexicographically smallest
++        node = available.pop(0)
++        result.append(node)
++        
++        # Update dependents
++        for dependent in dependents[node]:
++            in_degree[dependent] -= 1
++            if in_degree[dependent] == 0:
++                # Insert in sorted order
++                import bisect
++                bisect.insort(available, dependent)
++    
++    # Check if all reachable nodes were processed (no cycles)
++    if len(result) != len(reachable):
++        raise ValueError("Cycle detected in graph")
++    
++    return result
++
++
++if __name__ == '__main__':
++    import sys
++    
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception as e:
++        sys.exit(2)

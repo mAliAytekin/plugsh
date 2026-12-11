@@ -1,0 +1,10 @@
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    assert total_cents(2500, 2500) == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

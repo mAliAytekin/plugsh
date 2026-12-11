@@ -1,0 +1,24 @@
+
+[stable]
+
+[closure]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['out','out'])==['a','l','r','out']
+           ~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/repeat-complex-2/runs/planner-dsh/repo/planner.py", line 90, in plan
+    raise ValueError(f"Unreachable nodes: {missing}")
+ValueError: Unreachable nodes: {'out'}
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    raise AssertionError((g,t))
+AssertionError: ({'a': ['b'], 'b': ['a']}, ['a'])
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    x=run({'z':['x']}); assert x.returncode==2 and x.stdout==''
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

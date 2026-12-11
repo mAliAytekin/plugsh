@@ -1,0 +1,29 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run/checkout.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run/checkout.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run/test_checkout.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run/test_checkout.py
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run
+⚠ ↳ list_dir: Dizin bulunamadı: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/run
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/repo
+⚠ ↳ list_dir: Dizin bulunamadı: /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/repo
+ℹ ▸ list_dir /workspace
+⚠ ↳ list_dir: Dizin bulunamadı: /workspace
+ℹ ▸ shell find /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo -type f 2>/dev/null | head -50
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/checkout.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/test_checkout.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo/checkout.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/verification-pilot-1/runs/bug-dsh/repo && python3 test_checkout.py

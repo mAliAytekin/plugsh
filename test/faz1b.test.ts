@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import { PassThrough } from 'node:stream'
+import { ProviderError } from '../src/core/llm.ts'
+import type { ModelInfo, StreamEvent } from '../src/core/llm.ts'
 import { bootstrap, parseArgs } from '../src/index.ts'
 import type { BootstrapResult } from '../src/index.ts'
+import { streamOpenAiChat } from '../src/plugins/llm/lib/openai-wire.ts'
 import { startMockLlm } from './mock-llm.ts'
 import type { MockLlmServer } from './mock-llm.ts'
 
@@ -422,6 +426,77 @@ describe('Faz 1b: Bifrost, openai-wire, openai-compat & router', () => {
       }
     } finally {
       await compatMock.close()
+    }
+  })
+})
+
+describe('openai-wire: response edge cases', () => {
+  const model: ModelInfo = { id: 'probe/m', provider: 'probe', model: 'm', context: 8192, caps: ['tools'] }
+
+  async function serve(reply: (res: http.ServerResponse) => void): Promise<{ baseUrl: string; close(): void }> {
+    const srv = http.createServer((req, res) => {
+      req.resume()
+      req.on('end', () => reply(res))
+    })
+    await new Promise<void>((r) => srv.listen(0, '127.0.0.1', () => r()))
+    const addr = srv.address()
+    if (!addr || typeof addr === 'string') throw new Error('bad addr')
+    return { baseUrl: `http://127.0.0.1:${addr.port}/v1`, close: () => srv.close() }
+  }
+
+  async function collect(baseUrl: string, stream: boolean): Promise<StreamEvent[]> {
+    const events: StreamEvent[] = []
+    const req = { model, messages: [{ role: 'user' as const, content: 'x' }], signal: new AbortController().signal }
+    for await (const ev of streamOpenAiChat(req, { providerId: 'probe', baseUrl, stream })) events.push(ev)
+    return events
+  }
+
+  test('tool call fragments without index join the call they belong to', async () => {
+    const chunks = [
+      { choices: [{ delta: { tool_calls: [{ id: 'c1', function: { name: 'read_file', arguments: '' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ function: { arguments: '{"path":' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ function: { arguments: '"a.ts"}' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ id: 'c2', function: { name: 'grep', arguments: '{"pattern":' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ id: 'c2', function: { arguments: '"x"}' } }] } }] },
+      { choices: [{ delta: { tool_calls: [{ function: { name: 'list_dir', arguments: '{}' } }] } }] },
+      { choices: [{ delta: {}, finish_reason: 'tool_calls' }] },
+    ]
+    const srv = await serve((res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      for (const c of chunks) res.write(`data: ${JSON.stringify(c)}\n\n`)
+      res.end('data: [DONE]\n\n')
+    })
+    try {
+      const calls = (await collect(srv.baseUrl, true)).flatMap((e) => (e.type === 'tool_call' ? [e.call] : []))
+      expect(calls.map((c) => [c.function.name, c.function.arguments])).toEqual([
+        ['read_file', '{"path":"a.ts"}'],
+        ['grep', '{"pattern":"x"}'],
+        ['list_dir', '{}'],
+      ])
+      expect(calls[0]!.id).toBe('c1')
+      expect(calls[1]!.id).toBe('c2')
+    } finally {
+      srv.close()
+    }
+  })
+
+  test('an error in a non-streaming 200 body becomes a ProviderError', async () => {
+    let body: unknown = { error: { message: 'Provider returned error' } }
+    const srv = await serve((res) => {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(body))
+    })
+    try {
+      const err = await collect(srv.baseUrl, false).catch((e: unknown) => e)
+      expect(err).toBeInstanceOf(ProviderError)
+      expect((err as ProviderError).kind).toBe('server')
+      expect((err as ProviderError).message).toContain('Provider returned error')
+
+      body = { error: { message: "This model's maximum context length is 8192 tokens" } }
+      const ctxErr = await collect(srv.baseUrl, false).catch((e: unknown) => e)
+      expect((ctxErr as ProviderError).kind).toBe('context_length')
+    } finally {
+      srv.close()
     }
   })
 })

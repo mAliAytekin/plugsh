@@ -1,0 +1,8 @@
+Now I understand the issues. The current implementation:
+1. Always returns `True` (doesn't track accepted requests)
+2. Doesn't check for unknown SKUs or non-positive quantities
+3. Doesn't group repeated SKUs
+4. Doesn't handle reordering/splitting as same request
+
+Let me fix the `inventory.py`:
+The file was updated. Now let me run the tests again to verify the fix:

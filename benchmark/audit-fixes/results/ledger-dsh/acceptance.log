@@ -1,0 +1,18 @@
+
+[utc]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-03|USD':100,'2025-04|EUR':200}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[rounding]
+
+[csv_replay]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-05|USD':101}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[conflict]

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { PassThrough } from 'node:stream'
+import { PassThrough, Writable } from 'node:stream'
 import { bootstrap, parseArgs } from '../src/index.ts'
 import type { BootstrapResult } from '../src/index.ts'
 
@@ -257,6 +257,54 @@ describe('UI plugins: themes, Tab autocomplete, and persistent masked history (D
       else process.env.TERM = prevTerm
       if (prevNoColor !== undefined) process.env.NO_COLOR = prevNoColor
     }
+  })
+
+  test('streamed markdown keeps blank lines inside a code fence and keeps flushing after the fence closes', async () => {
+    const out: string[] = []
+    const stdout = new Writable({
+      write(chunk, _enc, cb) {
+        out.push(chunk.toString())
+        cb()
+      },
+    })
+    const parsed = parseArgs([`--cwd=${workspaceDir}`, '--yes'])
+    if (!parsed.ok) throw new Error(parsed.error)
+    const { ctx } = await bootstrap({
+      args: parsed.args,
+      globalDir,
+      stderr: () => {},
+      uiOptions: { interactive: true, stdout, stderr: new PassThrough(), stdin: new PassThrough() },
+    })
+    const settle = () => new Promise((r) => setImmediate(r))
+    const written = () => out.join('')
+
+    const w = ctx.ui.stream()
+    w.push('Giriş paragrafı.\n\n')
+    await settle()
+    expect(written()).toContain('Giriş paragrafı.')
+
+    // A blank line inside the fence must not split or release the code block.
+    const beforeFence = written().length
+    w.push('```ts\nconst a = 1\n\n')
+    w.push('const b = 2\n')
+    await settle()
+    expect(written().length).toBe(beforeFence)
+
+    // Text after the closing fence streams before end() is called.
+    w.push('```\n\nSonraki paragraf.\n\n')
+    await settle()
+    expect(written().length).toBeGreaterThan(beforeFence)
+    expect(written()).toContain('Sonraki paragraf.')
+
+    // A shorter or different marker inside a fence does not close it.
+    const beforeTilde = written().length
+    w.push('~~~\nx\n\n```\n\n')
+    await settle()
+    expect(written().length).toBe(beforeTilde)
+    w.push('~~~\n\nSon paragraf.\n\n')
+    await settle()
+    expect(written()).toContain('Son paragraf.')
+    w.end()
   })
 
   test('/skills command: new, show, add (dir/md/collection), remove, reload, Tab completion, and cleanup', async () => {

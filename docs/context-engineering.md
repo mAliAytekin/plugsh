@@ -73,6 +73,7 @@ Kullanıcı mesajındaki kayıtlı gizli değerler girdi işlenmeden maskelenir.
 
 1. **`prune`** (`prepare` aşamasında her turda, ucuz): `keepRecentTurns` (varsayılan 3) turdan eski ve 1.500 karakterden büyük araç sonuçlarını görünümde `[eski çıktı: read_file src/x.ts, 340 satır]` biçiminde bir özete indirir.
 2. **`compact-summary`** (`overflow` aşamasında, LLM çağrısı yapar):
+   - Sistem metni, araç şemaları ve geçmiş model seçiminden önce bütçelenir. Özet isteği pencereye sığmazsa geçmiş daha küçük parçalar halinde özetlenir. Ara özetler birleştirilir. Özetleme başarısız olur veya kesilirse geçmiş korunur.
    - Son `keepRecentTurns` tur olduğu gibi korunur.
    - **Kesme noktası her zaman bir kullanıcı mesajının önüne** denk getirilir; bir `tool_call` ile onun sonucu birbirinden ayrılmaz.
    - Eski kısım şu şablonla özetlenir: **Hedef · Verilen kararlar · Dokunulan dosyalar · Açık işler · Kritik bilgiler**.

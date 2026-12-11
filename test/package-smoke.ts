@@ -20,7 +20,14 @@ try {
   fs.writeFileSync(path.join(workspace, 'check.txt'), 'Paket doğrulandı.')
   fs.writeFileSync(path.join(configs, 'ollama.json'), JSON.stringify({ baseUrl: mock.baseUrl }))
   fs.writeFileSync(path.join(configs, 'harness.json'), JSON.stringify({
-    profiles: { review: { plugins: ['context-manager', 'ollama', 'permissions', 'tools-base', 'agent-loop', 'ext'] } },
+    profiles: { review: { plugins: ['context-manager', 'ollama', 'permissions', 'tools-base', 'agent-loop', 'identity', 'mcp', 'ext'] } },
+  }))
+
+  const pidFile = path.join(root, 'mcp.pid')
+  fs.writeFileSync(path.join(configs, 'mcp.json'), JSON.stringify({
+    servers: { sample: {
+      command: process.execPath, args: [path.resolve('test/mock-mcp.ts'), pidFile], tags: ['read'],
+    } },
   }))
 
   const plugin = `import { basename } from 'node:path'
@@ -52,6 +59,9 @@ export default {
     child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),
   ])
   assert.equal(code, 0, stderr)
+  const mcpPid = Number(fs.readFileSync(pidFile, 'utf8'))
+  assert.ok(Number.isInteger(mcpPid) && mcpPid > 0)
+  assert.throws(() => process.kill(mcpPid, 0), { code: 'ESRCH' })
   assert.match(stdout, /Tamam/)
   assert.equal(mock.chatRequests.length, 2)
   const tools = mock.chatRequests[0]!.body.tools as { function: { name: string } }[]

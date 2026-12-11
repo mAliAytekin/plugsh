@@ -240,6 +240,16 @@ export function mapOpenAiHttpError(
   )
 }
 
+/** Maps an `error` field found in a response body (streamed chunk or JSON reply) to `ProviderError`. */
+function bodyError(providerId: string, error: NonNullable<OpenAiStreamChunk['error']>): ProviderError {
+  const errMsg = typeof error === 'string' ? error : error.message ?? JSON.stringify(error)
+  const lower = errMsg.toLowerCase()
+  if (lower.includes('context') || lower.includes('too many tokens')) {
+    return new ProviderError('context_length', errMsg)
+  }
+  return new ProviderError('server', `${providerId} yanıt hatası: ${errMsg}`)
+}
+
 export async function* streamOpenAiChat(
   req: ProviderRequest,
   opts: OpenAiWireOptions,
@@ -298,6 +308,8 @@ export async function* streamOpenAiChat(
   // Non-streaming JSON response mode
   if (!useStream) {
     const payload = (await response.json()) as OpenAiStreamChunk
+    // Some gateways (OpenRouter) report failures in a 200 body.
+    if (payload.error) throw bodyError(opts.providerId, payload.error)
     const choice = payload.choices?.[0]
     const msg = choice?.message
     if (msg?.reasoning_content) {
@@ -347,12 +359,31 @@ export async function* streamOpenAiChat(
   let buffer = ''
   let sawDoneSentinel = false
   let finishReason: string | undefined
-  let nextFallbackIndex = 0
   const pendingTools = new Map<
     number,
     { id: string; name: string; arguments: string }
   >()
   let flushedTools = false
+
+  // Some servers omit `index` on tool call deltas. A fragment then belongs to the call with the
+  // same id; without an id it continues the latest call unless it starts a new name.
+  const indexById = new Map<string, number>()
+  let lastUnindexed: number | undefined
+  const toolCallIndex = (part: { index?: number; id?: string; function?: { name?: string } }): number => {
+    if (typeof part.index === 'number') return part.index
+    if (part.id) {
+      const known = indexById.get(part.id)
+      if (known !== undefined) return known
+    } else if (lastUnindexed !== undefined) {
+      const last = pendingTools.get(lastUnindexed)
+      if (last && !(part.function?.name && last.name)) return lastUnindexed
+    }
+    let idx = pendingTools.size
+    while (pendingTools.has(idx)) idx += 1
+    if (part.id) indexById.set(part.id, idx)
+    lastUnindexed = idx
+    return idx
+  }
 
   const flushToolCalls = (): StreamEvent[] => {
     if (flushedTools || pendingTools.size === 0) return []
@@ -398,17 +429,7 @@ export async function* streamOpenAiChat(
       )
     }
 
-    if (chunk.error) {
-      const errMsg =
-        typeof chunk.error === 'string'
-          ? chunk.error
-          : chunk.error.message ?? JSON.stringify(chunk.error)
-      const lower = errMsg.toLowerCase()
-      if (lower.includes('context') || lower.includes('too many tokens')) {
-        throw new ProviderError('context_length', errMsg)
-      }
-      throw new ProviderError('server', `${opts.providerId} akış hatası: ${errMsg}`)
-    }
+    if (chunk.error) throw bodyError(opts.providerId, chunk.error)
 
     const events: StreamEvent[] = []
     const choice = chunk.choices?.[0]
@@ -426,7 +447,7 @@ export async function* streamOpenAiChat(
 
     if (delta?.tool_calls && delta.tool_calls.length > 0) {
       for (const part of delta.tool_calls) {
-        const idx = typeof part.index === 'number' ? part.index : nextFallbackIndex++
+        const idx = toolCallIndex(part)
         let acc = pendingTools.get(idx)
         if (!acc) {
           acc = {

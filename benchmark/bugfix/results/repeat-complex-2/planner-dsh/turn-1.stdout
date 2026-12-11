@@ -1,0 +1,20 @@
+Now I understand the current implementation. Let me analyze what needs to be fixed:
+
+**Current issues:**
+1. The algorithm doesn't handle duplicate targets/edges properly (should ignore them)
+2. No cycle detection - cycles should raise ValueError
+3. No missing node detection - unreachable missing nodes should raise ValueError
+4. Doesn't return prerequisites first (topological order)
+5. Doesn't choose lexicographically smallest when multiple nodes are ready
+6. CLI prints space-separated instead of JSON
+
+**Required behavior:**
+- Return only requested targets and their transitive prerequisites, each once, prerequisites first
+- When multiple nodes are ready, choose lexicographically smallest
+- Ignore unrelated invalid graph entries (non-existent keys)
+- Reachable missing nodes → ValueError
+- Reachable cycles → ValueError
+- CLI: accept JSON graph on stdin, targets on argv; print plan as JSON or exit 2 with empty stdout on error
+
+Let me fix both files:
+Now let me test the implementation to make sure it works correctly:

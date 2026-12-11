@@ -1,0 +1,23 @@
+
+[legacy]
+
+[v2]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert load({'version':2,'limits':{'timeout_ms':0},'labels':['b','a']}) == (0,['b','a'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert p.returncode==0 and json.loads(p.stdout)=={'timeout_ms':17,'labels':['a']}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    else: raise AssertionError('unsupported version')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: unsupported version

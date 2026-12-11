@@ -165,6 +165,7 @@ export const visionPlugin = {
       imagePath: string,
       mediaType: string,
       question: string,
+      signal?: AbortSignal,
     ): Promise<string | null> => {
       const visionModel = findVisionModel()
       if (!visionModel) return null
@@ -175,6 +176,7 @@ export const visionPlugin = {
       const res = await ctx.llm.chat({
         model: visionModel.id,
         agent: 'vision-bridge',
+        signal,
         messages: [
           { role: 'system', content: BRIDGE_SYSTEM_PROMPT },
           {
@@ -325,7 +327,7 @@ export const visionPlugin = {
                   msg.role === 'tool'
                     ? `This is the output of tool '${msg.name ?? 'tool'}'. Describe what is visible in the image.`
                     : lastUserText || 'Describe this image in detail.'
-                const generated = await describeWithBridge(part.path, part.mediaType, question)
+                const generated = await describeWithBridge(part.path, part.mediaType, question, meta.signal)
                 if (generated) {
                   desc = generated
                   // Persist description on the history part (never storing base64) for future turns/models
@@ -377,7 +379,7 @@ export const visionPlugin = {
       tags: ['read'],
       subject: (args: { path?: string }) =>
         args.path ? ctx.config.resolvePath(args.path) : '',
-      async execute(args: { path: string; question: string }) {
+      async execute(args: { path: string; question: string }, t) {
         const resolved = ctx.config.resolvePath(args.path)
         if (!fs.existsSync(resolved)) {
           return { content: `Görsel dosyası bulunamadı: ${resolved}`, isError: true }
@@ -394,7 +396,7 @@ export const visionPlugin = {
             isError: true,
           }
         }
-        const desc = await describeWithBridge(resolved, mediaType, args.question)
+        const desc = await describeWithBridge(resolved, mediaType, args.question, t.signal)
         if (!desc) {
           return { content: 'Görsel incelenemedi.', isError: true }
         }

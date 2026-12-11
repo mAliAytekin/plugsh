@@ -5,10 +5,59 @@ import type { Disposable } from 'cordis'
 
 export interface WebConfig {
   port: number
+  maxBodyBytes: number
 }
 
 export const DEFAULT_WEB_CONFIG: WebConfig = {
   port: 4545,
+  maxBodyBytes: 1024 * 1024,
+}
+
+/** Content-Security-Policy for every response (D-74). Scripts run only with the per-response nonce. */
+export function contentSecurityPolicy(nonce?: string): string {
+  return [
+    "default-src 'self'",
+    nonce ? `script-src 'nonce-${nonce}'` : "script-src 'none'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+  ].join('; ')
+}
+
+function securityHeaders(nonce?: string): Record<string, string> {
+  return {
+    'content-security-policy': contentSecurityPolicy(nonce),
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'no-referrer',
+  }
+}
+
+/** Adds the nonce to every opening script tag the plugin wrote. */
+export function addScriptNonce(html: string, nonce: string): string {
+  return html.replace(/<script\b/gi, `<script nonce="${nonce}"`)
+}
+
+class BodyTooLargeError extends Error {}
+
+async function readBody(req: http.IncomingMessage, limit: number): Promise<Buffer<ArrayBuffer>> {
+  const declared = Number(req.headers['content-length'])
+  if (Number.isFinite(declared) && declared > limit) throw new BodyTooLargeError()
+  const chunks: Buffer[] = []
+  let size = 0
+  let tooLarge = false
+  for await (const ch of req) {
+    const buf = Buffer.isBuffer(ch) ? ch : Buffer.from(ch)
+    size += buf.length
+    // Keep draining so the response can still be written, but stop buffering.
+    if (size > limit) tooLarge = true
+    if (!tooLarge) chunks.push(buf)
+  }
+  if (tooLarge) throw new BodyTooLargeError()
+  return Buffer.concat(chunks)
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -124,7 +173,15 @@ export class WebService extends Service {
 
   private async startServer(): Promise<void> {
     const srv = http.createServer((req, res) => {
-      void this.handleHttp(req, res)
+      this.handleHttp(req, res).catch(() => {
+        // A malformed request must not become an unhandled rejection.
+        if (res.headersSent) {
+          res.destroy()
+          return
+        }
+        res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8', ...securityHeaders() })
+        res.end('Bad request')
+      })
     })
 
     const tryListen = (port: number): Promise<number> =>
@@ -175,11 +232,20 @@ export class WebService extends Service {
     }
   }
 
+  private sendText(
+    res: http.ServerResponse,
+    status: number,
+    text: string,
+    extra: Record<string, string> = {},
+  ): void {
+    res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8', ...securityHeaders(), ...extra })
+    res.end(text)
+  }
+
   private async handleHttp(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     // 1. Validate local Host header (prevents DNS rebinding attacks, D-45)
     if (!isLocalHostHeader(req.headers.host, this.actualPort)) {
-      res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end('Forbidden: non-local Host')
+      this.sendText(res, 403, 'Forbidden: non-local Host')
       return
     }
 
@@ -191,15 +257,13 @@ export class WebService extends Service {
     const cookieToken = parseCookieToken(req.headers.cookie)
     const tokenValid = queryToken === this.token || cookieToken === this.token
     if (!tokenValid) {
-      res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end('Unauthorized: missing or invalid token')
+      this.sendText(res, 401, 'Unauthorized: missing or invalid token')
       return
     }
 
     // 3. Validate Origin on mutating methods (CSRF defense)
     if (method !== 'GET' && !isLocalOrigin(req.headers.origin, this.actualPort)) {
-      res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end('Forbidden: foreign Origin')
+      this.sendText(res, 403, 'Forbidden: foreign Origin')
       return
     }
 
@@ -214,6 +278,7 @@ export class WebService extends Service {
         'content-type': 'text/event-stream; charset=utf-8',
         'cache-control': 'no-cache',
         connection: 'keep-alive',
+        ...securityHeaders(),
       }
       if (setCookieHeader) headers['set-cookie'] = setCookieHeader
       res.writeHead(200, headers)
@@ -229,18 +294,26 @@ export class WebService extends Service {
     const routeKey = `${method} ${url.pathname}`
     const route = this.routes.get(routeKey)
     if (!route) {
-      res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end('Not found')
+      this.sendText(res, 404, 'Not found')
       return
     }
 
-    try {
-      const chunks: Buffer[] = []
-      if (method !== 'GET') {
-        for await (const ch of req) {
-          chunks.push(Buffer.isBuffer(ch) ? ch : Buffer.from(ch))
-        }
+    let body: Buffer<ArrayBuffer> | undefined
+    if (method !== 'GET') {
+      const limit = this.cfg.maxBodyBytes > 0 ? this.cfg.maxBodyBytes : DEFAULT_WEB_CONFIG.maxBodyBytes
+      try {
+        body = await readBody(req, limit)
+      } catch (err) {
+        if (!(err instanceof BodyTooLargeError)) throw err
+        this.sendText(res, 413, `Payload too large: limit ${limit} bytes`, { connection: 'close' })
+        return
       }
+    }
+
+    let status: number
+    let outHeaders: Record<string, string | string[]>
+    let bodyBuf: Buffer
+    try {
       const webHeaders = new Headers()
       for (const [k, v] of Object.entries(req.headers)) {
         if (typeof v === 'string') webHeaders.set(k, v)
@@ -249,24 +322,33 @@ export class WebService extends Service {
       const webReq = new Request(url.toString(), {
         method,
         headers: webHeaders,
-        ...(chunks.length > 0 ? { body: Buffer.concat(chunks) } : {}),
+        ...(body && body.length > 0 ? { body } : {}),
       })
       const webRes = await route.handler(webReq)
-      const outHeaders: Record<string, string> = {}
+      const pluginHeaders: Record<string, string> = {}
       webRes.headers.forEach((v, k) => {
-        outHeaders[k] = v
+        pluginHeaders[k] = v
       })
-      if (setCookieHeader) {
-        outHeaders['set-cookie'] = setCookieHeader
-      }
-      res.writeHead(webRes.status, outHeaders)
-      const bodyBuf = Buffer.from(await webRes.arrayBuffer())
-      res.end(bodyBuf)
+      const isHtml = (pluginHeaders['content-type'] ?? '').toLowerCase().includes('text/html')
+      const nonce = isHtml ? crypto.randomBytes(16).toString('base64') : undefined
+      bodyBuf = nonce
+        ? Buffer.from(addScriptNonce(await webRes.text(), nonce), 'utf8')
+        : Buffer.from(await webRes.arrayBuffer())
+      if (nonce) delete pluginHeaders['content-length']
+
+      // A plugin's own policy is kept; the browser enforces both (D-74).
+      const pluginCsp = pluginHeaders['content-security-policy']
+      outHeaders = { ...pluginHeaders, ...securityHeaders(nonce) }
+      if (pluginCsp) outHeaders['content-security-policy'] = [contentSecurityPolicy(nonce), pluginCsp]
+      if (setCookieHeader) outHeaders['set-cookie'] = setCookieHeader
+      status = webRes.status
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' })
-      res.end(`Internal error: ${msg}`)
+      this.sendText(res, 500, `Internal error: ${msg}`)
+      return
     }
+    res.writeHead(status, outHeaders)
+    res.end(bodyBuf)
   }
 
   route(method: HttpMethod, subPath: string, handler: RouteHandler): Disposable {

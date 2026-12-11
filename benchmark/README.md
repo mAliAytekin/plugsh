@@ -1,6 +1,6 @@
 # dsh, Pi ve OpenCode ön denemesi
 
-[Ön deneme raporu](report.md) · [Beş görevli karşılaştırma](complex/report.md)
+[Ön deneme raporu](report.md) · [Beş görevli karşılaştırma](complex/report.md) · [Tekrar koruması deneyi](bugfix/report.md) · [İzin ve bağlam düzeltmelerinin ölçümü](audit-fixes/report.md)
 
 Üç terminal ajanı aynı yerel modelle, üç sentetik görevde birer kez denendi. Görevler küçük ve temiz çalışma alanlarında çalıştı. [Görev metinleri ve kabul kontrolleri](cases.py) ile [koşucu](run.py) burada. [Ölçümler ve koşu kayıtları](results/results.json) `results/` altında.
 
@@ -19,6 +19,8 @@ Her koşu yeni bir dizinde başladı. Resume görevinin iki turu aynı çalışm
 ## Yeniden çalıştırma
 
 macOS, Python 3, Ollama ve önceden indirilmiş `qwen3.5:4b` modeli gerekir. Kullanılan sürümler dsh 0.1.0, Pi 1.9.1 ve OpenCode 2.4.2. Pi resmi npm paketinden geçici dizine kuruldu. dsh için bu repoda bulunan `dist/dsh-darwin-arm64` kullanıldı.
+
+Tek bir dsh derlemesini karşılaştırmak için `--agent dsh --dsh-binary <dosya>` kullanılır. Koşucu bu dosyanın SHA-256 değerini sonuçlara kaydeder.
 
 ```sh
 pilot_dir=$(mktemp -d /private/tmp/dsh-benchmark.XXXXXX)

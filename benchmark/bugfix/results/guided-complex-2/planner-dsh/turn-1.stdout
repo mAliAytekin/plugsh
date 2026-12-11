@@ -1,0 +1,23 @@
+Now I understand the current implementation. Let me analyze what needs to be fixed:
+
+**Current issues:**
+1. The algorithm doesn't handle duplicate targets/edges properly (should ignore them)
+2. No validation for missing nodes or cycles - should raise ValueError
+3. Doesn't choose lexicographically smallest when multiple nodes are ready
+4. Returns all visited nodes instead of only requested targets and their prerequisites
+
+**Required behavior:**
+1. Accept JSON graph on stdin, targets on argv
+2. Return plan as JSON (only requested targets + transitive prerequisites)
+3. Each prerequisite appears once, prerequisites first
+4. When multiple nodes are ready, choose lexicographically smallest
+5. Ignore unrelated invalid graph entries
+6. Raise ValueError for reachable missing nodes or cycles
+7. Exit 2 with empty stdout on planning error
+
+Let me implement the corrected planner:
+Let me create a test to verify the implementation works correctly:
+The output is wrong - it should be `["A", "B", "C", "D"]` (JSON format). Let me check the cli.py file again:
+The cli.py is still using the old format. Let me fix it to output JSON:
+Now let me run more tests to verify the implementation:
+Now let me test more scenarios:

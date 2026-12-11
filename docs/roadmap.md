@@ -242,8 +242,17 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 - [x] Açık oturumda değişen proje ayarı ve eklenti giriş dosyasının atlanması, Dashboard’un bağlantılı yolları reddetmesi.
 - [x] MCP yeniden başlatıldıktan sonra yeni sunucunun araçlarının çağrılabilmesi.
 
+- [x] Shell onayı ve dosya okuma izinleri, Grafana alarm metinlerinin HTML çıktısı, bağlam bütçesi ve parçalı özetleme.
+- [x] CLI kapanışında temizleme, uzun çağrılarda iptal sinyali, Ollama keşif sırası ve proje onayından sonra LLM ve oturum ayarlarının uygulanması.
+
+- [x] Kod bloğunda boş satır olan yanıtın akışının sürmesi (`ui.stream`).
+- [x] Web yanıtlarında CSP nonce'u, eklentinin kendi politikası ve istek gövdesi sınırı (D-74).
+- [x] İşletim sistemi bildiriminde başlık ve metnin betiğe değil veri olarak geçmesi; Windows toast bildirimi. *(Windows'ta elle doğrulanacak.)*
+- [x] `openai-wire`: akışsız yanıttaki `error` alanı ve `index` taşımayan araç çağrısı parçaları.
+
 ## Sonra
 
+- [ ] Yerel 4B modelle kargo, stok ve sayfalama görevlerinde davranış kabulünü güvenilir biçimde geçmek. [Kabul ölçütleri](../bugfix.md) · [Tekrarlı ölçüm](../benchmark/bugfix/report.md)
 - `pr-reviewer` eklentisi (tool, agent, komut, skill, renkli diff)
 - `db` servisi ve sürücü eklentileri `db-postgres`, `db-oracle` (D-43, `db.md`). İlk adım: iki sürücünün derlenmiş binary'de çalıştığını doğrulamak.
 - `sql-analyzer` eklentisi: `db` servisini kullanır (DDL okuma, `get_table_schema`, `deep_sql_audit`)

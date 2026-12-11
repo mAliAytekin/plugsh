@@ -1,0 +1,36 @@
+I'll start by exploring the repository structure to understand the current implementation of the release settings loader and CLI.
+Now I understand the current implementation. Let me analyze what needs to be changed:
+
+**Current state:**
+- `config.py`: Simple `load(raw)` that returns `(timeout_ms, tags)` directly
+- `cli.py`: Reads JSON from stdin, calls `load()`, prints timeout
+
+**Required changes:**
+1. Add version detection in `config.load()` - reject unknown versions with ValueError
+2. Version 1: uses `version` or `version 1`, fields are `timeout_ms` (default 1000) and `labels` (default [])
+3. Version 2: moves to `limits.timeout_ms` and `labels` with same defaults
+4. Preserve zero and label order
+5. CLI must print timeout as before, add `--json` flag to print object with `timeout_ms` and `labels`
+6. Invalid JSON or unsupported versions must exit 2 with empty stdout
+
+Let me implement these changes:
+Let me create a test script to verify the behavior:
+The tests are failing. Let me debug by checking what the actual outputs are:
+I see the issue. The `load()` function now returns a `Limits` object, but the CLI is expecting to unpack it into two values. I need to update the CLI to handle both the old format (for backward compatibility) and the new format with `--json` flag. Let me fix this:
+Now let me run the full test suite again:
+Good progress! The basic cases pass. Now I need to fix:
+1. Invalid JSON handling - should exit 2 with empty stdout
+2. Unknown version handling - should exit 2 with empty stdout  
+3. The `--json` output is actually correct (it prints the JSON object), but my test expected empty stdout
+
+Let me check what happens with invalid JSON and unknown versions:
+I see the issues:
+1. Invalid JSON is caught but then `load()` receives a string instead of a dict, causing an AttributeError
+2. The ValueError from unknown version exits with code 1 (not 2)
+
+Let me fix both issues in the CLI:
+The issue is that `json.JSONDecodeError` is not being raised for invalid JSON strings. Let me check what's happening:
+So `JSONDecodeError` is raised. The issue must be in how the subprocess is handling it. Let me check if there's an issue with the stdin handling:
+Interesting! The subprocess is not raising `JSONDecodeError` but instead getting a string. This suggests that the JSON parsing is happening somewhere else or there's an issue with how stdin is being passed. Let me check if there's something wrong with the CLI code:
+The code looks correct. Let me check if there's something wrong with the config.py file:
+The config.py looks correct. Let me trace through what happens when invalid JSON is passed to the subprocess. The issue might be that `json.load()` is being called but something else is happening. Let me add some debug output to the CLI:

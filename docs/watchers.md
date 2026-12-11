@@ -84,7 +84,7 @@ Web sayfası, bildirim ve sohbet aynı veriden (`store`) beslenir.
 
 ### Bildirimler (`notify` servisi)
 
-- **Kanallar:** `terminal` (açık oturumda bir satır) ve `os` (macOS'ta `osascript`, Linux'ta `notify-send`, Windows'ta PowerShell bildirimi; hepsi alt süreçle, native modül yok). Teams/Slack webhook'u sonraya.
+- **Kanallar:** `terminal` (açık oturumda bir satır) ve `os` (macOS'ta `osascript`, Linux'ta `notify-send`, Windows'ta Windows PowerShell 5.1 (`powershell.exe`) ile toast bildirimi; hepsi alt süreçle, native modül yok). Başlık ve metin betiğe eklenmez: macOS'ta `osascript` argümanı, Linux'ta `--` sonrasındaki argüman, Windows'ta ortam değişkeni olarak geçer. Teams/Slack webhook'u sonraya.
 - **Tur sırasında araya girmez:** Model yazarken ya da araç çalışırken terminal bildirimi sıraya alınır; tur bitince ya da prompt beklenirken basılır. Terminali `ui` yönetir.
 - **Tekrar bastırma:** Her bildirimin bir `key`'i vardır. Aynı `key` `cooldownMinutes` (varsayılan 15) dolmadan tekrar gönderilmez. Durum düzelince bir "düzeldi" bildirimi gider.
 - **Sessiz saatler:** Bu aralıkta yalnızca `critical` seviyesindeki bildirimler işletim sistemine gider; diğerleri yalnızca `/watch` ve web sayfasında görünür.

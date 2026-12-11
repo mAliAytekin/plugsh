@@ -418,6 +418,15 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
     await ctx.commands.execute('/mcp restart browser', { cwd: workspaceDir })
     expect(ctx.tools.get('browser_ping')).toBeDefined()
 
+    const controller = new AbortController()
+    const pending = ctx.tools.invoke({
+      id: 'wait', type: 'function', function: { name: 'browser_wait', arguments: '{}' },
+    }, { agent: 'build', cwd: workspaceDir, callId: 'wait', signal: controller.signal })
+    setTimeout(() => controller.abort(), 30)
+    const cancelled = await pending
+    expect(cancelled.isError).toBe(true)
+    expect(cancelled.content).toContain('iptal')
+
     // 1) Non-vision model (`code-main`) calls ping, fail_tool (isError), and screenshot (image -> bridge!)
     mockVision.enqueue({
       type: 'text',

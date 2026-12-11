@@ -1,0 +1,48 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,43 @@
++#!/usr/bin/env python3
++"""Inventory reservation module."""
++
++
+ def reserve(state, request_id, lines):
++    """Reserve stock for a request.
++    
++    Args:
++        state: The inventory state with 'stock' dict mapping sku -> quantity
++        request_id: Unique identifier for the request
++        lines: List of (sku, positive integer quantity) tuples
++        
++    Returns:
++        True if newly accepted request, False if identical already accepted request
++        
++    Raises:
++        ValueError: For insufficient stock, unknown SKU, nonpositive quantity,
++                   or total stock insufficient
++    """
++    # Group SKUs and sum quantities
++    sku_totals = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        sku_totals[sku] = sku_totals.get(sku, 0) + qty
++    
++    # Check total stock availability
++    total_needed = sum(sku_totals.values())
++    for sku, needed in sku_totals.items():
++        available = state['stock'].get(sku, 0)
++        if available < needed:
+             raise ValueError('insufficient stock')
++    
++    # Deduct stock
++    for sku, qty in lines:
+         state['stock'][sku] -= qty
+-    return True
++    
++    # Track accepted requests by request_id
++    if request_id not in state.get('_accepted_requests', {}):
++        state['_accepted_requests'][request_id] = set(sku_totals.keys())
++        return True
++    else:
++        return False

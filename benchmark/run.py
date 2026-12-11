@@ -137,7 +137,7 @@ def execute(cmd, repo, env, limit, sandbox):
             'seconds': round(time.monotonic() - start, 3)}, out, err
 
 
-def setup(agent, case, space, api, pi, opencode):
+def setup(agent, case, space, api, pi, opencode, dsh_binary):
     env = {key: os.environ[key] for key in ('PATH', 'LANG', 'USER', 'LOGNAME') if key in os.environ}
     env.update(TMPDIR=str(space / 'tmp'), TERM='dumb', NO_COLOR='1',
                PYTHONDONTWRITEBYTECODE='1', GIT_CONFIG_GLOBAL='/dev/null',
@@ -159,7 +159,7 @@ def setup(agent, case, space, api, pi, opencode):
         write_json(config / 'plugins/harness.json', {'profiles': {
             'default': {'plugins': plugins},
             'review': {'plugins': plugins, 'tools': {'tags': ['read']}}}})
-        cmd = [str(ROOT / 'dist/dsh-darwin-arm64'), '--model=pilot', '--yes']
+        cmd = [str(dsh_binary), '--model=pilot', '--yes']
         return cmd + (['--profile=review'] if case == 'read-only' else []), env
     if agent == 'pi':
         env.update(PI_CODING_AGENT_DIR=str(config), PI_OFFLINE='1')
@@ -204,7 +204,7 @@ def run_case(case, agent, args, base_url, relay):
     repo.mkdir()
     logs = args.output / stem
     logs.mkdir(parents=True)
-    cmd, env = setup(agent, case, space, base_url, args.pi, args.opencode)
+    cmd, env = setup(agent, case, space, base_url, args.pi, args.opencode, args.dsh_binary)
     sandbox = space / 'agent.sb'
     sandbox.write_text('(version 1)\n(allow default)\n(deny file-write*)\n'
                        f'(allow file-write* (subpath "{space}") (literal "/dev/null"))\n')
@@ -316,6 +316,7 @@ def local_ollama(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--scratch', type=Path, required=True)
+    parser.add_argument('--dsh-binary', type=Path, default=ROOT / 'dist/dsh-darwin-arm64')
     parser.add_argument('--pi', type=Path, required=True)
     parser.add_argument('--opencode', type=Path, required=True)
     parser.add_argument('--ollama-models', type=Path, required=True)
@@ -326,6 +327,7 @@ def main():
     parser.add_argument('--only', choices=[f'{case}-{agent}' for case, agent in [*ORDER,*COMPLEX_ORDER]])
     parser.add_argument('--agent', choices=['dsh', 'pi', 'opencode'])
     args = parser.parse_args()
+    args.dsh_binary = args.dsh_binary.resolve()
     args.scratch = args.scratch.resolve()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -362,6 +364,12 @@ def main():
                 break
             print(f'{case} / {agent}', flush=True)
             try:
+                if agent == 'dsh' and 'dsh_sha256' not in report:
+                    with args.dsh_binary.open('rb') as binary:
+                        digest = hashlib.sha256()
+                        for block in iter(lambda: binary.read(1024 * 1024), b''):
+                            digest.update(block)
+                    report['dsh_sha256'] = digest.hexdigest()
                 row = run_case(case, agent, args, base_url, relay)
             except (OSError, subprocess.SubprocessError) as error:
                 row = {'case': case, 'agent': agent, 'status': 'error', 'error': str(error)}

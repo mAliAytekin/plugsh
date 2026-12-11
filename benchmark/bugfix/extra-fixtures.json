@@ -1,0 +1,26 @@
+{
+  "migration": {
+    "initial": false,
+    "reference": true
+  },
+  "pagination": {
+    "initial": false,
+    "reference": true
+  },
+  "stock": {
+    "initial": false,
+    "reference": true
+  },
+  "planner": {
+    "initial": false,
+    "reference": true
+  },
+  "ledger": {
+    "initial": false,
+    "reference": true
+  },
+  "bug": {
+    "initial": false,
+    "reference": true
+  }
+}

@@ -134,4 +134,4 @@ Tüm global (`~/.dsh` veya `$DSH_HOME`) ve proje (`.dsh/`) dizin yolları tek me
 - AI ajanları (Codex, Claude, Cursor vb.) ve geliştiriciler için mimari özet: [`project_definition.md`](project_definition.md)
 - Pratik kullanım, kavramlar tablosu ve adım adım genişletme rehberi: [`tutorial.md`](tutorial.md)
 - AI ile vibecoding plugin geliştirme prompt şablonu: [`plugin-dev-prompt.md`](plugin-dev-prompt.md)
-- Tüm mimari belgeler, tasarım kararları (`D-01`–`D-68`) ve yol haritası: [`docs/README.md`](docs/README.md)
+- Tüm mimari belgeler, karar kaydı ve yol haritası: [`docs/README.md`](docs/README.md)

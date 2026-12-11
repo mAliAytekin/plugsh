@@ -1,0 +1,28 @@
+
+[legacy]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    assert load({}) == (1000, [])
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[v2]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    assert load({'version':2}) == (1000, [])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert p.returncode==0 and json.loads(p.stdout)=={'timeout_ms':17,'labels':['a']}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 8, in <module>
+    assert (x.returncode,x.stdout)==(2,'')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

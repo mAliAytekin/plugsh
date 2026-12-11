@@ -1,0 +1,116 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,10 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,92 @@
++import json
++from collections import defaultdict
++
++
+ def plan(graph, targets):
+-    done = []
++    """
++    Compute the topological order of requested targets and their prerequisites.
++    
++    - Returns only requested targets and their transitive prerequisites, each once,
++      prerequisites first.
++    - When multiple nodes are ready, choose lexicographically smallest.
++    - Ignores unrelated invalid graph entries (non-existent keys).
++    - Raises ValueError for reachable missing nodes or cycles.
++    """
++    # Build adjacency list and track all referenced nodes
++    adj = defaultdict(list)  # node -> list of dependencies
++    all_nodes = set()
++    
++    for node in targets:
++        if node not in graph:
++            continue  # Ignore non-existent keys (invalid entries)
++        all_nodes.add(node)
++        for dep in graph[node]:
++            adj[node].append(dep)
++            all_nodes.add(dep)
++    
++    # Track visited, in-progress (for cycle detection), and result
++    visited = set()
++    in_progress = set()
++    result = []
++    
+     def visit(node):
+-        for dep in graph[node]:
++        if node not in all_nodes:
++            return  # Ignore nodes not in our graph
++        
++        if node in in_progress:
++            raise ValueError(f"Cycle detected involving {node}")
++        
++        if node in visited:
++            return
++        
++        in_progress.add(node)
++        
++        for dep in adj[node]:
+             visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++        
++        in_progress.remove(node)
++        visited.add(node)
++        result.append(node)
++    
++    # Visit each target (in order, but we'll handle lexicographic choice via Kahn's)
++    # Actually, let's use Kahn's algorithm for proper topological sort with lex smallest
++    
++    # Build in-degree map for nodes in our closure
++    in_degree = defaultdict(int)
++    queue_nodes = set()
++    
++    for node in all_nodes:
++        if node not in adj[node]:  # No self-loop
++            in_degree[node] = 0
++        else:
++            raise ValueError(f"Self-loop detected involving {node}")
++    
++    for node in all_nodes:
++        for dep in adj[node]:
++            if dep in all_nodes:
++                in_degree[node] += 1
++    
++    # Start with nodes that have no dependencies (in-degree 0)
++    ready = sorted([n for n in all_nodes if in_degree[n] == 0])
++    
++    result = []
++    
++    while ready:
++        # Choose lexicographically smallest
++        node = ready.pop(0)
++        result.append(node)
++        
++        # Find nodes that depend on this one and update their in-degree
++        for other in all_nodes:
++            if node in adj[other]:
++                in_degree[other] -= 1
++                if in_degree[other] == 0 and other not in visited:
++                    ready.append(other)
++                    ready.sort()
++    
++    # Check for unreachable nodes (nodes that were in our closure but never added to result)
++    missing = all_nodes - set(result)
++    if missing:
++        raise ValueError(f"Unreachable nodes: {missing}")
++    
++    return result

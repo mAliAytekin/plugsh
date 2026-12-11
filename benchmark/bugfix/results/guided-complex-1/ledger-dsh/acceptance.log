@@ -1,0 +1,27 @@
+
+[utc]
+
+[rounding]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert summarize(header+row('1.005','a')+row('1.005','b'))=={'2025-05|USD':202}
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/ledger-dsh/repo/report.py", line 20, in summarize
+    for timestamp_str, currency_str, amount_str, id_str in payments(csv_text):
+                                                           ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/ledger-dsh/repo/parser.py", line 66, in payments
+    raise ValueError(f"Duplicate payment detected: same normalized UTC instant, currency, and rounded cents with different ids")
+ValueError: Duplicate payment detected: same normalized UTC instant, currency, and rounded cents with different ids
+
+[csv_replay]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-05|USD':101}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    raise AssertionError('conflicting id')
+AssertionError: conflicting id

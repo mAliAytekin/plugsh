@@ -1,0 +1,6 @@
+Now I can see the issues. The current implementation doesn't handle:
+1. Duplicate requests (same request_id) - returns True instead of False
+2. Non-positive quantities - raises "insufficient stock" instead of a specific error
+3. Unknown SKUs - raises "insufficient stock" instead of a specific error
+
+Let me fix the `inventory.py` file:

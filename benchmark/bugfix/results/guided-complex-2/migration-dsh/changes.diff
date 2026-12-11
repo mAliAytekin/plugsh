@@ -1,0 +1,306 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,28 @@
++import argparse
+ import json
+ import sys
+ from config import load
+ 
++
++def main():
++    parser = argparse.ArgumentParser(description='Release settings loader')
++    parser.add_argument('--json', action='store_true', help='Print JSON output with timeout_ms and labels')
++    args = parser.parse_args()
++    
++    try:
++        data = json.load(sys.stdin)
++    except (json.JSONDecodeError, ValueError):
++        sys.exit(2)
++    
++    result = load(data)
++    
++    if args.json:
++        # Print JSON object with timeout_ms and labels
++        print(json.dumps({'timeout_ms': result.timeout_ms, 'labels': result.labels}))
++    else:
++        # Print just the timeout as before
++        print(result.timeout_ms)
++
++
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    main()
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,26 @@
++class Limits:
++    def __init__(self, timeout_ms=1000, labels=[]):
++        self.timeout_ms = timeout_ms
++        self.labels = labels
++
++
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    version = raw.get('version')
++    
++    if version is None or version == 1:
++        # Version 1: uses 'timeout_ms' and 'tags' (or 'labels')
++        if 'limits' in raw:
++            raise ValueError("Unknown version")
++        timeout_ms = raw.get('timeout_ms', 1000)
++        labels = raw.get('tags', []) or raw.get('labels', [])
++    elif version == 2:
++        # Version 2: uses 'limits.timeout_ms' and 'limits.labels'
++        if 'version' not in raw or raw['version'] != 2:
++            raise ValueError("Unknown version")
++        limits = raw.get('limits', {})
++        timeout_ms = limits.get('timeout_ms', 1000)
++        labels = limits.get('labels', [])
++    else:
++        raise ValueError(f"Unknown version: {version}")
++    
++    return Limits(timeout_ms, labels)
+--- before/debug.py
++++ after/debug.py
+@@ -0,0 +1,22 @@
++#!/usr/bin/env python3
++import json
++import subprocess
++import sys
++
++def run_cli(input_json, args=[]):
++    """Run cli.py with JSON input and return stdout, stderr, exit code"""
++    cmd = [sys.executable, 'cli.py'] + args
++    proc = subprocess.run(
++        cmd,
++        input=json.dumps(input_json),
++        capture_output=True,
++        text=True,
++        cwd='/private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo'
++    )
++    return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
++
++# Test version 1 basic case
++stdout, stderr, exit_code = run_cli({'version': 1, 'timeout_ms': 2000, 'tags': ['a', 'b']})
++print(f"Version 1 - stdout: '{stdout}'")
++print(f"Version 1 - stderr: '{stderr}'")
++print(f"Version 1 - exit code: {exit_code}")
+--- before/debug2.py
++++ after/debug2.py
+@@ -0,0 +1,28 @@
++#!/usr/bin/env python3
++import json
++import subprocess
++import sys
++
++def run_cli(input_json, args=[]):
++    """Run cli.py with JSON input and return stdout, stderr, exit code"""
++    cmd = [sys.executable, 'cli.py'] + args
++    proc = subprocess.run(
++        cmd,
++        input=json.dumps(input_json),
++        capture_output=True,
++        text=True,
++        cwd='/private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo'
++    )
++    return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
++
++# Test invalid JSON
++stdout, stderr, exit_code = run_cli('not valid json')
++print(f"Invalid JSON - stdout: '{stdout}'")
++print(f"Invalid JSON - stderr: '{stderr}'")
++print(f"Invalid JSON - exit code: {exit_code}")
++
++# Test unknown version
++stdout, stderr, exit_code = run_cli({'version': 99})
++print(f"\nUnknown version - stdout: '{stdout}'")
++print(f"Unknown version - stderr: '{stderr}'")
++print(f"Unknown version - exit code: {exit_code}")
+--- before/debug3.py
++++ after/debug3.py
+@@ -0,0 +1,11 @@
++#!/usr/bin/env python3
++import json
++
++# Test parsing invalid JSON
++try:
++    data = json.loads('not valid json')
++    print(f"Data type: {type(data)}")
++    print(f"Data: {data}")
++except Exception as e:
++    print(f"Exception type: {type(e).__name__}")
++    print(f"Exception: {e}")
+--- before/debug4.py
++++ after/debug4.py
+@@ -0,0 +1,31 @@
++#!/usr/bin/env python3
++import json
++import subprocess
++import sys
++
++# Test invalid JSON directly
++try:
++    data = json.loads('not valid json')
++    print(f"Data type: {type(data)}")
++    print(f"Data: {data}")
++except Exception as e:
++    print(f"Exception type: {type(e).__name__}")
++    print(f"Exception: {e}")
++
++# Test with subprocess
++def run_cli(input_json, args=[]):
++    """Run cli.py with JSON input and return stdout, stderr, exit code"""
++    cmd = [sys.executable, 'cli.py'] + args
++    proc = subprocess.run(
++        cmd,
++        input=json.dumps(input_json),
++        capture_output=True,
++        text=True,
++        cwd='/private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo'
++    )
++    return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
++
++stdout, stderr, exit_code = run_cli('not valid json')
++print(f"\nSubprocess - stdout: '{stdout}'")
++print(f"Subprocess - stderr: '{stderr}'")
++print(f"Subprocess - exit code: {exit_code}")
+--- before/debug5.py
++++ after/debug5.py
+@@ -0,0 +1,12 @@
++#!/usr/bin/env python3
++import json
++import sys
++
++# Simulate what happens in cli.py
++try:
++    data = json.load(sys.stdin)
++    print(f"Data type: {type(data)}")
++    print(f"Data: {data}")
++except (json.JSONDecodeError, ValueError) as e:
++    print(f"Exception caught: {type(e).__name__}: {e}")
++    sys.exit(2)
+--- before/test_cli.py
++++ after/test_cli.py
+@@ -0,0 +1,121 @@
++#!/usr/bin/env python3
++import json
++import subprocess
++import sys
++
++def run_cli(input_json, args=[]):
++    """Run cli.py with JSON input and return stdout, stderr, exit code"""
++    cmd = [sys.executable, 'cli.py'] + args
++    proc = subprocess.run(
++        cmd,
++        input=json.dumps(input_json),
++        capture_output=True,
++        text=True,
++        cwd='/private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/migration-dsh/repo'
++    )
++    return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
++
++# Test cases
++tests = [
++    # Version 1 with timeout_ms and tags
++    {
++        'name': 'Version 1 - basic',
++        'input': {'version': 1, 'timeout_ms': 2000, 'tags': ['a', 'b']},
++        'expected_stdout': '2000',
++        'expected_exit': 0
++    },
++    # Version 1 with defaults
++    {
++        'name': 'Version 1 - defaults',
++        'input': {'version': 1, 'timeout_ms': 1000, 'tags': []},
++        'expected_stdout': '1000',
++        'expected_exit': 0
++    },
++    # Version 2 with limits.timeout_ms and limits.labels
++    {
++        'name': 'Version 2 - basic',
++        'input': {'version': 2, 'limits': {'timeout_ms': 3000, 'labels': ['x', 'y']}},
++        'expected_stdout': '3000',
++        'expected_exit': 0
++    },
++    # Version 2 with defaults
++    {
++        'name': 'Version 2 - defaults',
++        'input': {'version': 2, 'limits': {'timeout_ms': 1000, 'labels': []}},
++        'expected_stdout': '1000',
++        'expected_exit': 0
++    },
++    # Invalid JSON
++    {
++        'name': 'Invalid JSON',
++        'input': 'not valid json',
++        'expected_stdout': '',
++        'expected_stderr': '',
++        'expected_exit': 2
++    },
++    # Unknown version
++    {
++        'name': 'Unknown version',
++        'input': {'version': 99},
++        'expected_stdout': '',
++        'expected_stderr': '',
++        'expected_exit': 2
++    },
++    # Version 1 with --json flag
++    {
++        'name': 'Version 1 - json output',
++        'input': {'version': 1, 'timeout_ms': 5000, 'tags': ['a']},
++        'expected_stdout': '',
++        'expected_stderr': '',
++        'expected_exit': 0,
++        'args': ['--json']
++    },
++    # Version 2 with --json flag
++    {
++        'name': 'Version 2 - json output',
++        'input': {'version': 2, 'limits': {'timeout_ms': 6000, 'labels': ['b']}},
++        'expected_stdout': '',
++        'expected_stderr': '',
++        'expected_exit': 0,
++        'args': ['--json']
++    },
++]
++
++passed = 0
++failed = 0
++
++for test in tests:
++    name = test['name']
++    input_json = test['input']
++    expected_stdout = test.get('expected_stdout', '')
++    expected_exit = test.get('expected_exit', 0)
++    args = test.get('args', [])
++    
++    stdout, stderr, exit_code = run_cli(input_json, args)
++    
++    # Check exit code
++    if exit_code != expected_exit:
++        print(f"FAIL: {name}")
++        print(f"  Expected exit code {expected_exit}, got {exit_code}")
++        failed += 1
++        continue
++    
++    # Check stdout
++    if stdout != expected_stdout:
++        print(f"FAIL: {name}")
++        print(f"  Expected stdout '{expected_stdout}', got '{stdout}'")
++        failed += 1
++        continue
++    
++    # Check stderr for tests that expect it
++    if 'expected_stderr' in test and stderr != test['expected_stderr']:
++        print(f"FAIL: {name}")
++        print(f"  Expected stderr '{test['expected_stderr']}', got '{stderr}'")
++        failed += 1
++        continue
++    
++    print(f"PASS: {name}")
++    passed += 1
++
++print(f"\n{passed} passed, {failed} failed")
++sys.exit(0 if failed == 0 else 1)

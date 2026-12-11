@@ -1,0 +1,270 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,15 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
++    except Exception as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,118 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
++    """
++    Plan a topological order of requested targets and their prerequisites.
++    
++    - Returns only requested targets and their transitive prerequisites, each once, prerequisites first.
++    - When multiple nodes are ready, choose the lexicographically smallest.
++    - Ignores unrelated invalid graph entries (non-existent keys).
++    - Raises ValueError for reachable missing nodes or cycles.
++    - Handles duplicate targets and edges (ignores them).
++    """
++    
++    # Normalize: deduplicate targets and build a clean graph
++    # Use sets to track visited and in-progress nodes
++    seen_targets = set()
++    unique_targets = []
++    for t in targets:
++        if t not in seen_targets:
++            seen_targets.add(t)
++            unique_targets.append(t)
++    
++    # Build a clean graph with only valid keys (nodes that exist in graph)
++    valid_nodes = set(graph.keys())
++    clean_graph = {}
++    for node in valid_nodes:
++        deps = []
+         for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++            if dep in valid_nodes:
++                deps.append(dep)
++        clean_graph[node] = deps
++    
++    # Track which nodes are reachable from targets
++    reachable = set()
++    
++    def mark_reachable(node):
++        """Mark a node as reachable and recursively mark its dependencies."""
++        reachable.add(node)
++        for dep in clean_graph.get(node, []):
++            mark_reachable(dep)
++    
++    # Mark all nodes reachable from targets
++    for target in unique_targets:
++        if target in valid_nodes:
++            mark_reachable(target)
++    
++    # Check for missing nodes (reachable but not in graph)
++    missing = reachable - valid_nodes
++    if missing:
++        raise ValueError(f"Missing node(s): {sorted(missing)}")
++    
++    # Detect cycles using DFS with coloring (white=0, gray=1, black=2)
++    WHITE, GRAY, BLACK = 0, 1, 2
++    color = {node: WHITE for node in reachable}
++    
++    def has_cycle(node):
++        """Check if there's a cycle starting from node."""
++        if color[node] == GRAY:
++            return True
++        if color[node] == BLACK:
++            return False
++        
++        color[node] = GRAY
++        for dep in clean_graph.get(node, []):
++            if has_cycle(dep):
++                return True
++        color[node] = BLACK
++        return False
++    
++    # Check for cycles in reachable nodes
++    for node in reachable:
++        if has_cycle(node):
++            raise ValueError(f"Cycle detected involving node(s)")
++    
++    # Kahn's algorithm with lexicographic ordering
++    # Build in-degree map for reachable nodes (count how many dependencies each node has)
++    in_degree = {node: len(clean_graph.get(node, [])) for node in reachable}
++    
++    # Use a min-heap to always pick lexicographically smallest ready node
++    import heapq
++    ready = [node for node in reachable if in_degree[node] == 0]
++    heapq.heapify(ready)
++    
++    result = []
++    while ready:
++        node = heapq.heappop(ready)
++        result.append(node)
++        
++        # Find nodes that depend on this one and decrease their in-degree
++        for other in reachable:
++            if node in clean_graph.get(other, []):
++                in_degree[other] -= 1
++                if in_degree[other] == 0:
++                    heapq.heappush(ready, other)
++    
++    return result
++
++
++if __name__ == '__main__':
++    # CLI entry point
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        if not graph or not isinstance(graph, dict):
++            print(json.dumps({"error": "Invalid graph format"}), file=sys.stderr)
++            sys.exit(2)
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
++    except Exception as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
+--- before/test_planner.py
++++ after/test_planner.py
+@@ -0,0 +1,119 @@
++#!/usr/bin/env python3
++import json
++import subprocess
++import sys
++
++def run_cli(graph_json, targets):
++    """Run the CLI with given graph and targets."""
++    cmd = [sys.executable, 'cli.py']
++    # Write graph to stdin
++    graph_str = json.dumps(graph_json)
++    proc = subprocess.run(
++        cmd,
++        input=graph_str,
++        stdout=subprocess.PIPE,
++        stderr=subprocess.PIPE,
++        text=True,
++        cwd='/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/planner-dsh/repo'
++    )
++    return proc.stdout.strip(), proc.stderr.strip(), proc.returncode
++
++# Test 1: Basic topological sort with lexicographic ordering
++print("Test 1: Basic topological sort")
++graph = {"b": ["a"], "c": ["a"]}
++targets = ["c", "b"]
++stdout, stderr, code = run_cli(graph, targets)
++expected = ['a', 'b', 'c']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 2: Duplicate targets should be ignored
++print("Test 2: Duplicate targets")
++graph = {"b": ["a"], "c": ["a"]}
++targets = ["c", "b", "c"]
++stdout, stderr, code = run_cli(graph, targets)
++expected = ['a', 'b', 'c']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 3: Duplicate edges should be ignored
++print("Test 3: Duplicate edges")
++graph = {"b": ["a", "a"], "c": ["a"]}
++targets = ["c"]
++stdout, stderr, code = run_cli(graph, targets)
++expected = ['a', 'b', 'c']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 4: Missing node should raise ValueError
++print("Test 4: Missing node")
++graph = {"b": ["a", "missing"], "c": ["a"]}
++targets = ["c"]
++stdout, stderr, code = run_cli(graph, targets)
++assert code == 2, f"Expected exit code 2, got {code}"
++assert "Missing node" in stderr, f"Expected 'Missing node' error: {stderr}"
++print(f"  PASS: Exit code {code}, error: {stderr}")
++
++# Test 5: Cycle detection
++print("Test 5: Cycle detection")
++graph = {"b": ["a"], "c": ["b", "a"]}
++targets = ["c"]
++stdout, stderr, code = run_cli(graph, targets)
++assert code == 2, f"Expected exit code 2, got {code}"
++assert "Cycle" in stderr, f"Expected 'Cycle' error: {stderr}"
++print(f"  PASS: Exit code {code}, error: {stderr}")
++
++# Test 6: Unrelated invalid graph entries should be ignored
++print("Test 6: Invalid graph entries ignored")
++graph = {"b": ["a"], "c": ["a"], "invalid_key": "invalid_value"}
++targets = ["c"]
++stdout, stderr, code = run_cli(graph, targets)
++expected = ['a', 'b', 'c']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 7: Lexicographic ordering when multiple nodes ready
++print("Test 7: Lexicographic ordering")
++graph = {"d": ["a", "b"], "c": ["a", "b"]}
++targets = ["d"]
++stdout, stderr, code = run_cli(graph, targets)
++# Both a and b have in-degree 0 initially, so we pick 'a' first
++expected = ['a', 'b', 'c', 'd']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 8: Empty targets
++print("Test 8: Empty targets")
++graph = {"b": ["a"], "c": ["a"]}
++targets = []
++stdout, stderr, code = run_cli(graph, targets)
++expected = []
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++# Test 9: Self-loop (cycle)
++print("Test 9: Self-loop cycle")
++graph = {"a": ["a"], "b": []}
++targets = ["a"]
++stdout, stderr, code = run_cli(graph, targets)
++assert code == 2, f"Expected exit code 2, got {code}"
++assert "Cycle" in stderr, f"Expected 'Cycle' error: {stderr}"
++print(f"  PASS: Exit code {code}, error: {stderr}")
++
++# Test 10: Complex graph with multiple dependencies
++print("Test 10: Complex graph")
++graph = {
++    "e": ["d", "c"],
++    "d": ["b", "a"],
++    "c": ["b", "a"],
++    "b": ["a"],
++    "a": []
++}
++targets = ["e"]
++stdout, stderr, code = run_cli(graph, targets)
++# a is ready first (smallest), then b and c (both depend on a), then d and e
++expected = ['a', 'b', 'c', 'd', 'e']
++assert json.loads(stdout) == expected, f"Expected {expected}, got {json.loads(stdout)}"
++print(f"  PASS: {json.loads(stdout)}")
++
++print("\nAll tests passed!")

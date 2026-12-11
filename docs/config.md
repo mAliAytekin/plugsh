@@ -166,6 +166,8 @@ Bifrost, OpenRouter ve `openai-compat` uç noktaları şu alanları da alabilir:
 { "maxImageMB": 20, "maxImagesPerMessage": 4, "keepImageTurns": 1, "bridge": true, "toolImagesKeepLast": 3 }
 ```
 
+Proje kapsamındaki `llm.json` ve `session.json` güven denetiminden sonra uygulanır. Proje saklama süreleri aynı çalışma alanının oturumlarına uygulanır. Diğer oturumların temizliğinde global ayarlar kullanılır. Onayı bulunmayan dosya için global değerler kullanılır.
+
 ### `agent.json`
 
 `{ "maxSteps": 40, "subAgentMaxSteps": 25, "subAgentReportMaxChars": 12000 }`
@@ -256,7 +258,7 @@ Bağlantılar yalnızca `db.json`'da tanımlanır; tüketici eklentilerin ayar d
 { "disabled": ["mail-digest"] }              // /watch off --save buraya yazar
 
 // web.json: yalnızca global okunur
-{ "port": 4545 }
+{ "port": 4545, "maxBodyBytes": 1048576 }    // maxBodyBytes: istek gövdesi sınırı, aşan istek 413 alır (D-74)
 
 // notify.json: yalnızca global okunur
 {

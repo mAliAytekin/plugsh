@@ -1,0 +1,44 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/client.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/client.py
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo
+⚠ ↳ list_dir: Dizin bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/client.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/client.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ shell ls -la /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ shell cat repo/feed.py
+⚠ ↳ shell: [stderr]
+ℹ ▸ shell pwd && ls -la
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ shell cat feed.py
+ℹ ▸ shell cat client.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/test_pagination.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo && python repo/test_pagination.py
+⚠ ↳ shell: [stderr]
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/pagination-dsh/repo/repo/feed.py

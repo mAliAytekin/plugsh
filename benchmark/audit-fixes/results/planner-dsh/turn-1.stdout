@@ -1,0 +1,17 @@
+Now I understand the current implementation. Let me analyze what needs to be fixed:
+
+**Current issues:**
+1. The algorithm doesn't handle duplicate edges/nodes properly (it just appends duplicates)
+2. No cycle detection
+3. No missing node detection
+4. Doesn't choose lexicographically smallest when multiple nodes are ready
+5. Returns all visited nodes including those not in the requested closure
+
+**Required behavior:**
+1. Return only requested targets and their transitive prerequisites (each once, prerequisites first)
+2. When multiple nodes are ready, choose lexicographically smallest
+3. Ignore unrelated invalid graph entries
+4. Raise ValueError for reachable missing nodes or cycles
+5. CLI: accept JSON graph on stdin, targets on argv; print plan as JSON or exit 2 with empty stdout on error
+
+Let me fix both files:

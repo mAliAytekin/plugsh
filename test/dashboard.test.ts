@@ -104,9 +104,12 @@ describe('Built-in plugin: dashboard web control plane (D-65)', () => {
       expect(htmlRes.status).toBe(200)
       const html = await htmlRes.text()
       expect(html).toContain('dsh · Kontrol Paneli')
-      const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/)
+      const scriptMatch = html.match(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/)
       expect(scriptMatch).toBeTruthy()
-      expect(() => new Function(scriptMatch![1]!)).not.toThrow()
+      expect(() => new Function(scriptMatch![2]!)).not.toThrow()
+      // The page script runs under the CSP nonce; inline handlers would be blocked (D-74).
+      expect(htmlRes.headers.get('content-security-policy')).toContain(`'nonce-${scriptMatch![1]}'`)
+      expect(html).not.toMatch(/\son[a-z]+\s*=\s*["']/i)
 
       // A managed alias is rejected even when its target is an ordinary file in the same directory.
       const globalPlugins = path.join(globalDir, 'plugins')

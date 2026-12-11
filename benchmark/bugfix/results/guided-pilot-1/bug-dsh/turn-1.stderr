@@ -1,0 +1,29 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run/checkout.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run/checkout.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run/test_checkout.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run/test_checkout.py
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run
+⚠ ↳ list_dir: Dizin bulunamadı: /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/run
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/checkout.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/test_checkout.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo && python3 test_checkout.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/checkout.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo && python3 -c "from checkout import total_cents; print('subtotal=4999, discount=4999:', total_cents(4999, 4999))"
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo/checkout.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo && python3 test_checkout.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-pilot-1/runs/bug-dsh/repo && python3 -c "from checkout import total_cents; print('subtotal=4999, discount=4999 (net=0):', total_cents(4999, 4999)); print('subtotal=5000, discount=5000 (net=0):', total_cents(5000, 5000))"

@@ -136,7 +136,8 @@ Ayrıntılar:
 
 - **Desen biçimi:** `araç:konuGlob`, örneğin `shell:git status*`, `write_file:*/src/*`, `read_file:*/.ssh/*`. Yalnızca `araç` yazılırsa o aracın her çağrısı eşleşir. `*` her şeyle eşleşir, `/` dahil. Yollar karşılaştırılmadan önce `/` ile normalize edilir.
 - **Konu (subject):** Aracın `subject(args)` fonksiyonundan gelir. `shell` için komut metni, dosya araçları için mutlak yoldur.
-- **Birleşik shell komutları:** `;`, `&&`, `||`, `|`, `` ` ``, `$(`, `>` içeren komutlarda **allow listesi uygulanmaz** (deny yine uygulanır). Aksi halde `git status*` kuralı `git status; rm -rf ~` komutunu da geçirirdi.
+- **Shell onayı.** Yalnızca basit sözcüklerden oluşan komutlar otomatik onaya uygundur. Varsayılan git kuralları tam alt komutu ve tanınan gösterim seçeneklerini kontrol eder. Diğer seçenekler, ayraçlar, shell ifadeleri ve çok satırlı girdiler normal onay akışına gider.
+- **Dosya okuma.** `read_file` ret desenleri `grep` için de geçerlidir. İstenen yol ile gerçek dosya yolu kontrol edilir. Dizin araması yasaklı dosyaları atlar. Global kimlik dosyasını yalnızca kimlik servisi okur.
 - **Ret durumu:** Döngü durmaz. Modele `Kullanıcı reddetti: <neden>` sonucu döner, model başka bir yol dener.
 - **Kabul testi:** Reddedilen bir `write_file` çağrısından sonra hedef dosyanın içeriği değişmemiş olmalı.
 

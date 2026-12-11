@@ -115,7 +115,7 @@ Bu yapıyla bir sağlayıcı eklentisi yalnızca kendine özgü olanı içerir: 
 - **Neden OpenAI uyumlu `/v1` değil de yerel API?** Yerel API'de bağlam penceresi (`options.num_ctx`) ve modelin bellekte kalma süresi (`keep_alive`) ayarlanabiliyor. Ollama'nın varsayılan bağlam penceresi küçük, ve aşılırsa konuşma **sessizce kırpılıyor**. Sağlayıcı `num_ctx` değerini katalogdaki `context` değerinden alır.
 - **Akış:** NDJSON (her satırda bir JSON). Araç çağrıları parça parça değil, tamamlanmış nesneler olarak gelir.
 - **Araç sonucu gönderimi:** `role: 'tool'` ile birlikte `tool_name` ve `content` alanları gönderilir.
-- **Model keşfi:** `/api/tags` model listesini verir, `/api/show` yetenekleri verir (`tools`, `vision`, `thinking`; doğrulanacak). Bu bilgiler katalogu otomatik doldurur. `baseUrl` loopback adresiyse modeller `local: true` alır (D-55); Ollama başka bir makinedeyse kendiliğinden `false` olur.
+- **Model keşfi:** `/api/tags` model listesini verir, `/api/show` yetenekleri verir (`tools`, `vision`, `thinking`; doğrulanacak). Bu bilgiler katalogu otomatik doldurur. Paralel keşif sonuçları katalogda `/api/tags` sırasını korur. `baseUrl` loopback adresiyse modeller `local: true` alır (D-55); Ollama başka bir makinedeyse kendiliğinden `false` olur.
 - **Dikkat:** Küçük yerel modeller araç çağırmada tutarsız olabilir. Elle denemeler araç desteği olan bir modelle yapılmalı (örneğin `qwen2.5-coder`). Otomatik testler zaten sahte sunucuyla çalışır.
 
 ### `bifrost` (Faz 1b)
@@ -211,7 +211,7 @@ agent-loop:  route → (reason: 'context' ise) context.compact({ force }) → ro
 | İstekte araç tanımları var | `needs` += `tools` |
 | Agent ya da mod tanımı | Tanımdaki `needs` ve `prefer`. Örneğin `plan` modunda `prefer: [reasoning]`. Bu bir **tercihtir**, zorunluluk değildir: `tools + reasoning` yeteneklerini birlikte taşıyan model yoksa plan modu yine çalışır. |
 | Görsel | **Eklenmez.** Model görsele bakılmadan seçilir; görselin doğrudan mı köprüyle mi gideceğine sonra karar verilir (bkz. §5) |
-| Token tahmini | `model.context ≥ estimatedTokens + rezerv` (rezerv: `maxOutput` ya da 8.000) |
+| Geçmiş, sistem metni ve araç şemalarının token tahmini | `model.context ≥ estimatedTokens + rezerv` (rezerv: `maxOutput` ya da 8.000) |
 
 ### Seçim algoritması
 

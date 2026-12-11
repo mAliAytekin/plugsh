@@ -1,0 +1,4 @@
+Now I understand the current state. Let me migrate the code according to the requirements:
+
+1. **config.py**: Update `load(raw)` to handle version 1 and version 2 documents, returning `(timeout, labels)` with proper defaults
+2. **cli.py**: Read JSON on stdin, print timeout as before, add `--json` flag to print an object with `timeout_ms` and `labels`, exit 2 for invalid JSON or unsupported versions

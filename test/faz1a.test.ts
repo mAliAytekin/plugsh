@@ -11,6 +11,8 @@ import { ConfigFsService } from '../src/plugins/config-fs.ts'
 import { startMockLlm } from './mock-llm.ts'
 import type { MockLlmServer } from './mock-llm.ts'
 
+import { createOllamaProvider, DEFAULT_OLLAMA_CONFIG } from '../src/plugins/llm/ollama.ts'
+
 async function readAllLog(ctx: Context): Promise<LogEntry[]> {
   const entries: LogEntry[] = []
   for await (const e of ctx.session.read()) {
@@ -535,6 +537,83 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
       const cfgFs = ctx.config as ConfigFsService
       expect(cfgFs.revokeProjectTrust()).toBe(true)
       expect(ctx.config.projectTrusted).toBe(false)
+    }
+  })
+
+  test('trust approval applies project session retention and LLM retries on the same launch', async () => {
+    writeProjectPluginConfig(workspaceDir, 'session', { logKeepDays: 90, tmpKeepDays: 90 })
+    writeProjectPluginConfig(workspaceDir, 'llm', { retries: 0 })
+    const log = path.join(globalDir, 'sessions', 'previous', 'log.jsonl')
+    fs.mkdirSync(path.dirname(log), { recursive: true })
+    fs.writeFileSync(log, JSON.stringify({ t: 'session', workspace: workspaceDir }) + '\n')
+    const foreign = path.join(globalDir, 'sessions', 'unrelated', 'log.jsonl')
+    fs.mkdirSync(path.dirname(foreign), { recursive: true })
+    fs.writeFileSync(foreign, JSON.stringify({ t: 'session', workspace: tmpRoot }) + '\n')
+    const oldTime = Date.now() / 1000 - 40 * 86400
+    fs.utimesSync(log, oldTime, oldTime)
+    fs.utimesSync(foreign, oldTime, oldTime)
+    const { ctx } = await bootHarness([], {
+      interactive: true,
+      trustPrompts: { askInitialTrust: async () => 'yes', askFileChange: async () => true },
+    })
+    try {
+      expect(fs.existsSync(log)).toBe(true)
+      expect(fs.existsSync(foreign)).toBe(false)
+      mockLlm.enqueue({ type: 'http_error', status: 503, body: 'Unavailable' },
+        { type: 'text', chunks: ['unexpected retry'] })
+      const result = await ctx.agent.send('deneme')
+      expect(result.stopped).toBe('error')
+      expect(mockLlm.chatRequests).toHaveLength(1)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  test('parallel Ollama discovery preserves the order from tags', async () => {
+    const server = await startMockLlm({ models: [{ name: 'first', showDelayMs: 40 }, { name: 'second' }] })
+    try {
+      const provider = createOllamaProvider({ ...DEFAULT_OLLAMA_CONFIG, baseUrl: server.baseUrl })
+      expect((await provider.listModels!()).map(model => model.id)).toEqual(['first', 'second'])
+    } finally {
+      await server.close()
+    }
+  })
+
+  test('read policies apply to direct and recursive searches and linked files', async () => {
+    const hidden = path.join(workspaceDir, 'private.txt')
+    fs.writeFileSync(hidden, 'private match')
+    fs.writeFileSync(path.join(workspaceDir, 'public.txt'), 'public match')
+    fs.symlinkSync(hidden, path.join(workspaceDir, 'alias.txt'))
+    writeGlobalPluginConfig(globalDir, 'permissions', { deny: ['read_file:*/private.txt'] })
+    const { ctx } = await bootHarness(['--yes'])
+    const t = { cwd: workspaceDir, callId: 'policy', agent: 'build', signal: new AbortController().signal }
+    const invoke = (name: string, args: Record<string, string>) => ctx.tools.invoke({
+      id: 'policy', type: 'function', function: { name, arguments: JSON.stringify(args) },
+    }, t)
+    try {
+      for (const file of ['private.txt', 'alias.txt']) {
+        expect((await invoke('read_file', { path: file })).isError).toBe(true)
+        expect((await invoke('grep', { path: file, pattern: 'match' })).isError).toBe(true)
+      }
+      const result = await invoke('grep', { path: '.', pattern: 'match' })
+      expect(result.content).toContain('public match')
+      expect(result.content).not.toContain('private match')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  test('shell auto-approval requires a simple command and an exact command name', async () => {
+    const { ctx } = await bootHarness()
+    const t = { cwd: workspaceDir, callId: 'policy', agent: 'build', signal: new AbortController().signal }
+    try {
+      for (const command of ['ls\n', 'ls &', 'ls_extra']) {
+        const result = await ctx.tools.invoke({ id: 'policy', type: 'function',
+          function: { name: 'shell', arguments: JSON.stringify({ command }) } }, t)
+        expect(result.content).toContain('Etkileşimsiz modda onay verilemiyor')
+      }
+    } finally {
+      await ctx.fiber.dispose()
     }
   })
 

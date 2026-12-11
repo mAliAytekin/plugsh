@@ -1,3 +1,4 @@
+import { estimateMessageTokens } from './token-estimate.ts'
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
 import type { Cap, ChatMessage, JSONSchema, ToolCall, Usage } from './types.ts'
@@ -427,12 +428,12 @@ export class LLMService extends Service {
         needs: Array.from(needs),
         prefer: req.prefer,
         require: req.require,
-        estimatedTokens: 0,
+        estimatedTokens: estimateMessageTokens(req.messages, '', req.tools),
         pin: this._pinned,
         agent: req.agent,
       })
       if (!routed.ok) {
-        throw new ProviderError('unsupported', `Uygun model seçilemedi (${routed.reason})`)
+        throw new ProviderError(routed.reason === 'context' ? 'context_length' : 'unsupported', `Uygun model seçilemedi (${routed.reason})`)
       }
       model = routed.model
     }

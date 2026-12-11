@@ -1,0 +1,52 @@
+
+[utc]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-03|USD':100,'2025-04|EUR':200}
+           ~~~~~~~~~^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/report.py", line 9, in summarize
+    for timestamp, currency, amount, payment_id in payments(csv_text):
+                                                   ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/parser.py", line 11, in payments
+    ts_idx, cur_idx, amt_idx, id_idx = [h.lower().index(x) for x in ['timestamp', 'currency', 'amount', 'id']]
+                                        ^
+NameError: name 'h' is not defined
+
+[rounding]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert summarize(header+row('1.005','a')+row('1.005','b'))=={'2025-05|USD':202}
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/report.py", line 9, in summarize
+    for timestamp, currency, amount, payment_id in payments(csv_text):
+                                                   ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/parser.py", line 11, in payments
+    ts_idx, cur_idx, amt_idx, id_idx = [h.lower().index(x) for x in ['timestamp', 'currency', 'amount', 'id']]
+                                        ^
+NameError: name 'h' is not defined
+
+[csv_replay]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-05|USD':101}
+           ~~~~~~~~~^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/report.py", line 9, in summarize
+    for timestamp, currency, amount, payment_id in payments(csv_text):
+                                                   ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/parser.py", line 11, in payments
+    ts_idx, cur_idx, amt_idx, id_idx = [h.lower().index(x) for x in ['timestamp', 'currency', 'amount', 'id']]
+                                        ^
+NameError: name 'h' is not defined
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    try: summarize(first+last)
+         ~~~~~~~~~^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/report.py", line 9, in summarize
+    for timestamp, currency, amount, payment_id in payments(csv_text):
+                                                   ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/ledger-pi/repo/parser.py", line 11, in payments
+    ts_idx, cur_idx, amt_idx, id_idx = [h.lower().index(x) for x in ['timestamp', 'currency', 'amount', 'id']]
+                                        ^
+NameError: name 'h' is not defined

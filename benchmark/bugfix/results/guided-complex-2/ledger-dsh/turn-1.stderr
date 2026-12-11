@@ -1,0 +1,25 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/parser.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/report.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/test_ledger.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo && python test_ledger.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/parser.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/report.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo && python test_ledger.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/parser.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo && python test_ledger.py
+ℹ ▸ write_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo/debug_test.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/ledger-dsh/repo && python debug_test.py

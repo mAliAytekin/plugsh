@@ -99,6 +99,11 @@ describe('External plugin: my-tasks (web app + JSON store + CLI + tools)', () =>
       expect(html).toContain('My Tasks')
       expect(html).toContain('/my-tasks/api/tasks')
       expect(html).toContain('/my-tasks/events')
+      // The page script carries the CSP nonce and the page uses no inline handlers (D-74).
+      const nonce = html.match(/<script nonce="([^"]+)">/)?.[1]
+      expect(nonce).toBeTruthy()
+      expect(htmlRes.headers.get('content-security-policy')).toContain(`'nonce-${nonce}'`)
+      expect(html).not.toMatch(/\son[a-z]+\s*=\s*["']/i)
 
       // 3. Create task via REST API
       const createRes = await fetch(`http://127.0.0.1:${basePort}/my-tasks/api/tasks?t=${token}`, {

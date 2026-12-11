@@ -1,0 +1,47 @@
+Now I understand the current implementation. Let me analyze what needs to be fixed:
+
+**Current issues:**
+1. The algorithm doesn't handle duplicate targets/edges properly (should ignore them)
+2. No validation for missing nodes or cycles
+3. No lexicographic ordering when multiple nodes are ready
+4. Returns all visited nodes instead of only requested targets and their prerequisites
+5. No error handling (ValueError for missing/cycles, exit 2 for CLI errors)
+
+Let me write the corrected implementation:
+Let me create a test to verify the implementation works correctly:
+There's an issue with the CLI. Let me check what's happening:
+The CLI is outputting plain text instead of JSON. The issue is that the `plan` function returns a list, but the CLI is using `' '.join()` which was from the original broken code. Let me fix the CLI:
+The output is wrong - it should be `['a', 'b', 'c']` (prerequisites first). The issue is that the `plan` function in planner.py is not being called correctly. Let me check the planner again:
+The planner looks correct. Let me debug by running a simple test directly:
+The issue is that the algorithm is not correctly computing in-degrees. Let me trace through it:
+
+- `reachable` = {'c', 'b', 'a'} (all nodes are reachable from c and b)
+- `clean_graph` = {'b': ['a'], 'c': ['a']}
+- `in_degree`: 
+  - a: 0 (no dependencies)
+  - b: 1 (depends on a)
+  - c: 1 (depends on a)
+
+Wait, the in-degree calculation is wrong. The in-degree should count how many nodes depend ON this node, not how many this node depends on. Let me fix this:
+Still wrong. Let me trace through more carefully:
+
+- `reachable` = {'c', 'b', 'a'} (mark_reachable starts from c, adds c and a; then from b, adds b and a)
+- `clean_graph` = {'b': ['a'], 'c': ['a']}
+- `in_degree`: 
+  - a: len([]) = 0
+  - b: len(['a']) = 1
+  - c: len(['a']) = 1
+
+So initially only 'a' has in-degree 0. Let me check the algorithm again...
+
+Oh I see the issue! The `mark_reachable` function is traversing dependencies, but it's not correctly marking all reachable nodes. Let me trace through:
+- Start with target 'c': mark_reachable('c') adds c, then marks a (from clean_graph['c'])
+- Start with target 'b': mark_reachable('b') adds b, then marks a (from clean_graph['b'])
+
+So `reachable` should be {'c', 'a', 'b'}. That's correct.
+
+Wait, let me check the order of iteration in Python 3.7+ - dicts maintain insertion order. So:
+- First target is 'c', so mark_reachable('c') is called first
+- Then 'b', so mark_reachable('b') is called second
+
+But the issue is that `reachable` is a set, and sets don't have guaranteed order. Let me check what's actually in reachable:

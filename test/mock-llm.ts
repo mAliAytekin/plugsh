@@ -42,6 +42,7 @@ export interface MockModelSpec {
   topProviderContextLength?: number
   inputModalities?: string[]
   pricingPrompt?: string
+  showDelayMs?: number
   remoteHost?: string
 }
 
@@ -155,6 +156,7 @@ export async function startMockLlm(options: MockLlmOptions = {}): Promise<MockLl
         res.end(JSON.stringify({ error: 'model not found' }))
         return
       }
+      if (target.showDelayMs) await delay(target.showDelayMs)
       res.writeHead(200, { 'content-type': 'application/json' })
       res.end(
         JSON.stringify({

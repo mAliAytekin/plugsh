@@ -1,0 +1,22 @@
+{
+  "migration": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n    assert load({'version': 2, 'limits': {'timeout_ms': 48}, 'labels': ['west', 'east']}) == (48, ['west', 'east'])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  },
+  "pagination": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert [r['id'] for r in collect(fetch, 2)] == ['a','k','t','z']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  },
+  "stock": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\n    assert reserve(state, 'batch-A', [('green', 2), ('pink', 2)]) is True\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/dsh-fixes.wAoGhY/guided-complex-2/runs/stock-dsh/repo/inventory.py\", line 40, in reserve\n    state['_accepted_requests'][request_id] = set(sku_totals.keys())\n    ~~~~~^^^^^^^^^^^^^^^^^^^^^^\nKeyError: '_accepted_requests'"
+  },
+  "planner": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert plan(graph, ['ship']) == ['audit','compile','package','ship']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  },
+  "ledger": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n    assert summarize(data) == {'2025-12|EUR':4}\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  }
+}

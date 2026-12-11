@@ -1,3 +1,5 @@
+import { estimateMessageTokens, messageChars } from '../core/token-estimate.ts'
+export { estimateMessageTokens } from '../core/token-estimate.ts'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -35,6 +37,7 @@ export interface ToolResultStep {
 }
 
 export interface PrepareMeta {
+  signal?: AbortSignal
   agent: string
   model?: import('../core/llm.ts').ModelInfo
   isSubagent?: boolean
@@ -121,39 +124,6 @@ const BASE_SYSTEM_PROMPT = [
 ].join('\n')
 
 const TRUNCATE_PATH_RE = /\[… (\d+) karakter kırpıldı; tamamı: ([^\]]+)\]/g
-
-function messageChars(msg: ChatMessage): number {
-  let total = 0
-  if (typeof msg.content === 'string') {
-    total += msg.content.length
-  } else if (Array.isArray(msg.content)) {
-    for (const part of msg.content) {
-      if (part.type === 'text') total += part.text.length
-      else if (part.type === 'image' && part.description) total += part.description.length
-    }
-  }
-  if (msg.tool_calls) {
-    for (const tc of msg.tool_calls) {
-      total += tc.function.name.length + tc.function.arguments.length
-    }
-  }
-  return total
-}
-
-function messageImages(msg: ChatMessage): number {
-  if (!Array.isArray(msg.content)) return 0
-  return msg.content.filter((p) => p.type === 'image' && Boolean(p.data)).length
-}
-
-export function estimateMessageTokens(messages: readonly ChatMessage[], system = ''): number {
-  let chars = system.length
-  let images = 0
-  for (const m of messages) {
-    chars += messageChars(m)
-    images += messageImages(m)
-  }
-  return Math.ceil(chars / 4) + images * 1000
-}
 
 export function formatTokensShort(n: number): string {
   if (n >= 1000) {
@@ -610,7 +580,7 @@ export class ContextService extends Service {
     agent: string,
     messages: readonly ChatMessage[],
     systemOverride?: string,
-    metaOpts?: { model?: import('../core/llm.ts').ModelInfo; isSubagent?: boolean },
+    metaOpts?: Omit<PrepareMeta, 'agent'>,
   ): Promise<BuiltRequest> {
     const isSubagent = Boolean(metaOpts?.isSubagent)
     const system = systemOverride ?? (await this.buildStaticSystemPrompt(agent, isSubagent))
@@ -630,7 +600,7 @@ export class ContextService extends Service {
     for (const step of steps) {
       const start = performance.now()
       const beforeChars = view.reduce((acc, m) => acc + messageChars(m), 0)
-      view = await step.run(view, { agent, model: metaOpts?.model, isSubagent })
+      view = await step.run(view, { agent, ...metaOpts, isSubagent })
       const afterChars = view.reduce((acc, m) => acc + messageChars(m), 0)
 
       this.metrics.set(`prepare:${step.id}`, {
@@ -680,12 +650,16 @@ export class ContextService extends Service {
 
     for (const step of steps) {
       const start = performance.now()
-      const res = await step.run({
-        history: this._history,
-        focus: opts?.focus,
-        force: opts?.force,
-        signal: opts?.signal,
-      })
+      let res: Awaited<ReturnType<OverflowStep['run']>>
+      try {
+        res = await step.run({
+          history: this._history, focus: opts?.focus, force: opts?.force, signal: opts?.signal,
+        })
+      } catch (err) {
+        if (!opts?.signal?.aborted) this.ownCtx.ui.warn(`Bağlam özetlenemedi: ${err instanceof Error ? err.message : String(err)}`)
+        return false
+      }
+      if (opts?.signal?.aborted) return false
       if (!res.compacted || !res.summary || typeof res.cutIndex !== 'number') {
         continue
       }

@@ -1,0 +1,22 @@
+{
+  "migration": {
+    "passed": true,
+    "error": ""
+  },
+  "pagination": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 10, in <module>\n    assert [r['id'] for r in collect(fetch, 2)] == ['a','k','t','z']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  },
+  "stock": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 6, in <module>\n    assert reserve(state, 'batch-A', [('green', 2), ('pink', 2)]) is True\n           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/stock-dsh/repo/inventory.py\", line 21, in reserve\n    state['_requests'][request_id] = True\n    ~~~~~^^^^^^^^^^^^^\nKeyError: '_requests'"
+  },
+  "planner": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    assert plan(graph, ['ship']) == ['audit','compile','package','ship']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  },
+  "ledger": {
+    "passed": false,
+    "error": "Traceback (most recent call last):\n  File \"<string>\", line 8, in <module>\n    assert summarize(data) == {'2025-12|EUR':4}\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+  }
+}

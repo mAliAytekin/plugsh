@@ -362,12 +362,13 @@ export class TerminalUI extends Service {
   private installSigintHandler(): void {
     if (this.sigintInstalled || this.stdin !== process.stdin) return
     this.sigintInstalled = true
-    const onSigint = () => {
+    const onSigint = async () => {
       const handled = this.ctx.bail('ui:interrupt')
       if (handled) return
       const now = Date.now()
       if (now - this.lastIdleInterruptAt <= 1500) {
         this.stderr.write('\n')
+        await this.ownCtx[Context.root].fiber.dispose()
         process.exit(130)
       }
       this.lastIdleInterruptAt = now
@@ -422,8 +423,10 @@ export class TerminalUI extends Service {
       }
     }
 
+    // Unflushed text, how far its complete lines were scanned, and the open fence at that point.
     let buffer = ''
-    let inFence = false
+    let scanned = 0
+    let fence: { char: string; len: number } | undefined
 
     const flushBlock = (block: string) => {
       if (!block.trim()) return
@@ -436,24 +439,24 @@ export class TerminalUI extends Service {
         if (!delta) return
         buffer += delta
 
-        while (true) {
-          const splitIdx = buffer.indexOf('\n\n')
-          if (splitIdx === -1) break
-
-          const candidate = buffer.slice(0, splitIdx + 2)
-          let fenceCount = 0
-          for (const line of candidate.split('\n')) {
-            if (line.trimStart().startsWith('```')) {
-              fenceCount += 1
+        // A blank line outside a code fence ends a block; blank lines inside a fence do not.
+        let nl = buffer.indexOf('\n', scanned)
+        while (nl !== -1) {
+          const line = buffer.slice(scanned, nl).trim()
+          scanned = nl + 1
+          const marker = /^(`{3,}|~{3,})/.exec(line)?.[1]
+          if (fence) {
+            if (marker && marker[0] === fence.char && marker.length >= fence.len && line === marker) {
+              fence = undefined
             }
+          } else if (marker) {
+            fence = { char: marker[0]!, len: marker.length }
+          } else if (line === '') {
+            flushBlock(buffer.slice(0, scanned))
+            buffer = buffer.slice(scanned)
+            scanned = 0
           }
-          const nextInFence = fenceCount % 2 === 1 ? !inFence : inFence
-          if (nextInFence) {
-            break
-          }
-          inFence = nextInFence
-          buffer = buffer.slice(splitIdx + 2)
-          flushBlock(candidate)
+          nl = buffer.indexOf('\n', scanned)
         }
       },
       end: () => {
@@ -461,7 +464,8 @@ export class TerminalUI extends Service {
           flushBlock(buffer)
         }
         buffer = ''
-        inFence = false
+        scanned = 0
+        fence = undefined
       },
     }
   }

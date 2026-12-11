@@ -522,8 +522,10 @@ export class AgentService extends Service {
     let selectedModelId = opts.model
     let selectedModelInfo: ModelInfo | undefined
 
+    const system = opts.system ?? await ctx.context.buildStaticSystemPrompt(opts.agent, !isMainSession)
+    const estimateRequest = () => estimateMessageTokens(opts.store.messages, system, toolSpecs)
     const routeForTurn = async () => {
-      const est = estimateMessageTokens(opts.store.messages)
+      const est = estimateRequest()
       return await ctx.llm.route({
         needs: Array.from(needs),
         prefer: agentDef?.prefer,
@@ -544,6 +546,7 @@ export class AgentService extends Service {
         }
       }
 
+      if (opts.signal.aborted) return { text: '', steps: 0, stopped: 'aborted' }
       if (!routed.ok) {
         const msg = formatRouteFailure(routed)
         if (opts.output === 'stream') ctx.ui.error(msg)
@@ -551,7 +554,7 @@ export class AgentService extends Service {
       }
 
       const threshold = Math.floor(routed.model.context * ctx.context.cfg.compactAt)
-      const currentEstimate = estimateMessageTokens(opts.store.messages)
+      const currentEstimate = estimateRequest()
       if (isMainSession && threshold > 0 && currentEstimate >= threshold) {
         const compacted = await ctx.context.compact({ signal: opts.signal })
         if (compacted) {
@@ -572,6 +575,9 @@ export class AgentService extends Service {
       selectedModelInfo = ctx.llm.models().find((m) => m.id === selectedModelId)
       if (selectedModelInfo && isMainSession) {
         ctx.context.setWindow(selectedModelInfo.context)
+        if (estimateRequest() >= selectedModelInfo.context * ctx.context.cfg.compactAt) {
+          await ctx.context.compact({ signal: opts.signal })
+        }
       }
       if (isMainSession) {
         this.lastWasFallback = false
@@ -721,28 +727,29 @@ export class AgentService extends Service {
       }
       steps += 1
 
-      let built: { system: string; messages: ChatMessage[] }
-      try {
-        built = await ctx.context.buildRequest(
-          opts.agent,
-          opts.store.messages,
-          opts.system,
-          { model: selectedModelInfo, isSubagent: !isMainSession },
-        )
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (opts.output === 'stream') ctx.ui.error(msg)
-        return finish({ text: lastText, steps, stopped: 'error', error: msg })
-      }
-
-      let apiMessages: ChatMessage[] = [
-        { role: 'system', content: built.system },
-        ...built.messages,
-      ]
-
       let chatResult
       let compactedOnContextLength = false
       while (true) {
+        let built: { system: string; messages: ChatMessage[] }
+        try {
+          built = await ctx.context.buildRequest(
+            opts.agent,
+            opts.store.messages,
+            system,
+            { model: selectedModelInfo, isSubagent: !isMainSession, signal: opts.signal },
+          )
+        } catch (err) {
+          if (opts.signal.aborted) return finish({ text: lastText, steps, stopped: 'aborted' })
+          const msg = err instanceof Error ? err.message : String(err)
+          if (opts.output === 'stream') ctx.ui.error(msg)
+          return finish({ text: lastText, steps, stopped: 'error', error: msg })
+        }
+
+        const apiMessages: ChatMessage[] = [
+          { role: 'system', content: built.system },
+          ...built.messages,
+        ]
+
         const streamWriter = opts.output === 'stream' ? ctx.ui.stream() : undefined
         const spinner =
           opts.output === 'stream' && ctx.ui.interactive
@@ -824,17 +831,8 @@ export class AgentService extends Service {
                 force: true,
                 signal: opts.signal,
               })
+              if (opts.signal.aborted) return finish({ text: lastText, steps, stopped: 'aborted' })
               if (compacted) {
-                built = await ctx.context.buildRequest(
-                  opts.agent,
-                  opts.store.messages,
-                  opts.system,
-                  { model: selectedModelInfo, isSubagent: !isMainSession },
-                )
-                apiMessages = [
-                  { role: 'system', content: built.system },
-                  ...built.messages,
-                ]
                 if (!opts.model) {
                   const rerouted = await routeForTurn()
                   if (rerouted.ok) {
@@ -857,7 +855,7 @@ export class AgentService extends Service {
             const fallbackRoute = await ctx.llm.route({
               needs: Array.from(needs),
               prefer: agentDef?.prefer,
-              estimatedTokens: estimateMessageTokens(opts.store.messages, built.system),
+              estimatedTokens: estimateRequest(),
               exclude: Array.from(excludedModels),
               agent: opts.agent,
             })

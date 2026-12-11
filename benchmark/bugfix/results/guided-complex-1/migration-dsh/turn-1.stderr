@@ -1,0 +1,30 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /workspace
+⚠ ↳ list_dir: Dizin bulunamadı: /workspace
+ℹ ▸ list_dir /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/config.py
+ℹ ▸ edit_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{"timeout_ms": 2000, "tags": ["a", "b"]}' | python cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{"version": 1, "timeout_ms": 3000, "tags": ["x", "y"]}' | python cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{"version": 2, "limits": {"timeout_ms": 4000}, "labels": ["p", "q"]}' | python cli.py
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{"version": 2, "limits": {"timeout_ms": 5000}}' | python cli.py --json
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{"version": 3, "timeout_ms": 6000}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo 'invalid json' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo && echo '{}' | python cli.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-fixes.wAoGhY/guided-complex-1/runs/migration-dsh/repo/cli.py

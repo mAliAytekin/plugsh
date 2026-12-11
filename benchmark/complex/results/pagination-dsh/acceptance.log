@@ -1,0 +1,26 @@
+
+[tie_order]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert first==[rows[2]] and c is not None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[deleted_anchor]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    assert items==rows[2:] and end is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[boundaries]
+
+[client]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert collect(fetch,1)==[{'id':x} for x in 'abc']
+           ~~~~~~~^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/pagination-dsh/repo/client.py", line 20, in collect
+    page_items, next_cursor = fetch(cursor=cursor, limit=limit)
+                              ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: fetch() got an unexpected keyword argument 'cursor'

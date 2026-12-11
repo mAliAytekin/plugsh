@@ -8,6 +8,7 @@ Bu klasör, projeyi vibecoding ile geliştirirken insan ve kodlama ajanı için 
 
 | # | Belge | İçerik |
 |---|---|---|
+| 0 | [../project_definition.md](../project_definition.md) | İngilizce mimari özeti: katmanlar, Cordis desenleri, güvenlik sınırları, genişletme yolları. Kural içermez; kurallar `../AGENTS.md`'de |
 | 1 | [architecture.md](architecture.md) | Katmanlar, çekirdek servisler, klasör yapısı, açılış sırası, yaşam döngüsü |
 | 2 | [concepts.md](concepts.md) | Plugin, tool, agent, command, skill, mod, profil: farkları ve ne zaman hangisi |
 | 3 | [harness.md](harness.md) | Ajan döngüsü, araç pipeline'ı, hata politikası, Ctrl+C, alt-ajanlar, modlar, izinler |
@@ -30,5 +31,5 @@ Bu klasör, projeyi vibecoding ile geliştirirken insan ve kodlama ajanı için 
 
 ## Mevcut durum (2026-12-11)
 
-- Tasarım tartışması tamamlandı ve geliştirme Faz 0'dan başlayarak ilerletiliyor.
+- Faz 0–6 uygulandı. Açık kalan elle doğrulamalar ve sonraki işler `roadmap.md`'de.
 - İlerleme yalnızca `roadmap.md`'de takip edilir.

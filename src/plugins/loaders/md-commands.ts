@@ -64,11 +64,17 @@ export const mdCommandsPlugin = {
           // Agent command: runs a subagent in an isolated context (concepts.md)
           if (entry.subagent) {
             const controller = new AbortController()
-            const res = await ctx.agent.runSubAgent(entry.subagent, expanded, {
-              signal: controller.signal,
-            })
-            if (res.stopped === 'done' && res.text) {
-              ctx.ui.print(res.text)
+            const unsubscribe = ctx.on('ui:interrupt', () => {
+              controller.abort()
+              return true
+            }, true)
+            try {
+              const res = await ctx.agent.runSubAgent(entry.subagent, expanded, {
+                signal: controller.signal,
+              })
+              if (res.stopped === 'done' && res.text) ctx.ui.print(res.text)
+            } finally {
+              unsubscribe()
             }
             return
           }

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Context } from 'cordis'
+import { DEFAULT_PERMISSIONS_CONFIG, matchesPermissionPattern } from './permissions.ts'
 import { createTwoFilesPatch } from 'diff'
 import type { ToolContext, ToolResult } from '../core/types.ts'
 
@@ -223,6 +224,20 @@ export const toolsBasePlugin = {
   apply(ctx: Context) {
     const defaultCwd = ctx.config.paths.workspace
 
+    const identityPath = path.join(ctx.config.paths.global, 'plugins', 'identity.json')
+    function readablePath(file: string, deny: readonly string[], tool: 'read_file' | 'grep'): string | undefined {
+      const target = fs.realpathSync(file)
+      const identity = fs.existsSync(identityPath) ? fs.realpathSync(identityPath) : identityPath
+      for (const candidate of [file, target]) {
+        const sameIdentity = process.platform === 'linux'
+          ? candidate === identity : candidate.toLowerCase() === identity.toLowerCase()
+        if (sameIdentity || deny.some(rule =>
+          matchesPermissionPattern(rule, 'read_file', candidate) || matchesPermissionPattern(rule, tool, candidate)
+        )) return undefined
+      }
+      return target
+    }
+
     ctx.tools.register({
       name: 'shell',
       description: 'Execute a shell command in the workspace and return stdout/stderr.',
@@ -273,7 +288,10 @@ export const toolsBasePlugin = {
           return { content: `Bu yol bir dosya değil: ${filePath}`, isError: true }
         }
 
-        const raw = fs.readFileSync(filePath, 'utf8')
+        const { deny } = ctx.config.load('permissions', DEFAULT_PERMISSIONS_CONFIG)
+        const target = readablePath(filePath, deny, 'read_file')
+        if (!target) return { content: 'Dosya okuma izni reddedildi.', isError: true }
+        const raw = fs.readFileSync(target, 'utf8')
         const lines = raw.split(/\r?\n/)
         const startLine = Math.max(1, Math.floor(args.offset ?? 1))
         const limit = Math.max(1, Math.min(MAX_READ_LINES, Math.floor(args.limit ?? MAX_READ_LINES)))
@@ -455,6 +473,10 @@ export const toolsBasePlugin = {
           return { content: `Yol bulunamadı: ${rootPath}`, isError: true }
         }
 
+        const { deny } = ctx.config.load('permissions', DEFAULT_PERMISSIONS_CONFIG)
+        if (!readablePath(rootPath, deny, 'grep')) {
+          return { content: 'Dosya okuma izni reddedildi.', isError: true }
+        }
         const globRe = args.glob ? globToRegExp(args.glob) : undefined
         const files: string[] = []
         if (fs.statSync(rootPath).isFile()) {
@@ -474,7 +496,9 @@ export const toolsBasePlugin = {
           }
           let buf: Buffer
           try {
-            buf = fs.readFileSync(file)
+            const target = readablePath(file, deny, 'grep')
+            if (!target) continue
+            buf = fs.readFileSync(target)
           } catch {
             continue
           }

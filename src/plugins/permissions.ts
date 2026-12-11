@@ -32,10 +32,22 @@ export interface PermissionsPluginOptions {
   yes?: boolean
 }
 
-const COMPOUND_SHELL_RE = /(?:;|&&|\|\||\||`|\$\(|>)/
-
+// Only literal command words are eligible for unattended execution.
 export function isCompoundShellCommand(command: string): boolean {
-  return COMPOUND_SHELL_RE.test(command)
+  return !/^[A-Za-z0-9_./:@%+=, -]+$/.test(command) || /[\r\n]/.test(command)
+}
+
+function matchesShellAllow(pattern: string, command: string): boolean {
+  if (!matchesPermissionPattern(pattern, 'shell', command)) return false
+  if (!DEFAULT_PERMISSIONS_CONFIG.allow.includes(pattern) || !pattern.endsWith('*')) return true
+  const prefix = pattern.slice('shell:'.length, -1)
+  if (command === prefix) return true
+  if (!command.startsWith(prefix + ' ')) return false
+  // Broad legacy defaults must not grant arbitrary executable names or options.
+  const args = command.slice(prefix.length).trim().split(/ +/)
+  if (prefix === 'ls') return args.every(arg => !arg.startsWith('-') || /^-[alh]+$/.test(arg))
+  const options = ['--short', '--branch', '--porcelain', '--stat', '--oneline', '--name-only', '--cached', '-s', '-b']
+  return args.every(arg => options.includes(arg))
 }
 
 export function normalizeSubject(subject: string): string {
@@ -73,7 +85,7 @@ export function matchesPermissionPattern(
     }
   }
   regexStr += '$'
-  return new RegExp(regexStr).test(normSubject)
+  return new RegExp(regexStr, process.platform === 'win32' ? 'i' : '').test(normSubject)
 }
 
 export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) {
@@ -120,8 +132,9 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
         }
 
         // 3. All tool tags inside autoApproveTags
+        const skipAllow = toolName === 'shell' && isCompoundShellCommand(e.subject)
         if (
-          e.tool.tags.length > 0 &&
+          !skipAllow && e.tool.tags.length > 0 &&
           e.tool.tags.every((tag) => cfg.autoApproveTags.includes(tag))
         ) {
           recordDecision(e.callId, 'allow', 'rule')
@@ -129,19 +142,16 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
         }
 
         // 3. Allow list & session allow (compound shell commands skip allow rules)
-        const skipAllow = toolName === 'shell' && isCompoundShellCommand(e.subject)
         if (!skipAllow) {
           for (const pat of cfg.allow) {
-            if (matchesPermissionPattern(pat, toolName, subject)) {
+            if (toolName === 'shell' ? matchesShellAllow(pat, subject) : matchesPermissionPattern(pat, toolName, subject)) {
               recordDecision(e.callId, 'allow', 'rule')
               return { allow: true }
             }
           }
-          for (const pat of sessionAllow) {
-            if (matchesPermissionPattern(pat, toolName, subject)) {
-              recordDecision(e.callId, 'allow', 'rule')
-              return { allow: true }
-            }
+          if (sessionAllow.has(JSON.stringify([toolName, subject]))) {
+            recordDecision(e.callId, 'allow', 'rule')
+            return { allow: true }
           }
         }
 
@@ -197,8 +207,7 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
         }
 
         if (answer === 'o') {
-          const pattern = subject ? `${toolName}:${subject}` : toolName
-          sessionAllow.add(pattern)
+          sessionAllow.add(JSON.stringify([toolName, subject]))
           recordDecision(e.callId, 'allow', 'user')
           return { allow: true }
         }

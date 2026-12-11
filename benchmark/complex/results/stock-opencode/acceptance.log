@@ -1,0 +1,40 @@
+
+[atomic]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    try: reserve(s,'k',lines)
+         ~~~~~~~^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/stock-opencode/repo/inventory.py", line 36, in reserve
+    for req_id, req_lines in state['requests'].items():
+                             ~~~~~^^^^^^^^^^^^
+KeyError: 'requests'
+
+[replay]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'k',[('b',1),('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/stock-opencode/repo/inventory.py", line 36, in reserve
+    for req_id, req_lines in state['requests'].items():
+                             ~~~~~^^^^^^^^^^^^
+KeyError: 'requests'
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    reserve(s,'k',[('a',1)]); old=deepcopy(s)
+    ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/stock-opencode/repo/inventory.py", line 36, in reserve
+    for req_id, req_lines in state['requests'].items():
+                             ~~~~~^^^^^^^^^^^^
+KeyError: 'requests'
+
+[persistence]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'q',[('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/stock-opencode/repo/inventory.py", line 36, in reserve
+    for req_id, req_lines in state['requests'].items():
+                             ~~~~~^^^^^^^^^^^^
+KeyError: 'requests'

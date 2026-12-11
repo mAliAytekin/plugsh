@@ -1,3 +1,7 @@
+function htmlText(value: unknown): string {
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
 interface GrafanaQueryRule {
   id: string
   expr: string
@@ -111,14 +115,14 @@ export default {
           ? state.alerts
               .map(
                 (a) =>
-                  `<li><strong>${a.name}</strong> (${a.state}): ${a.summary}</li>`,
+                  `<li><strong>${htmlText(a.name)}</strong> (${htmlText(a.state)}): ${htmlText(a.summary)}</li>`,
               )
               .join('')
           : '<li>Açık alarm yok</li>'
       const metricRows = Object.entries(state.metrics)
         .map(([id, pts]) => {
           const last = pts[pts.length - 1]
-          return `<li><strong>${id}</strong>: ${last ? last.value : '-'}</li>`
+          return `<li><strong>${htmlText(id)}</strong>: ${htmlText(last?.value ?? '-')}</li>`
         })
         .join('')
       const html = `<!doctype html><html><head><meta charset="utf-8"><title>dsh · grafana-watch</title></head><body><h1>Grafana İzleyici</h1><h2>Alarmlar (${state.alerts.length})</h2><ul>${alertRows}</ul><h2>Metrikler</h2><ul>${metricRows}</ul></body></html>`

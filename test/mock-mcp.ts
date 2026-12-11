@@ -3,6 +3,9 @@
  * Implements JSON-RPC 2.0: initialize, tools/list, tools/call (text, image, error, crash, env-echo).
  */
 import readline from 'node:readline'
+import fs from 'node:fs'
+
+if (process.argv[2]) fs.writeFileSync(process.argv[2], String(process.pid))
 
 const TINY_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
@@ -50,6 +53,7 @@ rl.on('line', (line) => {
       id: req.id,
       result: {
         tools: [
+          { name: 'wait', description: 'Wait for cancellation', inputSchema: { type: 'object' } },
           {
             name: 'ping',
             description: 'Echoes text back',
@@ -89,6 +93,8 @@ rl.on('line', (line) => {
     const params = req.params ?? {}
     const name = String(params.name ?? '')
     const args = (params.arguments ?? {}) as Record<string, unknown>
+
+    if (name === 'wait') return
 
     if (name === 'ping') {
       send({

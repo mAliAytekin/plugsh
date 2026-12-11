@@ -17,11 +17,13 @@ Bu dosya, bu repoda çalışan kodlama ajanları (Codex, Claude Code ve diğerle
 3. `docs/architecture.md` ve `docs/concepts.md`
 4. O an üzerinde çalışılan fazla ilgili belgeler: `harness.md`, `context-engineering.md`, `llm.md`, `plugin-api.md`, `config.md`, `tech-notes.md`
 
+`project_definition.md` aynı mimarinin İngilizce özetidir; kural içermez.
+
 Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çelişkiyi kullanıcıya da bildir.
 
 ## Mevcut durum
 
-- Geliştirme Faz 0'dan başlayarak faz faz yürütülüyor.
+- Faz 0–6 uygulandı. Açık kalan elle doğrulamalar (gerçek Bifrost, macOS x64 ve Windows duman testleri, işletim sistemi bildirimleri) ve sonraki işler roadmap'te.
 - İlerleme yalnızca `docs/roadmap.md`'de takip edilir.
 
 ## Çalışma kuralları
@@ -60,13 +62,14 @@ Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çe
 
 ## Komutlar
 
-Bun sistemde kurulu değil; npm devDependency olarak projede. Script'ler Faz 0'da tanımlanacak:
+Bun sistemde kurulu değil; npm devDependency olarak projede (`node_modules/.bin/bun`).
 
 ```sh
-npx bun src/index.ts            # geliştirme modunda çalıştır   (planlanan: npm run dev)
-npx bun test                    # testler                        (planlanan: npm test)
-npx tsc --noEmit                # tip kontrolü                   (planlanan: npm run typecheck)
-npx bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/dsh-darwin-arm64
+DSH_HOME=<geçici-dizin> npm run dev -- [argümanlar]   # geliştirme modunda çalıştır
+npm test                                             # testler (bun test)
+npm run typecheck                                    # tip kontrolü (tsc --noEmit)
+npm run build:darwin-arm64                           # tek hedef; build:all altı hedefi derler
+npm run smoke:binary -- dist/dsh-darwin-arm64        # derlenmiş binary için duman testi
 ```
 
 ## Test
@@ -74,3 +77,4 @@ npx bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/ds
 - Ajan davranışı gerçek bir LLM ile değil, `test/mock-llm.ts` içindeki senaryolu sahte OpenAI sunucusuyla test edilir.
 - Her fazın kabul kriterleri test olarak yazılır. Testle doğrulanamayanlar (Ctrl+C, Windows'ta çalıştırma) roadmap'te "elle doğrulanacak" diye işaretlenir.
 - Bir işi "bitti" diye raporlamadan önce tip kontrolü ve testler çalıştırılır. Başarısız olan bir şey varsa çıktısıyla birlikte söylenir.
+- `ctx.web` kullanan eklentilerin testlerinde `web.json`'a `{ "port": 0 }` yazılır. Token'sız isteğin `401` aldığı, sayfadaki `<script nonce="…">` bloğunun `new Function(...)` ile ayrıştığı, sayfada satır içi olay işleyicisi bulunmadığı (D-74) ve `/plugins off <ad>` sonrasında yolların düştüğü sınanır.

@@ -7,7 +7,7 @@ import type { Context } from 'cordis'
 import type { LogEntry } from '../src/core/session.ts'
 import { bootstrap, parseArgs } from '../src/index.ts'
 import type { BootstrapResult } from '../src/index.ts'
-import { validateMessages } from '../src/plugins/context-manager.ts'
+import { estimateMessageTokens, validateMessages } from '../src/plugins/context-manager.ts'
 import { startMockLlm } from './mock-llm.ts'
 import type { MockLlmServer } from './mock-llm.ts'
 
@@ -15,6 +15,12 @@ function writeGlobalPluginConfig(globalDir: string, name: string, data: unknown)
   const dir = path.join(globalDir, 'plugins')
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, `${name}.json`), `${JSON.stringify(data, null, 2)}\n`, 'utf8')
+}
+
+async function buildOverhead(ctx: Context): Promise<number> {
+  const specs = ctx.tools.list().filter(t => t.name !== 'task').map(({ name, description, parameters }) =>
+    ({ name, description, parameters }))
+  return estimateMessageTokens([], await ctx.context.buildStaticSystemPrompt('build'), specs)
 }
 
 async function readAllLog(ctx: Context): Promise<LogEntry[]> {
@@ -470,14 +476,14 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
   })
 
   test('overflow compaction triggers on model window threshold, reason: context, and provider context_length error', async () => {
-    // Model 1 has a tiny window (600 tokens, compactAt=0.75 -> 450 tokens)
+    // Include the build prompt and tool definitions in the window.
     writeGlobalPluginConfig(globalDir, 'router', {
       models: [
         {
           id: 'tiny-model',
           provider: 'bifrost',
           model: 'openai/gpt-4o',
-          context: 600,
+          context: 4000,
           maxOutput: 100,
           caps: ['tools'],
           tags: ['fast', 'cheap'],
@@ -491,10 +497,11 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
 
     const { ctx } = await boot(['--yes'])
 
-    // Build up 2 turns exceeding 600 tokens (~2400 chars) so turn 3 triggers reason: 'context' -> compact -> continue
+    // Exceed the 3900-token input allowance on turn three.
+    const halfHistoryChars = (3950 - await buildOverhead(ctx)) * 2
     mockBifrost.enqueue(
-      { type: 'text', chunks: ['a'.repeat(1200)] },
-      { type: 'text', chunks: ['b'.repeat(1200)] },
+      { type: 'text', chunks: ['a'.repeat(halfHistoryChars)] },
+      { type: 'text', chunks: ['b'.repeat(halfHistoryChars)] },
       // Turn 3 hits reason: 'context' -> compaction summary call -> then Turn 3 chat response
       { type: 'text', chunks: ['## Hedef\nKısa özet.'] },
       { type: 'text', chunks: ['Compaction sonrası cevap!'] },
@@ -520,6 +527,32 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     expect(r4.text).toBe('context_length sonrası kurtarıldı!')
   })
 
+  test('oversized transcript is summarized in pieces before the next user turn', async () => {
+    writeGlobalPluginConfig(globalDir, 'router', {
+      models: [{ id: 'limited', provider: 'bifrost', model: 'test', context: 2500,
+        maxOutput: 200, caps: ['tools'] }],
+    })
+    writeGlobalPluginConfig(globalDir, 'compact-summary', { keepRecentTurns: 1 })
+    const { ctx } = await boot(['--yes'])
+    try {
+      ctx.context.append({ role: 'user', content: 'old' })
+      ctx.context.append({ role: 'assistant', content: 'A'.repeat(5200) + 'B'.repeat(5200) })
+      ctx.context.append({ role: 'user', content: 'recent' })
+      mockBifrost.enqueue(...['first summary', 'second summary', 'combined summary', 'continued'].map(text =>
+        ({ type: 'text' as const, chunks: [text] })))
+      expect(await ctx.context.compact({ force: true })).toBe(true)
+      expect(ctx.context.history[0]?.content).toContain('combined summary')
+      expect((await ctx.agent.send('continue')).text).toBe('continued')
+      const calls = mockBifrost.chatRequests.slice(0, 3).map(request => JSON.stringify(request.body.messages))
+      expect(calls[0]).toContain('AAAA')
+      expect(calls[1]).toContain('BBBB')
+      expect(calls[2]).toContain('first summary')
+      expect(calls[2]).toContain('second summary')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
   test('overflow threshold scales with the selected model window (two models with different windows)', async () => {
     writeGlobalPluginConfig(globalDir, 'router', {
       models: [
@@ -527,7 +560,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
           id: 'small-win',
           provider: 'bifrost',
           model: 'openai/gpt-4o',
-          context: 1000,
+          context: 4000,
           maxOutput: 100,
           caps: ['tools'],
           tags: ['fast', 'cheap'],
@@ -550,11 +583,12 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
 
     const { ctx } = await boot(['--yes'])
 
-    // Pin huge-win: ~800 tokens (~3200 chars) does NOT trigger compaction (threshold 75,000)
+    // Exercise 3200 input tokens, above the small threshold but within its window.
+    const halfHistoryChars = (3200 - await buildOverhead(ctx)) * 2
     ctx.llm.pin('huge-win')
     mockBifrost.enqueue(
-      { type: 'text', chunks: ['x'.repeat(1600)] },
-      { type: 'text', chunks: ['y'.repeat(1600)] },
+      { type: 'text', chunks: ['x'.repeat(halfHistoryChars)] },
+      { type: 'text', chunks: ['y'.repeat(halfHistoryChars)] },
       { type: 'text', chunks: ['huge-win compaction yapmadı'] },
     )
     await ctx.agent.send('m1')
@@ -562,7 +596,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     await ctx.agent.send('m3')
     expect(ctx.context.history.some((m) => String(m.content).includes('[Önceki konuşmanın özeti]'))).toBe(false)
 
-    // Switch pin to small-win (threshold 750 tokens) -> next turn MUST compact!
+    // Switch pin to small-win (threshold 3000 tokens) -> next turn MUST compact!
     ctx.llm.pin('small-win')
     mockBifrost.enqueue(
       { type: 'text', chunks: ['## Hedef\nKüçük pencere özeti'] },

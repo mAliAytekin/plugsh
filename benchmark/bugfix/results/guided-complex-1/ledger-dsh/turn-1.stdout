@@ -1,0 +1,13 @@
+Now I understand the issues. Let me fix both files:
+
+1. **parser.py**: 
+   - Parse CSV properly with quoted fields (using `csv` module)
+   - Handle CRLF line endings
+   - Implement deduplication logic in `payments()` itself to raise ValueError for duplicate normalized payments
+
+2. **report.py**:
+   - Round using `decimal.Decimal` with `ROUND_HALF_UP`
+   - Parse timestamp and extract UTC month (ISO format)
+   - Strip and uppercase currency
+The `payments()` function is still not raising ValueError. The issue is that the deduplication check happens during iteration, but when we yield, we've already yielded the first row before checking for duplicates. Let me fix this by collecting all rows first and then yielding with proper validation:
+The test is still not raising ValueError. Let me debug this by checking what's happening with the deduplication key:

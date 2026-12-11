@@ -65,21 +65,22 @@ const BASE_ENV_KEYS = [
   'LC_ALL',
 ]
 
-function killChildTree(child: ChildProcess): void {
+async function killChildTree(child: ChildProcess): Promise<void> {
   const pid = child.pid
   if (!pid) return
   try {
     if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' })
+      await new Promise<void>((resolve, reject) => {
+        const killer = spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' })
+        killer.once('error', reject)
+        killer.once('close', () => resolve())
+      })
     } else {
       process.kill(-pid, 'SIGTERM')
-      setTimeout(() => {
-        try {
-          process.kill(-pid, 'SIGKILL')
-        } catch {
-          // Already exited
-        }
-      }, 300).unref()
+      await new Promise(resolve => setTimeout(resolve, 300))
+      try {
+        process.kill(-pid, 'SIGKILL')
+      } catch { /* The process group has already exited. */ }
     }
   } catch {
     try {
@@ -240,15 +241,27 @@ class StdioMcpConnection {
     method: string,
     params: Record<string, unknown>,
     timeoutMs?: number,
+    signal?: AbortSignal,
   ): Promise<unknown> {
     const id = this.nextId++
     const limit = timeoutMs ?? this.cfg.timeoutMs ?? 30_000
-    return new Promise((resolve, reject) => {
+    let onAbort: (() => void) | undefined
+    return new Promise<unknown>((resolve, reject) => {
+      signal?.throwIfAborted()
       const timer = setTimeout(() => {
         this.pending.delete(id)
         reject(new Error(`MCP isteği zaman aşımına uğradı (${this.name}/${method}, ${limit} ms)`))
       }, limit)
       this.pending.set(id, { resolve, reject, timer })
+      onAbort = () => {
+        if (!this.pending.delete(id)) return
+        clearTimeout(timer)
+        reject(new Error('MCP isteği iptal edildi.'))
+        try {
+          this.notify('notifications/cancelled', { requestId: id, reason: 'User cancelled' })
+        } catch { /* The server may already have exited. */ }
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
       try {
         this.sendRaw({ jsonrpc: '2.0', id, method, params })
       } catch (err) {
@@ -256,6 +269,8 @@ class StdioMcpConnection {
         this.pending.delete(id)
         reject(err instanceof Error ? err : new Error(String(err)))
       }
+    }).finally(() => {
+      if (onAbort) signal?.removeEventListener('abort', onAbort)
     })
   }
 
@@ -310,11 +325,12 @@ class StdioMcpConnection {
         tags,
         subject: (args: Record<string, unknown>) =>
           `${this.name}:${remote.name} ${JSON.stringify(args).slice(0, 120)}`,
-        execute: async (args: Record<string, unknown>) => {
+        execute: async (args: Record<string, unknown>, t) => {
           const res = (await this.request(
             'tools/call',
             { name: remote.name, arguments: args },
             this.cfg.timeoutMs,
+            t.signal,
           )) as McpCallResponse
 
           const textParts: string[] = []
@@ -347,13 +363,14 @@ class StdioMcpConnection {
     this.toolCount = this.toolDisposers.length
   }
 
-  stop(): void {
+  async stop(): Promise<void> {
     this.stopping = true
     this.rejectAllPending(new Error(`MCP sunucusu durduruldu: ${this.name}`))
     this.disposeTools()
     if (this.child) {
-      killChildTree(this.child)
+      const child = this.child
       this.child = undefined
+      await killChildTree(child)
     }
     this.state = 'stopped'
   }
@@ -379,7 +396,7 @@ export const mcpLoaderPlugin = {
         await conn.start()
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        conn.stop()
+        await conn.stop()
         conn.state = 'crashed'
         conn.lastError = msg
         ctx.ui.warn(`MCP sunucusu başlatılamadı (${name}): ${msg}`)
@@ -398,7 +415,7 @@ export const mcpLoaderPlugin = {
             ctx.ui.error(`MCP sunucusu bulunamadı: ${parts[1]}`)
             return
           }
-          target.stop()
+          await target.stop()
           const replacement = new StdioMcpConnection(ctx, target.name, target.cfg)
           connections.set(target.name, replacement)
           try {
@@ -406,7 +423,7 @@ export const mcpLoaderPlugin = {
             ctx.ui.success(`MCP sunucusu yeniden başlatıldı: ${target.name} (${replacement.toolCount} araç)`)
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
-            replacement.stop()
+            await replacement.stop()
             replacement.state = 'crashed'
             replacement.lastError = msg
             ctx.ui.error(`MCP sunucusu yeniden başlatılamadı (${target.name}): ${msg}`)

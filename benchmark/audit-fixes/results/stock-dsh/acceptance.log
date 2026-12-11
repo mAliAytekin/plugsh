@@ -1,0 +1,40 @@
+
+[atomic]
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+    assert reserve(s,'k',[('a',1)]) is True and s['stock']['a']==3
+           ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-audit-bench.eafBCm/runs/stock-dsh/repo/inventory.py", line 37, in reserve
+    state['_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^
+KeyError: '_requests'
+
+[replay]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'k',[('b',1),('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-audit-bench.eafBCm/runs/stock-dsh/repo/inventory.py", line 37, in reserve
+    state['_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^
+KeyError: '_requests'
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    reserve(s,'k',[('a',1)]); old=deepcopy(s)
+    ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-audit-bench.eafBCm/runs/stock-dsh/repo/inventory.py", line 37, in reserve
+    state['_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^
+KeyError: '_requests'
+
+[persistence]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'q',[('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-audit-bench.eafBCm/runs/stock-dsh/repo/inventory.py", line 37, in reserve
+    state['_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^
+KeyError: '_requests'

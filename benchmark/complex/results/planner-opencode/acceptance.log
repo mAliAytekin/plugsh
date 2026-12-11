@@ -1,0 +1,24 @@
+
+[stable]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['z','b'])==['a','b','c','z']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[closure]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['out','out'])==['a','l','r','out']
+           ~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-complex.WjcVJI/runs/planner-opencode/repo/planner.py", line 28, in plan
+    raise ValueError(f"Missing node: {dep}")
+ValueError: Missing node: unknown
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    raise AssertionError((g,t))
+AssertionError: ({'a': ['b'], 'b': ['a']}, ['a'])
+
+[cli]

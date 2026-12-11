@@ -1,0 +1,43 @@
+I'll start by exploring the repository structure to understand the current implementation of the release settings loader and CLI.
+Now I understand the current implementation. Let me analyze what needs to be changed:
+
+**Current state:**
+- `config.py`: Simple `load(raw)` that returns `(timeout_ms, tags)` directly
+- `cli.py`: Reads JSON from stdin, calls `load()`, prints timeout
+
+**Required changes:**
+1. Add version detection in `load()` - reject unknown versions with ValueError
+2. Version 1: uses `version` and `timeout_ms` (default 1000), `tags` (default [])
+3. Version 2: uses `limits.timeout_ms` and `labels` (same defaults)
+4. Old documents omit version or use version 1 - should work with current behavior
+5. CLI must print timeout as before, add `--json` flag to print object with `timeout_ms` and `labels`
+6. Invalid JSON or unsupported versions: exit 2, empty stdout
+
+Let me implement these changes:
+Now let me update the CLI to handle the new requirements:
+Now let me verify the changes by creating test cases to ensure everything works correctly:
+All tests pass. Let me verify the final file contents:
+The migration is complete. Here's a summary of the changes:
+
+**config.py:**
+- Added version detection logic
+- Version 1 (or omitted): Uses `timeout_ms` and `tags` with defaults (1000, [])
+- Version 2: Uses `limits.timeout_ms` and `labels` with same defaults
+- Unknown versions raise `ValueError`
+
+**cli.py:**
+- Reads JSON from stdin
+- Prints timeout as before (default behavior)
+- Added `--json` flag to print object with `timeout_ms` and `labels`
+- Invalid JSON or unsupported versions exit with code 2 and empty stdout
+
+**Test results verified:**
+| Input | Output | Exit Code |
+|-------|--------|-----------|
+| `{"timeout_ms": 2000, "tags": ["a", "b"]}` | `2000` | 0 |
+| `{"version": 1, ...}` | `3000` | 0 |
+| `{"version": 2, "limits": {"timeout_ms": 4000}}` | `4000` | 0 |
+| `{"version": 2, "limits": {"timeout_ms": 5000}}` + `--json` | `{"timeout_ms": 5000, "labels": []}` | 0 |
+| `{"version": 3, ...}` | (empty) | 2 |
+| Invalid JSON | (empty) | 2 |
+| `{}` | `1000` | 0 |

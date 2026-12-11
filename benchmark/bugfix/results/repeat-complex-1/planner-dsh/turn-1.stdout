@@ -1,0 +1,61 @@
+Now I understand the current implementation. Let me analyze what needs to be fixed:
+
+**Current issues:**
+1. The algorithm doesn't handle duplicate targets/edges properly (it should ignore them)
+2. It doesn't check for cycles or missing nodes and raise ValueError
+3. It doesn't ensure prerequisites come before dependencies in the output
+4. It doesn't choose lexicographically smallest when multiple nodes are ready
+5. CLI prints space-separated values instead of JSON
+
+**Required behavior:**
+- Return only requested targets and their transitive prerequisites (each once, prerequisites first)
+- When multiple nodes are ready, choose lexicographically smallest
+- Ignore unrelated invalid graph entries
+- Raise ValueError for reachable missing nodes or cycles
+- Handle duplicate targets and edges
+- CLI: accept JSON graph on stdin, targets on argv; print plan as JSON, exit 2 with empty stdout on error
+
+Let me fix both files:
+Now let me test the implementation with a few cases to verify it works correctly:
+That's wrong - prerequisites should come first. A depends on B, so B should come before A. Let me fix the logic:
+Still wrong. The issue is that when we process A, we need to add B to the result (since B is a prerequisite of A). Let me trace through the logic more carefully:
+
+- `adj = {A: {B}, B: set(), C: set()}`
+- `all_nodes = {A, B, C}`
+- `prereqs = {A: {B}, B: set(), C: set()}`
+- `in_degree = {A: 1, B: 0, C: 0}`
+- `ready = [B, C]` (sorted)
+
+When we pop B from ready:
+- Add B to result
+- Check if B is in prereqs of other nodes... but B is not in prereqs[A] because A's prereq is B, meaning B must come before A. So B should be added to the result first, then A.
+
+Wait, I think I have the logic backwards. Let me reconsider:
+- `adj[node]` contains dependencies of node (what node depends on)
+- If `A: [B]`, then A depends on B, so B must come before A
+- So `prereqs[A] = {B}` is correct
+
+When processing:
+1. Start with ready = [B, C] (in-degree 0)
+2. Pop B, add to result → result = [B]
+3. Check nodes that have B as prerequisite: A has B in prereqs[A], so decrement A's in_degree
+4. A's in_degree becomes 0, add to ready and sort → ready = [A, C]
+5. Pop A (lexicographically smaller than C), add to result → result = [B, A]
+6. Check nodes that have A as prerequisite: none
+7. Pop C, add to result → result = [B, A, C]
+
+That should be correct! Let me debug by adding some print statements:
+The result is still wrong. Let me add debug output to understand what's happening:
+I see the problem! The `adj` dictionary is empty because I'm iterating over `targets` but only adding entries for targets that exist in `adj`. Since A, B, and C are all in `targets`, they should all be added to `adj`. But wait - the issue is that I'm checking `if node in adj` before adding it. Let me trace through more carefully:
+
+1. `targets = ['A', 'B', 'C']`
+2. For target='A': add A to adj → `adj = {'A': set()}`
+3. For target='B': add B to adj → `adj = {'A': set(), 'B': set()}`
+4. For target='C': add C to adj → `adj = {'A': set(), 'B': set(), 'C': set()}`
+
+So all nodes are in adj. Then when collecting reachable nodes:
+- For node='A': A is in adj, but adj['A'] is empty (no dependencies), so nothing added
+- Same for B and C
+
+The problem is that the graph data `{'A': ['B'], 'B': [], 'C': []}` has A depending on B, but when I iterate over targets, I'm not reading from the actual graph! The graph should be used to populate adj. Let me fix this:
+Now it's correct - B comes before A (since A depends on B), and C is independent. Let me run more tests to verify all the requirements:

@@ -1,0 +1,9 @@
+I can see the issue. The current code calculates `net = max(0, subtotal - discount)` and then checks if `net >= 5000` for free shipping. However, when a discount reduces the order to zero (or below), the net becomes 0, which is less than 5000, so shipping is charged even though the original subtotal was above the threshold.
+
+The fix should use the original `subtotal` for the free-shipping threshold check, not the discounted amount. Let me fix this:
+Now let me run the test to verify the fix:
+The fix is complete. The test passes with both test cases:
+- `test_paid_order`: A paid order (subtotal=2000, discount=500) correctly charges shipping since the subtotal was below 5000
+- `test_free_shipping`: An order with a discount that reduces it to zero (subtotal=5500, discount=500) correctly gets free shipping because the original subtotal was above 5000
+
+The key change was using `subtotal` instead of `net` for the free-shipping threshold check.

@@ -69,6 +69,7 @@ Bu kuralların hiçbiri ihlal edilemez:
    - Kök HTML sayfasını `ctx.web.route('GET', '', ...)` ile kaydet; böylece `dsh`'ın yerleşik `/dashboard` panelinde otomatik keşfedilip sol menüde link olarak görünür.
    - Harici CDN (Tailwind, Google Fonts vb.) kullanma; HTML/CSS/JS tek parça, çevrimdışı (air-gapped / OpenShift) çalışabilir olmalı.
    - Frontend JS'de kullanıcı verilerini asla kaçışsız `innerHTML` ile basma (`textContent` / `createElement` kullan).
+   - Sayfalar CSP altında çalışır (D-74): `<script>` etiketlerine nonce'u `ctx.web` ekler. Satır içi olay işleyicisi (`onclick="…"`), `javascript:` adresi, `eval` ve dış kaynak çalışmaz; olayları `addEventListener` ile bağla. İstek gövdesi `web.json` → `maxBodyBytes` (varsayılan 1 MiB) ile sınırlıdır.
    - `ctx.web.url()` çağırmadan önce `await ctx.web.ready?.()` bekle.
 9. **Periyodik İşler (`ctx.watch`, `ctx.notify`):**
    - Kendi `setInterval` / `setTimeout` döngünü açma; `ctx.watch.register(...)` ve bildirimler için `ctx.notify.send(...)` / `resolve(...)` kullan.
@@ -168,7 +169,7 @@ ctx.agents.register({ name, description, mode: 'primary'|'subagent'|'all', promp
 1. **Eklentiyi yaz:** `examples/<eklenti-adi>.ts` (veya istendiyse `src/plugins/<eklenti-adi>.ts`).
 2. **Otomatik test yaz:** `test/<eklenti-adi>.test.ts`
    - Asla kullanıcının gerçek `~/.dsh` klasörüne dokunma; `fs.mkdtempSync` ile geçici `globalDir` + `workspaceDir` kur.
-   - `ctx.web` kullanıyorsan `plugins/web.json` içine `{ "port": 0 }` yaz, 401 token kontrolünü test et ve dönen HTML içindeki `<script>...</script>` bloğunu `new Function(script)` ile syntax doğrulamasından geçir.
+   - `ctx.web` kullanıyorsan `plugins/web.json` içine `{ "port": 0 }` yaz, 401 token kontrolünü test et ve dönen HTML içindeki `<script nonce="…">...</script>` bloğunu `new Function(script)` ile syntax doğrulamasından geçir; sayfada satır içi olay işleyicisi olmadığını da denetle.
    - Tüm araçları (`ctx.tools.invoke`), slash komutlarını (`ctx.commands.execute`), Tab tamamlamayı (`ctx.ui.complete`), JSON kalıcılığını (restart sonrası geri okuma) ve `/plugins off <eklenti-adi>` hot-unload temizliğini doğrula.
 3. **Tip kontrolü ve testleri çalıştır:**
    ```sh

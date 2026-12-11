@@ -7,7 +7,7 @@ import { PassThrough } from 'node:stream'
 import type { Context } from 'cordis'
 import { bootstrap, parseArgs } from '../src/index.ts'
 import type { BootstrapResult } from '../src/index.ts'
-import { isWithinQuietHours } from '../src/plugins/notify.ts'
+import { isWithinQuietHours, osNotificationCommand } from '../src/plugins/notify.ts'
 import { startMockLlm } from './mock-llm.ts'
 import type { MockLlmServer } from './mock-llm.ts'
 
@@ -273,6 +273,29 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
     expect(isWithinQuietHours(midday, { from: '22:00', to: '08:00' })).toBe(false)
   })
 
+  test('OS notification commands pass title and body as data on every platform', () => {
+    const n = { title: 'Alarm "p95"', body: `it's \\ $(rm -rf ~)\n--help; ikinci satır` }
+
+    const mac = osNotificationCommand('darwin', n)
+    expect(mac?.command).toBe('osascript')
+    expect(mac?.args.slice(-2)).toEqual([`dsh: ${n.title}`, n.body])
+    for (const arg of mac!.args.slice(0, -2)) expect(arg).not.toContain('p95')
+
+    const linux = osNotificationCommand('linux', n)
+    expect(linux).toEqual({ command: 'notify-send', args: ['--', `dsh: ${n.title}`, n.body] })
+
+    const win = osNotificationCommand('win32', n)
+    expect(win?.command).toBe('powershell.exe')
+    const script = win!.args.at(-1)!
+    expect(script).toContain('ToastNotificationManager')
+    expect(script).toContain('.Show($toast)')
+    expect(script).not.toContain('p95')
+    expect(script).not.toContain('rm -rf')
+    expect(win?.env).toEqual({ DSH_NOTIFY_TITLE: `dsh: ${n.title}`, DSH_NOTIFY_BODY: n.body })
+
+    expect(osNotificationCommand('freebsd', n)).toBeUndefined()
+  })
+
   test('require:[local] enforces strict provider-only local status (rejects Ollama cloud models, Bifrost without global localModels, and forged router.json)', async () => {
     // Project tries to forge localModels on Bifrost (MUST be ignored!)
     writeJson(path.join(workspaceDir, '.dsh', 'plugins', 'bifrost.json'), {
@@ -376,7 +399,7 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
                   {
                     fingerprint: 'fp1',
                     labels: { alertname: 'HighLatency' },
-                    annotations: { summary: 'p95 820ms > 500ms' },
+                    annotations: { summary: 'p95 820ms > 500ms <critical> & pending' },
                     status: { state: 'active' },
                   },
                 ]
@@ -456,6 +479,7 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
       expect(valid.status).toBe(200)
       const html = await valid.text()
       expect(html).toContain('HighLatency')
+      expect(html).toContain('&lt;critical&gt; &amp; pending')
       expect(valid.headers.get('set-cookie')).toContain('dsh_token=')
 
       // 3) Non-local Host header -> 403 (via raw node:http so Host header isn't stripped by fetch)
@@ -485,5 +509,90 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
       grafanaSrv.close()
       grafanaSrv.closeAllConnections?.()
     }
+  })
+
+  test('web responses carry CSP with a per-response script nonce, keep plugin policies, and reject oversized bodies (D-74)', async () => {
+    writeJson(path.join(globalDir, 'plugins', 'web.json'), { port: 0, maxBodyBytes: 1024 })
+    fs.mkdirSync(path.join(globalDir, 'ext'), { recursive: true })
+    fs.writeFileSync(
+      path.join(globalDir, 'ext', 'web-probe.ts'),
+      `export default {
+  name: 'web-probe',
+  inject: ['web'],
+  apply(ctx) {
+    const html = { 'content-type': 'text/html; charset=utf-8' }
+    ctx.web.route('GET', '', () => new Response('<p>x</p><script>1</script><SCRIPT src="/web-probe/app.js"></SCRIPT>', { headers: html }))
+    ctx.web.route('GET', 'own-csp', () => new Response('<p>x</p>', { headers: { ...html, 'content-security-policy': "img-src 'none'" } }))
+    ctx.web.route('POST', 'echo', async (req) => new Response(String((await req.arrayBuffer()).byteLength)))
+  },
+}
+`,
+    )
+
+    const { ctx } = await boot()
+    await ctx.web.ready()
+    const base = `http://127.0.0.1:${ctx.web.port}/web-probe`
+    const token = ctx.web.authToken
+
+    // Error responses carry the headers too
+    const unauth = await fetch(`${base}/`)
+    expect(unauth.status).toBe(401)
+    expect(unauth.headers.get('content-security-policy')).toContain("script-src 'none'")
+    expect(unauth.headers.get('x-content-type-options')).toBe('nosniff')
+
+    // Every script tag gets the nonce named in the policy; a new nonce per response
+    const page = await fetch(`${base}/?t=${token}`)
+    const csp = page.headers.get('content-security-policy') ?? ''
+    const nonce = /'nonce-([^']+)'/.exec(csp)?.[1]
+    expect(nonce).toBeTruthy()
+    expect(csp).toContain("frame-ancestors 'none'")
+    expect(csp).toContain("connect-src 'self'")
+    const scriptSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('script-src'))
+    expect(scriptSrc).toBe(`script-src 'nonce-${nonce}'`)
+    expect(page.headers.get('referrer-policy')).toBe('no-referrer')
+    const html = await page.text()
+    expect(html).toBe(
+      `<p>x</p><script nonce="${nonce}">1</script><script nonce="${nonce}" src="/web-probe/app.js"></SCRIPT>`,
+    )
+    const again = await fetch(`${base}/?t=${token}`)
+    expect(again.headers.get('content-security-policy')).not.toContain(`'nonce-${nonce}'`)
+
+    // A plugin's own policy is sent alongside ours
+    const own = await fetch(`${base}/own-csp?t=${token}`)
+    const ownCsp = own.headers.get('content-security-policy') ?? ''
+    expect(ownCsp).toContain("img-src 'none'")
+    expect(ownCsp).toContain("script-src 'nonce-")
+
+    // Body limit: within, declared over, and chunked over
+    const ok = await fetch(`${base}/echo?t=${token}`, { method: 'POST', body: 'a'.repeat(1024) })
+    expect(ok.status).toBe(200)
+    expect(await ok.text()).toBe('1024')
+    const declared = await fetch(`${base}/echo?t=${token}`, { method: 'POST', body: 'a'.repeat(1025) })
+    expect(declared.status).toBe(413)
+    const chunked = await new Promise<number>((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: '127.0.0.1',
+          port: ctx.web.port,
+          path: `/web-probe/echo?t=${token}`,
+          method: 'POST',
+          headers: { 'transfer-encoding': 'chunked' },
+        },
+        (res) => {
+          res.resume()
+          resolve(res.statusCode ?? 0)
+        },
+      )
+      req.on('error', reject)
+      req.write('a'.repeat(800))
+      req.end('a'.repeat(800))
+    })
+    expect(chunked).toBe(413)
+
+    // The server still answers after rejected requests
+    expect((await fetch(`${base}/echo?t=${token}`, { method: 'POST', body: 'ok' })).status).toBe(200)
+
+    await ctx.plugins.disable('web-probe')
+    expect(ctx.web.port).toBe(0)
   })
 })
