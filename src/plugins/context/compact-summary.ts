@@ -1,0 +1,119 @@
+import type { Context } from 'cordis'
+import type { ChatMessage } from '../../core/types.ts'
+
+export interface CompactSummaryConfig {
+  keepRecentTurns: number
+}
+
+export const DEFAULT_COMPACT_SUMMARY_CONFIG: CompactSummaryConfig = {
+  keepRecentTurns: 3,
+}
+
+const COMPACT_SYSTEM_PROMPT = [
+  'You summarize earlier conversation history so a coding assistant can continue seamlessly.',
+  'Be concise, factual, and preserve exact file paths, symbol names, errors, and decisions.',
+  'Always structure your summary with these exact five headings:',
+  '## Hedef',
+  '## Verilen kararlar',
+  '## Dokunulan dosyalar',
+  '## Açık işler',
+  '## Kritik bilgiler',
+].join('\n')
+
+function formatHistoryForSummary(messages: readonly ChatMessage[]): string {
+  const lines: string[] = []
+  for (const msg of messages) {
+    const contentText =
+      typeof msg.content === 'string'
+        ? msg.content
+        : Array.isArray(msg.content)
+          ? msg.content
+              .map((p) => (p.type === 'text' ? p.text : `[image: ${p.path}]`))
+              .join('\n')
+          : ''
+    if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
+      const calls = msg.tool_calls
+        .map((tc) => `${tc.function.name}(${tc.function.arguments})`)
+        .join(', ')
+      lines.push(`[assistant] ${contentText}\n  tool_calls: ${calls}`)
+    } else if (msg.role === 'tool') {
+      const clipped =
+        contentText.length > 2000 ? `${contentText.slice(0, 2000)}…` : contentText
+      lines.push(`[tool:${msg.name ?? msg.tool_call_id ?? ''}] ${clipped}`)
+    } else {
+      lines.push(`[${msg.role}] ${contentText}`)
+    }
+  }
+  return lines.join('\n\n')
+}
+
+export const compactSummaryPlugin = {
+  name: 'compact-summary',
+  inject: ['config', 'context', 'llm'] as const,
+  apply(ctx: Context) {
+    const cfg = ctx.config.load('compact-summary', DEFAULT_COMPACT_SUMMARY_CONFIG)
+
+    ctx.context.use('overflow', {
+      id: 'compact-summary',
+      order: 50,
+      async run({ history, focus, force, signal }) {
+        // Find all user message indices — cut point MUST land right before a user message
+        // so no assistant tool_call is ever separated from its tool result.
+        const userIndices: number[] = []
+        for (let i = 0; i < history.length; i++) {
+          if (history[i]!.role === 'user') {
+            userIndices.push(i)
+          }
+        }
+
+        let keepTurns = Math.max(1, cfg.keepRecentTurns)
+        if (userIndices.length <= keepTurns) {
+          if (force && userIndices.length >= 2) {
+            keepTurns = 1
+          } else {
+            return { compacted: false }
+          }
+        }
+
+        const cutIndex = userIndices[userIndices.length - keepTurns]!
+        if (cutIndex <= 0) {
+          return { compacted: false }
+        }
+
+        const older = history.slice(0, cutIndex)
+        const transcript = formatHistoryForSummary(older)
+        const focusLine = focus?.trim()
+          ? `\n\nAdditional focus requested by the user: ${focus.trim()}`
+          : ''
+
+        const res = await ctx.llm.chat({
+          messages: [
+            { role: 'system', content: COMPACT_SYSTEM_PROMPT },
+            {
+              role: 'user',
+              content: `Summarize the following conversation history:${focusLine}\n\n${transcript}`,
+            },
+          ],
+          agent: 'compact-summary',
+          needs: [],
+          prefer: ['fast', 'cheap'],
+          signal,
+        })
+
+        const summary =
+          typeof res.message.content === 'string' ? res.message.content.trim() : ''
+        if (!summary) {
+          return { compacted: false }
+        }
+
+        return {
+          compacted: true,
+          cutIndex,
+          summary,
+        }
+      },
+    })
+  },
+}
+
+export default compactSummaryPlugin

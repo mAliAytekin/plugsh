@@ -1,0 +1,208 @@
+# `dev-shell-harness` (`dsh`) — Project Architecture & Engineering Definition
+
+> **Purpose of this document:** A complete, self-contained onboarding reference for AI coding agents (Codex, Claude Code, Antigravity, Cursor, etc.) and human engineers. Read this file first to understand the project's architecture, invariants, code layout, verified Cordis v4 patterns, security boundaries, and development workflow.
+
+---
+
+## 1. What Is `dsh`?
+
+**`dev-shell-harness` (`dsh`)** is a personal & workplace **plugin-based CLI coding agent (harness)** built on:
+- **Runtime & Language:** TypeScript (`strict`, ESM `"type": "module"`), **Bun** (`bun@1.4.5` installed as npm devDependency)
+- **Micro-Kernel:** **Cordis v4** (`cordis@4.0.0-rc.15`, pinned exact — no `^`)
+- **Packaging:** Cross-platform single-file binary via `bun build --compile` (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-x64-musl` for Alpine/OpenShift AI, `linux-arm64`, `windows-x64`)
+- **Runtime Extensibility:** Even inside a compiled single-file binary, external `.ts` plugins (`~/.dsh/ext/*.ts`, `.dsh/ext/*.ts`), Markdown skills/commands/agents, and stdio MCP servers load dynamically at runtime without recompilation.
+
+### Core Philosophy: **"Everything is a plugin."**
+- The core (`src/core/`) is strictly isolated and contains **zero I/O**.
+- Every concrete capability — config filesystem, session logging, terminal UI, themes, Tab autocomplete, LLM providers, model router, context pipeline steps, tools, permissions, agent loop, REPL, memory, vision, MCP bridge, watchers, local web server, and web dashboard — is a Cordis plugin/service that cleanly hot-unloads via `ctx.effect`.
+
+---
+
+## 2. High-Level Architecture
+
+```text
+                        ┌──────────────────────────────────────────────┐
+                        │              src/index.ts                    │
+                        │  CLI arg parser · bootstrap · plugin catalog │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+            ┌──────────────────────────────────┴──────────────────────────────────┐
+            ▼                                                                     ▼
+┌───────────────────────┐                                            ┌──────────────────────────┐
+│   src/core/ (PURE)    │                                            │     src/plugins/         │
+│  ZERO fs/http/stdin   │                                            │  All concrete I/O & UI   │
+├───────────────────────┤                                            ├──────────────────────────┤
+│ types.ts              │                                            │ config-fs.ts             │
+│ config.ts (interface) │◄── implemented by ─────────────────────────┤  (ConfigFs, SessionFs,   │
+│ session.ts (interface)│                                            │   TmpFs + trust.json)    │
+│ tmp.ts (interface)    │                                            │ ui.ts, ui-themes.ts,     │
+│ secrets.ts            │                                            │  ui-completer.ts         │
+│ registry.ts (tools)   │                                            │ llm/* (ollama, bifrost,  │
+│ commands.ts           │                                            │  openrouter, compat,     │
+│ agents.ts             │                                            │  router, vision)         │
+│ plugins.ts            │                                            │ context/* (env-info,     │
+│ llm.ts                │                                            │  instructions, masker,   │
+└───────────────────────┘                                            │  truncate, prune, state, │
+                                                                     │  compact-summary)        │
+                                                                     │ context-manager.ts       │
+                                                                     │ permissions.ts (req.)    │
+                                                                     │ tools-base.ts            │
+                                                                     │ agent-loop.ts (req.)     │
+                                                                     │ repl.ts (req.)           │
+                                                                     │ memory.ts, identity.ts   │
+                                                                     │ loaders/* (skills, ext,  │
+                                                                     │  md-agents, md-commands, │
+                                                                     │  mcp)                    │
+                                                                     │ store.ts, notify.ts,     │
+                                                                     │  web.ts, watch.ts,       │
+                                                                     │  dashboard.ts            │
+                                                                     └──────────────────────────┘
+```
+
+### Repository Layout
+```text
+dev-shell-harness/
+├── src/
+│   ├── index.ts                 # CLI entry, parseArgs(), bootstrap(), builtin catalog & profiles
+│   ├── core/                    # STRICTLY ISOLATED: interfaces & registries only (0 fs/net/stdin)
+│   ├── plugins/                 # All built-in plugins & services
+│   │   ├── llm/                 # Providers + lib/openai-wire.ts (stateless helper, not a plugin)
+│   │   ├── context/             # Prompt sections & pipeline steps
+│   │   └── loaders/             # skills.ts, md-agents.ts, md-commands.ts, ext.ts, mcp.ts
+│   └── types/                   # Local .d.ts shims (marked-terminal)
+├── examples/                    # Standalone runtime external plugins (zero cordis/src imports)
+│   ├── git-info.ts              # Header widget + dynamic prompt section + /git
+│   ├── grafana-watch.ts         # Watcher + notify + identity + web dashboard + tools
+│   └── my-tasks.ts              # Local Web App + SSE + JSON store + /tasks CLI + AI tools
+├── test/                        # bun:test suites, mock providers and a compiled-binary smoke test
+├── docs/                        # Full design specs, decisions (D-01..D-68), plugin-api, tech-notes
+├── AGENTS.md                    # Mandatory rules for agents working on this repo
+├── README.md                    # Overview, commands, build targets, directory map
+├── tutorial.md                  # End-user guide & copy-paste extension recipes
+├── plugin-dev-prompt.md         # Vibecoding prompt template for writing new plugins
+└── project_definition.md        # This file
+```
+
+---
+
+## 3. Core Isolation & Verified Cordis v4 Patterns
+
+Every engineer/agent modifying this codebase **must** respect these verified rules (recorded in `docs/tech-notes.md`):
+
+1. **`src/core/` isolation invariant:** Never import `node:fs`, `node:child_process`, `node:http`, `fetch`, or `process.stdin` inside `src/core/`. Concrete I/O lives in `src/plugins/`.
+2. **Use `ctx.use(...)`, never `ctx.plugin(...)`** (deprecated in Cordis v4).
+3. **`this.ctx` vs `this.ownCtx` inside Cordis `Service` classes (CRITICAL):**
+   - Inside a `Service` method, `this.ctx` is dynamically bound to the **calling plugin's** context. Use `this.ctx.fiber.name` to identify the caller and `this.ctx.effect(...)` so resources auto-dispose when the caller disables!
+   - Accessing the service's **own** injected dependencies via `this.ctx.<dep>` throws `cannot get property "<dep>" without inject` if the caller didn't also inject `<dep>`. Always save `private readonly ownCtx = ctx` in the service constructor and use `this.ownCtx.<dep>` for the service's own dependencies!
+4. **Ambient `const enum FiberState`:** Under `verbatimModuleSyntax`, importing Cordis's `FiberState` causes TS2748. Use numeric constants (`ACTIVE = 2, FAILED = 3, DISPOSED = 4`) as in `src/core/plugins.ts`.
+5. **Service proxy identity:** `ctx.context` returns a caller-bound proxy on read, so `opts.store === ctx.context` is unreliable; `RunOptions` uses an explicit `isMainSession?: boolean` flag.
+6. **Hot-unload guarantee:** Every registration (`tools`, `commands`, `agents`, `web.route`, `web.sse`, `watch`, `ui.registerHeaderWidget`, `ui.registerTheme`, `ui.registerCompleter`, `context.registerPromptSection`, `context.use`) binds to `ctx.effect` so `/plugins off <name>` leaves zero dangling state.
+
+---
+
+## 4. Key Subsystems & Design Decisions
+
+### 4.1 Three-Layer Authorization (`D-05`, `D-06`, `D-15`, `D-63`)
+1. **Profile** (`--profile`, e.g. `default`, `review`): Startup boundary deciding which plugins load and the outer `ToolPolicy` (`tags`, `allow`, `deny`). Tools outside profile policy are invisible to the model and rejected on `invoke`.
+2. **Mode** (`primary` agent: `plan` vs `build`, toggled via `/mode` or `Shift+Tab`): Runtime active prompt + tool subset + model preference; conversation history is preserved across mode switches.
+3. **Permissions Gate (`permissions.ts`, required, fail-closed `D-63`):** Cannot be disabled via `/plugins off`. If missing, `ToolRegistry.invoke` rejects every tool whose tags are not strictly `['read']` (even with `-p --yes`). Evaluation order:
+   `deny` → `tmp` writes (`ctx.tmp.contains`) → `autoApproveTags` (`['read', 'agent', 'memory']`) → `allow` → `--yes` → non-interactive reject → interactive prompt (`[E]vet / [h]ayır / [o]turum boyunca`).
+   Compound shell commands (`;`, `&&`, `||`, `|`, `` ` ``, `$(`, `>`) bypass `allow` rules while `deny` still applies.
+
+### 4.2 LLM Providers, Router & Privacy (`D-34`, `D-46`, `D-55`, `D-61`)
+- **Providers:** `ollama` (native `/api/chat` NDJSON, caps `num_ctx` at `defaultNumCtx`), `bifrost` (OpenAI SSE via `llm/lib/openai-wire.ts`), `openrouter`, `openai-compat` (multiple named endpoints).
+- **Capability routing:** Application code never hardcodes model names; it specifies `needs`, `prefer`, and `require`.
+- **Strict `require: ['local']` (`D-55`, `D-61`):** `ModelInfo.local` is provider-assigned only. `ollama` marks models local only when `baseUrl` is loopback AND discovery does not indicate a cloud/remote model. `bifrost`/`openai-compat` require explicit global `localModels: [...]`. Manual `local` tags in `router.json` are stripped with a warning.
+- **Fault tolerance:** Pre-stream 429/5xx retries + automatic fallback to another matching model. Mid-stream disconnect does **not** retry; partial assistant text is preserved with `[bağlantı kesildi]` and incomplete tool calls are dropped.
+
+### 4.3 Context Engineering Pipeline & Session Durability (`D-09`–`D-12`, `D-47`–`D-49`, `D-56`, `D-59`)
+- **Prompt Caching:** Static prompt sections (`env-info`, `instructions`, `skills`, `memory`) stay stable in the system prompt. Dynamic sections (`<state>` via `state-injector`) attach to the initiating user message once per turn.
+- **3 Pipeline Stages:**
+  - `tool-result`: `secret-masker` → `truncate` (writes full output to `ctx.tmp`, returns head+tail summary).
+  - `prepare` (view-only, never mutates `history`): `prune` (shrinks old tool outputs), `state-injector`, `vision` (image bridge / pruning).
+  - `overflow` (mutates history with undo): `compact-summary` + `/compact undo`.
+- **Append-Only Session Log (`~/.dsh/sessions/<id>/log.jsonl`):**
+  - `tool-start` is `fsync`ed to disk **before** `tool.execute()` runs; `tool-end` is `fsync`ed after `tool-result` processing.
+  - `dsh --resume [id]` replays the log, repairs truncated trailing lines (copying corrupt tail to `log.tail-*.bad`), handles `/clear` and `compact-undo` entries, and injects "interrupted / unknown result" for unfinished tool calls.
+
+### 4.4 Agent Loop & Subagents (`D-08`, `D-14`, `D-30`, `D-62`)
+- Single `ctx.agent.runLoop(options)` serves both main session (`isMainSession: true`, `store = ctx.context`) and subagents (isolated in-memory `MessageStore`).
+- Tool calls execute sequentially by default; **contiguous `task` tool calls run in parallel via `Promise.all`**, and results append in original `tool_call` order.
+- Subagent tools are limited by the profile, active primary mode, caller’s tool set and subagent policy (D-67).
+- Subagents can also be exposed as direct tools (`expose: 'tool' | 'both'`).
+
+### 4.5 Global vs Project Config, Trust & Instructions (`D-04`, `D-26`, `D-57`, `D-60`, `D-66`)
+- **Single Path Authority:** `src/plugins/config-fs.ts` (`ConfigFsService`) resolves:
+  - Global root: `options.globalDir` → `process.env.DSH_HOME` → `~/.dsh`
+  - Project root: `<workspace>/.dsh` (exposed via `ctx.config.paths.project` **only when trusted**)
+- **Per-plugin config:** `ctx.config.load(name, defaults)` merges `defaults ← global ← approved project` (auto-creating global defaults on first run).
+- **Project Trust (`trust.json`):** Every `.dsh/plugins/*.json` and `.dsh/ext/*.ts` in a workspace is SHA-256 hashed; changes show a unified diff and require re-approval. Config and extension entry files are rechecked when loaded. The loader executes the verified source. Non-interactive `-p` mode fails closed.
+- **Secrets (`D-40`, `D-52`):** `identity.json` is strictly global-only. All secrets register in `ctx.secrets` and are masked in conversation history and outgoing messages, and across tool outputs, session logs, `tmp/`, `store`, `memory`, REPL `history`, and Dashboard reads.
+- **Instructions (`D-66`):** `instructions.ts` loads global `~/.dsh/AGENTS.md` first, then `<workspace>/AGENTS.md` (or fallback `CLAUDE.md`), using `mtimeMs` caching so edits apply on the next turn without restart.
+
+### 4.6 Shared Local Web Server, Store, Watchers & Dashboard (`D-44`, `D-45`, `D-65`)
+- **`ctx.web` (`web.ts`):** Single lazy `127.0.0.1:4545` HTTP server (falls back to ephemeral port if busy). Enforces startup auth token (`?t=` → `HttpOnly; SameSite=Strict` cookie), local `Host` check, and local `Origin` check on mutating methods. Supports exact-path routes (`METHOD /<plugin>/<subPath>` — no `:id` path params; use query/body), SSE (`ctx.web.sse`), `ready()`, and `listPages()` for auto-discovery.
+- **`ctx.store` (`store.ts`):** Atomic temp+rename JSON persistence under `~/.dsh/data/<plugin>/` with automatic secret masking.
+- **`ctx.watch` + `ctx.notify`:** Managed background intervals (mode-independent, overlap-safe, backoff) and turn-deferred notifications with cooldown dedup.
+- **`dashboard` (`dashboard.ts`, `/dashboard [open|url]`):** Optional built-in Web Control Plane at `/dashboard/` for toggling plugins, switching mode/theme/model, editing `AGENTS.md` (global + project), validated JSON editing of `plugins/*.json`, CRUD for `skills`/`commands`/`agents`/`ext`, inspecting tools/models, and launching sibling plugin web apps (`my-tasks`, `grafana-watch`, etc.). Never exposes `identity.json` or `trust.json`; paths containing symbolic links under the managed root are rejected.
+
+### 4.7 Terminal UI (`D-16`, `D-64`)
+- Pure streaming ANSI (chalk + marked + marked-terminal + cli-highlight) — **no fullscreen TUI** (guaranteed compatibility with macOS Terminal, SSH, Linux, and OpenShift AI `oc rsh`).
+- `ctx.ui` is the **sole owner of `process.stdin`**.
+- Pluggable themes (`ui-themes.ts`: `default`, `tokyo-night`, `nord`, `dracula`, `gruvbox`, `sunset`, `high-contrast`, `mono`), Tab autocomplete (`ui-completer.ts`), and masked `~/.dsh/history`.
+
+---
+
+## 5. Extension Mechanisms (No Recompilation Needed)
+
+| Extension | Location (Global / Project) | Notes |
+|---|---|---|
+| **External Plugin** | `ext/<name>.ts` | Standalone default export `{ name, inject, apply(ctx) }`; **no `cordis` or `src/` imports**; hot-unloadable |
+| **Skill** | `skills/<name>/SKILL.md` (+ `skills.json` `extraDirs`) | Only name+desc in prompt; body loads on demand via `skill` tool; live `/skills` CLI CRUD |
+| **Slash Command** | `commands/<name>.md` | Supports `$ARGUMENTS`, optional `agent:` mode switch or `subagent:` isolated run |
+| **Agent / Mode** | `agents/<name>.md` | YAML frontmatter (`mode: primary \| subagent \| all`, `tools`, `prefer`, `needs`, `expose`) |
+| **MCP Server** | `plugins/mcp.json` | Zero-dep JSON-RPC 2.0 stdio client; supports tool images (`D-38`) and `/mcp restart` |
+
+---
+
+## 6. Commands & Workflow for AI Agents
+
+```sh
+# Install dependencies (includes Bun 1.4.5 devDependency)
+npm install
+
+# Typecheck (must exit 0)
+npm run typecheck
+# or directly: ./node_modules/.bin/bun ./node_modules/typescript/bin/tsc --noEmit
+
+# Run the full test suite
+npm test
+# or directly: ./node_modules/.bin/bun test
+
+# Run in dev mode with isolated DSH_HOME (NEVER touch user's real ~/.dsh!)
+DSH_HOME=/tmp/dsh-dev npm run dev -- --model=qwen2.5:7b
+
+# Compile single-file binaries
+npm run build:darwin-arm64
+npm run build:linux-x64
+npm run build:linux-x64-musl
+npm run build:windows-x64
+npm run build:all
+npm run smoke:binary -- dist/dsh-darwin-arm64
+```
+
+### Mandatory Coding Rules (from `AGENTS.md`)
+1. **Decisions before code:** Record new architectural/behavioral decisions in `docs/decisions.md` before coding; update affected docs (`docs/plugin-api.md`, `README.md`, `tutorial.md`) in the same change.
+2. **Never leave `// TODO` placeholders** or half-finished stubs.
+3. **Never touch `~/.dsh` in tests or demos:** Always use `fs.mkdtempSync` + `globalDir` / `DSH_HOME`.
+4. **Cross-platform paths & shells:** Always use `node:path`; never hardcode `/` or OS-only commands without cross-platform handling.
+5. **Language conventions:** User-facing UI/CLI messages in **Turkish**; concise code comments and LLM system/tool prompts in **English**.
+6. **External plugin tests:** When adding web UIs, use `port: 0` in `web.json`, verify `401` without token, validate embedded `<script>` syntax with `new Function(...)`, and verify `/plugins off <name>` hot-unload cleanup.
+
+### Further Reading
+- Behavioral rules: [`AGENTS.md`](AGENTS.md)
+- Decision log (`D-01`–`D-68`): [`docs/decisions.md`](docs/decisions.md)
+- Complete service & hook signatures: [`docs/plugin-api.md`](docs/plugin-api.md)
+- Verified library behaviors (Cordis, Bun, Ollama, OpenRouter): [`docs/tech-notes.md`](docs/tech-notes.md)
+- Practical user guide: [`tutorial.md`](tutorial.md)
+- Vibecoding plugin prompt template: [`plugin-dev-prompt.md`](plugin-dev-prompt.md)

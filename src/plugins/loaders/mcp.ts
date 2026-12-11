@@ -1,0 +1,437 @@
+import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+import type { Context, Disposable } from 'cordis'
+import type { JSONSchema, ToolImage, ToolResult, ToolTag } from '../../core/types.ts'
+
+export interface McpServerConfig {
+  command: string
+  args?: string[]
+  cwd?: string
+  tags?: ToolTag[]
+  toolTags?: Record<string, ToolTag[]>
+  envFrom?: string[]
+  secretEnv?: Record<string, string>
+  timeoutMs?: number
+  enabled?: boolean
+}
+
+export interface McpConfig {
+  servers: Record<string, McpServerConfig>
+}
+
+export const DEFAULT_MCP_CONFIG: McpConfig = {
+  servers: {},
+}
+
+interface JsonRpcResponse {
+  jsonrpc: '2.0'
+  id?: number
+  result?: unknown
+  error?: { code: number; message: string; data?: unknown }
+  method?: string
+  params?: unknown
+}
+
+interface McpRemoteTool {
+  name: string
+  description?: string
+  inputSchema?: JSONSchema
+}
+
+interface McpCallContentItem {
+  type: string
+  text?: string
+  data?: string
+  mimeType?: string
+}
+
+interface McpCallResponse {
+  content?: McpCallContentItem[]
+  isError?: boolean
+}
+
+const BASE_ENV_KEYS = [
+  'PATH',
+  'HOME',
+  'USER',
+  'LOGNAME',
+  'USERPROFILE',
+  'SystemRoot',
+  'COMSPEC',
+  'TMPDIR',
+  'TEMP',
+  'TMP',
+  'LANG',
+  'LC_ALL',
+]
+
+function killChildTree(child: ChildProcess): void {
+  const pid = child.pid
+  if (!pid) return
+  try {
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' })
+    } else {
+      process.kill(-pid, 'SIGTERM')
+      setTimeout(() => {
+        try {
+          process.kill(-pid, 'SIGKILL')
+        } catch {
+          // Already exited
+        }
+      }, 300).unref()
+    }
+  } catch {
+    try {
+      child.kill('SIGKILL')
+    } catch {
+      // Already exited
+    }
+  }
+}
+
+class StdioMcpConnection {
+  readonly name: string
+  readonly cfg: McpServerConfig
+  state: 'starting' | 'ready' | 'crashed' | 'stopped' = 'starting'
+  lastError?: string
+  toolCount = 0
+
+  private readonly ctx: Context
+  private child?: ChildProcess
+  private nextId = 1
+  private readonly pending = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >()
+  private toolDisposers: Disposable[] = []
+  private stopping = false
+  private stdoutBuf = ''
+
+  constructor(ctx: Context, name: string, cfg: McpServerConfig) {
+    this.ctx = ctx
+    this.name = name
+    this.cfg = cfg
+  }
+
+  private async buildEnv(): Promise<Record<string, string>> {
+    const env: Record<string, string> = {}
+    for (const k of BASE_ENV_KEYS) {
+      if (process.env[k] !== undefined) {
+        env[k] = process.env[k]!
+      }
+    }
+    for (const k of this.cfg.envFrom ?? []) {
+      if (process.env[k] !== undefined) {
+        env[k] = process.env[k]!
+      }
+    }
+    for (const [envVar, identityField] of Object.entries(this.cfg.secretEnv ?? {})) {
+      const secretVal = await this.ctx.identity.secret(identityField)
+      env[envVar] = secretVal
+      this.ctx.secrets.register(envVar, secretVal)
+    }
+    return env
+  }
+
+  async start(): Promise<void> {
+    this.state = 'starting'
+    this.lastError = undefined
+
+    const env = await this.buildEnv()
+    if (this.stopping) throw new Error('MCP bağlantısı kapatıldı')
+    const cwd = this.cfg.cwd
+      ? this.ctx.config.resolvePath(this.cfg.cwd)
+      : this.ctx.config.paths.workspace
+
+    const child = spawn(this.cfg.command, this.cfg.args ?? [], {
+      cwd,
+      env,
+      detached: process.platform !== 'win32',
+      stdio: ['pipe', 'pipe', 'pipe'],
+    })
+    this.child = child
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      if (this.stopping) return
+      this.stdoutBuf += chunk.toString('utf8')
+      let nl = this.stdoutBuf.indexOf('\n')
+      while (nl !== -1) {
+        const line = this.stdoutBuf.slice(0, nl).trim()
+        this.stdoutBuf = this.stdoutBuf.slice(nl + 1)
+        if (line) this.handleLine(line)
+        nl = this.stdoutBuf.indexOf('\n')
+      }
+    })
+
+    child.on('exit', (code, signal) => {
+      this.rejectAllPending(
+        new Error(`MCP sunucusu '${this.name}' kapandı (kod=${code ?? 'yok'}, sinyal=${signal ?? 'yok'})`),
+      )
+      this.disposeTools()
+      if (!this.stopping) {
+        this.state = 'crashed'
+        this.lastError = `Süreç beklenmedik şekilde sonlandı (kod=${code ?? 'yok'})`
+        this.ctx.ui.warn(`MCP sunucusu kapandı: ${this.name} (${this.lastError})`)
+      } else {
+        this.state = 'stopped'
+      }
+    })
+
+    child.on('error', (err) => {
+      this.rejectAllPending(err)
+      this.disposeTools()
+      this.state = 'crashed'
+      this.lastError = err.message
+    })
+
+    // JSON-RPC MCP initialize handshake
+    await this.request('initialize', {
+      protocolVersion: '2024-11-05',
+      capabilities: {},
+      clientInfo: { name: 'dsh', version: '0.1.0' },
+    })
+    this.notify('notifications/initialized', {})
+
+    await this.refreshTools()
+    if (!this.stopping) this.state = 'ready'
+  }
+
+  private handleLine(line: string): void {
+    let msg: JsonRpcResponse
+    try {
+      msg = JSON.parse(line) as JsonRpcResponse
+    } catch {
+      return
+    }
+
+    if (typeof msg.id === 'number' && this.pending.has(msg.id)) {
+      const p = this.pending.get(msg.id)!
+      this.pending.delete(msg.id)
+      clearTimeout(p.timer)
+      if (msg.error) {
+        p.reject(new Error(`MCP hatası (${msg.error.code}): ${msg.error.message}`))
+      } else {
+        p.resolve(msg.result)
+      }
+      return
+    }
+
+    if (msg.method === 'notifications/tools/list_changed') {
+      void this.refreshTools().catch((err) => {
+        const m = err instanceof Error ? err.message : String(err)
+        this.ctx.logger('mcp').warn(`Araç listesi yenilenemedi (${this.name}): ${m}`)
+      })
+    }
+  }
+
+  private sendRaw(payload: Record<string, unknown>): void {
+    if (!this.child?.stdin || this.child.stdin.destroyed) {
+      throw new Error(`MCP sunucusu '${this.name}' çalışmıyor`)
+    }
+    this.child.stdin.write(`${JSON.stringify(payload)}\n`)
+  }
+
+  private notify(method: string, params: Record<string, unknown>): void {
+    this.sendRaw({ jsonrpc: '2.0', method, params })
+  }
+
+  private request(
+    method: string,
+    params: Record<string, unknown>,
+    timeoutMs?: number,
+  ): Promise<unknown> {
+    const id = this.nextId++
+    const limit = timeoutMs ?? this.cfg.timeoutMs ?? 30_000
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new Error(`MCP isteği zaman aşımına uğradı (${this.name}/${method}, ${limit} ms)`))
+      }, limit)
+      this.pending.set(id, { resolve, reject, timer })
+      try {
+        this.sendRaw({ jsonrpc: '2.0', id, method, params })
+      } catch (err) {
+        clearTimeout(timer)
+        this.pending.delete(id)
+        reject(err instanceof Error ? err : new Error(String(err)))
+      }
+    })
+  }
+
+  private rejectAllPending(err: Error): void {
+    for (const [id, p] of this.pending) {
+      clearTimeout(p.timer)
+      p.reject(err)
+      this.pending.delete(id)
+    }
+  }
+
+  private disposeTools(): void {
+    for (const d of this.toolDisposers) {
+      try {
+        d()
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    this.toolDisposers = []
+    this.toolCount = 0
+  }
+
+  async refreshTools(): Promise<void> {
+    const allTools: McpRemoteTool[] = []
+    let cursor: string | undefined
+
+    do {
+      const res = (await this.request('tools/list', cursor ? { cursor } : {})) as {
+        tools?: McpRemoteTool[]
+        nextCursor?: string
+      }
+      if (Array.isArray(res?.tools)) {
+        allTools.push(...res.tools)
+      }
+      cursor = res?.nextCursor
+    } while (cursor)
+
+    if (this.stopping) return
+    this.disposeTools()
+    const defaultTags: ToolTag[] = this.cfg.tags ?? ['exec', 'network']
+
+    for (const remote of allTools) {
+      const localName = `${this.name}_${remote.name}`
+      const tags = this.cfg.toolTags?.[remote.name] ?? defaultTags
+      if (this.ctx.tools.get(localName)) continue
+
+      const dispose = this.ctx.tools.register({
+        name: localName,
+        description: remote.description || `MCP tool ${remote.name} (${this.name})`,
+        parameters: remote.inputSchema ?? { type: 'object', properties: {} },
+        tags,
+        subject: (args: Record<string, unknown>) =>
+          `${this.name}:${remote.name} ${JSON.stringify(args).slice(0, 120)}`,
+        execute: async (args: Record<string, unknown>) => {
+          const res = (await this.request(
+            'tools/call',
+            { name: remote.name, arguments: args },
+            this.cfg.timeoutMs,
+          )) as McpCallResponse
+
+          const textParts: string[] = []
+          const images: ToolImage[] = []
+
+          for (const item of res?.content ?? []) {
+            if (item.type === 'text' && typeof item.text === 'string') {
+              textParts.push(item.text)
+            } else if (item.type === 'image' && typeof item.data === 'string') {
+              images.push({
+                data: item.data,
+                mediaType: item.mimeType || 'image/png',
+                label: `${localName}`,
+              })
+            }
+          }
+
+          const toolResult: ToolResult = {
+            content: textParts.join('\n') || (images.length > 0 ? '[görsel üretildi]' : '(boş sonuç)'),
+            ...(res?.isError ? { isError: true } : {}),
+            ...(images.length > 0 ? { images } : {}),
+          }
+          return toolResult
+        },
+      })
+
+      this.toolDisposers.push(dispose)
+    }
+
+    this.toolCount = this.toolDisposers.length
+  }
+
+  stop(): void {
+    this.stopping = true
+    this.rejectAllPending(new Error(`MCP sunucusu durduruldu: ${this.name}`))
+    this.disposeTools()
+    if (this.child) {
+      killChildTree(this.child)
+      this.child = undefined
+    }
+    this.state = 'stopped'
+  }
+}
+
+export const mcpLoaderPlugin = {
+  name: 'mcp',
+  inject: ['config', 'tools', 'commands', 'identity', 'secrets', 'ui'] as const,
+  async apply(ctx: Context) {
+    const cfg = ctx.config.load('mcp', DEFAULT_MCP_CONFIG)
+    const connections = new Map<string, StdioMcpConnection>()
+
+    for (const [name, serverCfg] of Object.entries(cfg.servers ?? {})) {
+      if (!serverCfg || serverCfg.enabled === false || !serverCfg.command) continue
+      const conn = new StdioMcpConnection(ctx, name, serverCfg)
+      connections.set(name, conn)
+
+      ctx.effect(() => {
+        return () => connections.get(name)?.stop()
+      }, `mcp.server(${name})`)
+
+      try {
+        await conn.start()
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        conn.stop()
+        conn.state = 'crashed'
+        conn.lastError = msg
+        ctx.ui.warn(`MCP sunucusu başlatılamadı (${name}): ${msg}`)
+      }
+    }
+
+    ctx.commands.register({
+      name: 'mcp',
+      usage: '[restart <ad>]',
+      description: 'MCP sunucularının durumunu gösterir veya yeniden başlatır',
+      async run(args) {
+        const parts = args.trim().split(/\s+/).filter(Boolean)
+        if (parts[0] === 'restart' && parts[1]) {
+          const target = connections.get(parts[1])
+          if (!target) {
+            ctx.ui.error(`MCP sunucusu bulunamadı: ${parts[1]}`)
+            return
+          }
+          target.stop()
+          const replacement = new StdioMcpConnection(ctx, target.name, target.cfg)
+          connections.set(target.name, replacement)
+          try {
+            await replacement.start()
+            ctx.ui.success(`MCP sunucusu yeniden başlatıldı: ${target.name} (${replacement.toolCount} araç)`)
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err)
+            replacement.stop()
+            replacement.state = 'crashed'
+            replacement.lastError = msg
+            ctx.ui.error(`MCP sunucusu yeniden başlatılamadı (${target.name}): ${msg}`)
+          }
+          return
+        }
+
+        if (connections.size === 0) {
+          ctx.ui.info('Yapılandırılmış aktif MCP sunucusu yok (mcp.json).')
+          return
+        }
+        const lines = Array.from(connections.values()).map((c) => {
+          const badge =
+            c.state === 'ready'
+              ? ctx.ui.c.green('● hazır')
+              : c.state === 'crashed'
+                ? ctx.ui.c.red('✗ hatalı')
+                : ctx.ui.c.dim(`○ ${c.state}`)
+          const errPart = c.lastError ? ` — ${c.lastError}` : ''
+          return `  ${c.name} · ${badge} · ${c.toolCount} araç${errPart}`
+        })
+        ctx.ui.panel(`MCP Sunucuları (${connections.size})`, lines.join('\n'))
+      },
+    })
+  },
+}
+
+export default mcpLoaderPlugin
