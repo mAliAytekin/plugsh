@@ -1,0 +1,57 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,53 @@
+ def reserve(state, request_id, lines):
++    """
++    Reserve inventory for a request.
++    
++    Args:
++        state: The inventory state dictionary with 'stock' and 'requests' keys.
++        request_id: A unique identifier for this reservation request.
++        lines: List of (sku, quantity) tuples where quantity is a positive integer.
++    
++    Returns:
++        True if the request was newly accepted, False if an identical request already exists.
++    
++    Raises:
++        ValueError: If any SKU is unknown, quantity is non-positive, or insufficient stock.
++    """
++    # Validate all lines first (don't mutate state yet)
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        # Check for non-positive quantities
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('quantity must be a positive integer')
++        
++        # Check for unknown SKU - only known SKUs are those that exist in stock
++        if state['stock'].get(sku) is None:
++            raise ValueError(f'unknown SKU: {sku}')
++    
++    # Group by SKU to detect duplicate requests (same SKUs, same quantities, same request_id)
++    sku_quantities = {}
++    for sku, qty in lines:
++        if sku in sku_quantities:
++            if sku_quantities[sku] != qty:
++                raise ValueError('reordering/splitting detected')
++        else:
++            sku_quantities[sku] = qty
++    
++    # Check if this exact request already exists
++    for req_id, req_lines in state['requests'].items():
++        if req_id == request_id:
++            return False  # Identical request already accepted
++    
++    # Validate stock and reserve
++    total_needed = sum(qty for _, qty in lines)
++    for sku, qty in lines:
++        if state['stock'][sku] < qty:
+             raise ValueError('insufficient stock')
++    
++    # Reserve the inventory
++    for sku, qty in lines:
+         state['stock'][sku] -= qty
++    
++    # Record the request
++    state['requests'][request_id] = list(lines)
++    
+     return True

@@ -1,0 +1,94 @@
+--- before/client.py
++++ after/client.py
+@@ -1,3 +1,31 @@
+ def collect(fetch, limit):
+-    items, cursor = fetch(limit, None)
+-    return items
++    """
++    Consume every page exactly once and return rows in feed order.
++    
++    Args:
++        fetch: Callable(rows, limit, cursor=None) -> (items, next_cursor)
++               where items is list of dicts with 'ts' and 'id',
++                     next_cursor is None if no more records
++    
++    Returns:
++        List of all rows in feed order (sorted by ts, id ascending)
++    
++    Raises:
++        ValueError: If fetch returns nonpositive limit
++    """
++    all_items = []
++    cursor = None
++    
++    while True:
++        items, next_cursor = fetch(cursor=cursor, limit=limit)
++        
++        if not items:
++            break
++        
++        all_items.extend(items)
++        cursor = next_cursor
++        
++        if cursor is None:
++            break
++    
++    return all_items
+--- before/feed.py
++++ after/feed.py
+@@ -1,6 +1,50 @@
+ def page(rows, limit, cursor=None):
+-    ordered = sorted(rows, key=lambda row: row['ts'])
+-    if cursor is not None:
+-        ordered = [row for row in ordered if row['ts'] > cursor]
+-    items = ordered[:limit]
+-    return items, items[-1]['ts'] if len(items) == limit else None
++    """
++    Paginate rows by (ts, id) ascending.
++    
++    Args:
++        rows: List of dicts with 'ts' (int) and 'id' (str)
++        limit: Maximum items to return (must be positive)
++        cursor: Optional opaque token representing the last key seen
++    
++    Returns:
++        (items, next_cursor): items is list of up to `limit` rows,
++                              next_cursor is None if no more records,
++                              otherwise a dict with 'ts' and 'id'
++    
++    Raises:
++        ValueError: If limit is not positive
++    """
++    if limit <= 0:
++        raise ValueError("limit must be positive")
++    
++    # Sort by (ts, id) ascending
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
++    if cursor is None:
++        items = ordered[:limit]
++        next_cursor = None
++    else:
++        # Find the position after the cursor in the sorted order
++        cursor_ts = cursor['ts']
++        cursor_id = cursor['id']
++        
++        # Find index of first record with key > (cursor_ts, cursor_id)
++        idx = 0
++        for i, row in enumerate(ordered):
++            if (row['ts'], row['id']) > (cursor_ts, cursor_id):
++                idx = i
++                break
++        
++        items = ordered[idx:idx + limit]
++        
++        # next_cursor is the last item's key if we returned exactly `limit` items
++        if len(items) == limit and idx + limit < len(ordered):
++            next_cursor = {
++                'ts': ordered[idx + limit]['ts'],
++                'id': ordered[idx + limit]['id']
++            }
++        else:
++            next_cursor = None
++    
++    return items, next_cursor

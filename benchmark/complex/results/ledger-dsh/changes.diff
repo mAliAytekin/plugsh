@@ -1,0 +1,90 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,55 @@
++import csv
++from decimal import Decimal, ROUND_HALF_UP
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Parse CSV text and yield (timestamp, currency, amount_cents, id) tuples."""
++    lines = text.splitlines()
++    if not lines:
++        return
++    
++    # Find header line (first non-empty line)
++    header_line_idx = 0
++    for i, line in enumerate(lines):
++        if line.strip():
++            header_line_idx = i
++            break
++    
++    reader = csv.reader(lines[header_line_idx:])
++    
++    # Read header to get column names
++    try:
++        header = next(reader)
++    except StopIteration:
++        return
++    
++    # Map column names to indices (strip whitespace, uppercase for currency)
++    col_map = {}
++    for i, name in enumerate(header):
++        col_map[name.strip().lower()] = i
++    
++    # Validate required columns exist
++    required = ['timestamp', 'currency', 'amount', 'id']
++    for req in required:
++        if req not in col_map:
++            raise ValueError(f"Missing column: {req}")
++    
++    for row in reader:
++        if len(row) != 4:
++            continue
++        
++        timestamp = row[col_map['timestamp']].strip()
++        currency = row[col_map['currency']].strip().upper()
++        amount_str = row[col_map['amount']].strip()
++        id_val = row[col_map['id']].strip()
++        
++        # Parse amount as Decimal for proper HALF_UP rounding
++        try:
++            amount_decimal = Decimal(amount_str)
++        except Exception:
++            continue
++        
++        # Round to cents using HALF_UP
++        amount_cents = int((amount_decimal * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
++        
++        yield timestamp, currency, amount_cents, id_val
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,23 @@
+ from parser import payments
+ 
++
+ def summarize(csv_text):
++    """Summarize CSV text into dict of 'YYYY-MM|CURRENCY' keys to signed integer cents."""
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    seen = set()  # Track (timestamp, currency, cents) tuples for deduplication
++    
++    for timestamp, currency, amount_cents, id_val in payments(csv_text):
++        # Group by UTC month (ISO format: YYYY-MM)
++        group_key = timestamp[:7] + '|' + currency
++        
++        # Create dedup key from normalized values
++        dedup_key = (timestamp, currency, amount_cents)
++        
++        if dedup_key in seen:
++            raise ValueError(f"Duplicate payment: {dedup_key}")
++        
++        seen.add(dedup_key)
++        
++        totals[group_key] = totals.get(group_key, 0) + amount_cents
++    
+     return totals

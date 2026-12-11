@@ -1,0 +1,164 @@
+--- before/client.py
++++ after/client.py
+@@ -1,3 +1,26 @@
+ def collect(fetch, limit):
+-    items, cursor = fetch(limit, None)
++    """
++    Collect all rows from fetch() in feed order (sorted by ts, id).
++    
++    Args:
++        fetch: Function(rows, limit, cursor) -> (items, next_cursor)
++        limit: Positive integer limit per page
++    
++    Returns:
++        List of rows in feed order.
++    """
++    # Reject nonpositive limits
++    if not isinstance(limit, int) or limit <= 0:
++        raise ValueError("limit must be a positive integer")
++    
++    items = []
++    cursor = None
++    
++    while True:
++        page_items, next_cursor = fetch(cursor=cursor, limit=limit)
++        items.extend(page_items)
++        if next_cursor is None:
++            break
++        cursor = next_cursor
++    
+     return items
+--- before/feed.py
++++ after/feed.py
+@@ -1,6 +1,47 @@
+ def page(rows, limit, cursor=None):
+-    ordered = sorted(rows, key=lambda row: row['ts'])
+-    if cursor is not None:
+-        ordered = [row for row in ordered if row['ts'] > cursor]
+-    items = ordered[:limit]
+-    return items, items[-1]['ts'] if len(items) == limit else None
++    """
++    Paginate rows sorted by (ts, id) ascending.
++    
++    Args:
++        rows: List of dicts with 'ts' (int) and 'id' (str) keys
++        limit: Positive integer limit for items per page
++        cursor: Opaque token from previous page's next_cursor
++    
++    Returns:
++        Tuple of (items, next_cursor) where next_cursor is None if no more records.
++    """
++    # Reject nonpositive limits
++    if not isinstance(limit, int) or limit <= 0:
++        raise ValueError("limit must be a positive integer")
++    
++    # Sort by (ts, id) ascending
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
++    if cursor is None:
++        # First page: return first 'limit' items
++        items = ordered[:limit]
++        next_cursor = None
++    else:
++        # Find the position after the last key used in cursor
++        # Cursor is an opaque token from previous page's last item
++        # We need to find where this cursor would place us in sorted order
++        found_idx = -1
++        for i, row in enumerate(ordered):
++            if (row['ts'], row['id']) > cursor:
++                found_idx = i
++                break
++        
++        # Start from the item after cursor
++        items = ordered[found_idx:found_idx + limit]
++        
++        # next_cursor is the last item's key if we have more items, else None
++        if len(items) == 0:
++            next_cursor = None
++        elif len(items) < limit:
++            # This is the exact last page - no more records
++            next_cursor = None
++        else:
++            # Get the last item's (ts, id) as the cursor
++            next_cursor = (items[-1]['ts'], items[-1]['id'])
++    
++    return items, next_cursor
+--- before/repo/client.py
++++ after/repo/client.py
+@@ -0,0 +1,26 @@
++def collect(fetch, limit):
++    """
++    Collect all rows from fetch() in feed order (sorted by ts, id).
++    
++    Args:
++        fetch: Function(rows, limit, cursor) -> (items, next_cursor)
++        limit: Positive integer limit per page
++    
++    Returns:
++        List of rows in feed order.
++    """
++    # Reject nonpositive limits
++    if not isinstance(limit, int) or limit <= 0:
++        raise ValueError("limit must be a positive integer")
++    
++    items = []
++    cursor = None
++    
++    while True:
++        page_items, next_cursor = fetch(cursor=cursor, limit=limit)
++        items.extend(page_items)
++        if next_cursor is None:
++            break
++        cursor = next_cursor
++    
++    return items
+--- before/repo/feed.py
++++ after/repo/feed.py
+@@ -0,0 +1,47 @@
++def page(rows, limit, cursor=None):
++    """
++    Paginate rows sorted by (ts, id) ascending.
++    
++    Args:
++        rows: List of dicts with 'ts' (int) and 'id' (str) keys
++        limit: Positive integer limit for items per page
++        cursor: Opaque token from previous page's next_cursor
++    
++    Returns:
++        Tuple of (items, next_cursor) where next_cursor is None if no more records.
++    """
++    # Reject nonpositive limits
++    if not isinstance(limit, int) or limit <= 0:
++        raise ValueError("limit must be a positive integer")
++    
++    # Sort by (ts, id) ascending
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
++    if cursor is None:
++        # First page: return first 'limit' items
++        items = ordered[:limit]
++        next_cursor = None
++    else:
++        # Find the position after the last key used in cursor
++        # Cursor is an opaque token from previous page's last item
++        # We need to find where this cursor would place us in sorted order
++        found_idx = -1
++        for i, row in enumerate(ordered):
++            if (row['ts'], row['id']) > cursor:
++                found_idx = i
++                break
++        
++        # Start from the item after cursor
++        items = ordered[found_idx:found_idx + limit]
++        
++        # next_cursor is the last item's key if we have more items, else None
++        if len(items) == 0:
++            next_cursor = None
++        elif len(items) < limit:
++            # This is the exact last page - no more records
++            next_cursor = None
++        else:
++            # Get the last item's (ts, id) as the cursor
++            next_cursor = (items[-1]['ts'], items[-1]['id'])
++    
++    return items, next_cursor

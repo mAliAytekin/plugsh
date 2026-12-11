@@ -1,0 +1,21 @@
+Now I understand the current state. Let me implement the migration as specified:
+
+1. **config.py**: Update `load(raw)` to handle version 1 and version 2 documents, returning `(timeout, labels)` with proper defaults
+2. **cli.py**: Read JSON from stdin, print timeout by default, optionally print an object with both fields when `--json` flag is used
+The exit code is 1 (from Python's unhandled exception), but the requirement says it should be 2. Let me fix this by catching the ValueError and exiting with code 2:
+The migration is complete. Here's a summary of the changes:
+
+**config.py:**
+- Added version detection logic
+- Version 1 (or no version): Uses `timeout_ms` and `tags` with defaults 1000 and `[]`
+- Version 2: Uses `limits.timeout_ms` and `labels` with same defaults
+- Unknown versions raise `ValueError`
+
+**cli.py:**
+- Reads JSON from stdin
+- Prints only `timeout` by default (backward compatible)
+- With `--json` flag, prints object with both `timeout_ms` and `labels`
+- Exits with code 2 for:
+  - Invalid JSON
+  - Unknown versions
+- Uses only Python stdlib (`json`, `sys`)

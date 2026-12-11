@@ -1,0 +1,43 @@
+--- before/client.py
++++ after/client.py
+@@ -1,3 +1,12 @@
+ def collect(fetch, limit):
+-    items, cursor = fetch(limit, None)
+-    return items
++    rows = []
++    cursor = None
++    while True:
++        items, next_cursor = fetch(cursor, limit)
++        if not items:
++            break
++        rows.extend(items)
++        cursor = next_cursor
++        if cursor is None:
++            break
++    return rows
+--- before/feed.py
++++ after/feed.py
+@@ -1,6 +1,20 @@
+ def page(rows, limit, cursor=None):
+-    ordered = sorted(rows, key=lambda row: row['ts'])
++    if not isinstance(limit, int) or limit <= 0:
++        raise ValueError("limit must be a positive integer")
++    
++    # Sort by (ts, id) ascending
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++    
+     if cursor is not None:
+-        ordered = [row for row in ordered if row['ts'] > cursor]
++        # Find the index of the record matching the cursor
++        try:
++            cursor_idx = next(i for i, row in enumerate(ordered) if (row['ts'], row['id']) == cursor)
++            # Continue strictly after this record
++            ordered = ordered[cursor_idx + 1:]
++        except StopIteration:
++            # Cursor doesn't exist in current data, start from beginning
++            ordered = []
++    
+     items = ordered[:limit]
+-    return items, items[-1]['ts'] if len(items) == limit else None
++    next_cursor = (items[-1]['ts'], items[-1]['id']) if len(items) == limit else None
++    return items, next_cursor

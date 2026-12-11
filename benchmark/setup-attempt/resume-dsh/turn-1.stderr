@@ -1,0 +1,5 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-benchmark.68q5Yg/runs/resume-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-benchmark.68q5Yg/runs/resume-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-benchmark.68q5Yg/runs/resume-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-benchmark.68q5Yg/runs/resume-dsh/config/plugins/permissions.json
+Hata: agent-loop eklentisi yüklenemedi; oturum başlatılamıyor.

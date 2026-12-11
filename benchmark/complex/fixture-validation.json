@@ -1,0 +1,72 @@
+{
+  "migration": {
+    "baseline": {
+      "legacy": true,
+      "v2": false,
+      "cli": false,
+      "invalid": false
+    },
+    "reference": {
+      "legacy": true,
+      "v2": true,
+      "cli": true,
+      "invalid": true
+    }
+  },
+  "pagination": {
+    "baseline": {
+      "tie_order": false,
+      "deleted_anchor": false,
+      "boundaries": false,
+      "client": false
+    },
+    "reference": {
+      "tie_order": true,
+      "deleted_anchor": true,
+      "boundaries": true,
+      "client": true
+    }
+  },
+  "stock": {
+    "baseline": {
+      "atomic": false,
+      "replay": false,
+      "conflict": false,
+      "persistence": false
+    },
+    "reference": {
+      "atomic": true,
+      "replay": true,
+      "conflict": true,
+      "persistence": true
+    }
+  },
+  "planner": {
+    "baseline": {
+      "stable": false,
+      "closure": false,
+      "invalid": false,
+      "cli": false
+    },
+    "reference": {
+      "stable": true,
+      "closure": true,
+      "invalid": true,
+      "cli": true
+    }
+  },
+  "ledger": {
+    "baseline": {
+      "utc": false,
+      "rounding": false,
+      "csv_replay": false,
+      "conflict": false
+    },
+    "reference": {
+      "utc": true,
+      "rounding": true,
+      "csv_replay": true,
+      "conflict": true
+    }
+  }
+}

@@ -1,0 +1,38 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/repo
+⚠ ↳ list_dir: Dizin bulunamadı: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/repo
+ℹ ▸ list_dir /workspace
+⚠ ↳ list_dir: Dizin bulunamadı: /workspace
+ℹ ▸ shell ls -la /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/
+ℹ ▸ read_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/repo/config.py
+⚠ ↳ read_file: Dosya bulunamadı: /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/repo/config.py
+ℹ ▸ read_file /workspace/repo/config.py
+⚠ ↳ read_file: Dosya bulunamadı: /workspace/repo/config.py
+ℹ ▸ shell find /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo -type f
+ℹ ▸ read_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/config.py
+ℹ ▸ edit_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< '{"timeout_ms": 2000, "tags": ["a", "b"]}'
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py --json <<< '{"timeout_ms": 2000, "tags": ["a", "b"]}'
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< '{"version": 1, "timeout_ms": 3000}'
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py --json <<< '{"version": 2, "limits": {"timeout_ms": 4000}, "labels": ["x", "y"]}'
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< '{"version": 99}' 2>&1; echo "Exit code: $?"
+ℹ ▸ edit_file /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< '{"version": 99}' 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< 'invalid json' 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py <<< '{"version": 1}' 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-complex.WjcVJI/runs/migration-dsh/repo && python cli.py --json <<< '{}' 2>&1; echo "Exit code: $?"

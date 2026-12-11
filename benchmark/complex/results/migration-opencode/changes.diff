@@ -1,0 +1,51 @@
+--- before/cli.py
++++ after/cli.py
+@@ -2,6 +2,21 @@
+ import sys
+ from config import load
+ 
++def main():
++    try:
++        data = json.load(sys.stdin)
++    except json.JSONDecodeError:
++        sys.exit(2)
++    
++    try:
++        timeout_ms, labels = load(data)
++    except ValueError:
++        sys.exit(2)
++    
++    if '--json' in sys.argv:
++        print(json.dumps({'timeout_ms': timeout_ms, 'labels': labels}))
++    else:
++        print(timeout_ms)
++
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    main()
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,21 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    """Load release settings with version detection and migration.
++    
++    Version 1: uses 'timeout_ms' (default 1000) and 'tags' (default [])
++    Version 2: uses 'limits.timeout_ms' (default 1000) and 'labels' (default [])
++    Unknown versions raise ValueError.
++    """
++    version = raw.get('version', 1)
++    
++    if version not in (1, 2):
++        raise ValueError(f"Unknown version: {version}")
++    
++    if version == 1:
++        timeout_ms = raw.get('timeout_ms', 1000)
++        labels = raw.get('tags', [])
++    else:  # version 2
++        limits = raw.get('limits', {})
++        timeout_ms = limits.get('timeout_ms', 1000)
++        labels = raw.get('labels', [])
++    
++    return timeout_ms, labels

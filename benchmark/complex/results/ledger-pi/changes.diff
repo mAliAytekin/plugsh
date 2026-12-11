@@ -1,0 +1,63 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,25 @@
++import csv
++from io import StringIO
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    reader = csv.reader(StringIO(text.replace('\r\n', '\n')))
++    header = next(reader, None)
++    if not header:
++        return
++    # Read header by name: timestamp,currency,amount,id
++    try:
++        ts_idx, cur_idx, amt_idx, id_idx = [h.lower().index(x) for x in ['timestamp', 'currency', 'amount', 'id']]
++    except ValueError:
++        raise ValueError("Missing required header fields: timestamp, currency, amount, id")
++    
++    for row in reader:
++        if len(row) <= max(ts_idx, cur_idx, amt_idx, id_idx):
++            continue
++        timestamp = row[ts_idx].strip()
++        currency = row[cur_idx].strip().upper()
++        try:
++            amount = float(row[amt_idx])
++        except ValueError:
++            continue
++        payment_id = row[id_idx].strip()
++        yield timestamp, currency, amount, payment_id
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,26 @@
++from decimal import Decimal, ROUND_HALF_UP
+ from parser import payments
+ 
+ def summarize(csv_text):
++    # Track seen (timestamp, currency, cents) by id to deduplicate
++    seen = {}
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    
++    for timestamp, currency, amount, payment_id in payments(csv_text):
++        # Round using HALF_UP to cents
++        rounded_cents = int(Decimal(str(amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) * 100)
++        
++        # Create group key (UTC month + currency)
++        group = timestamp[:7] + '|' + currency
++        
++        # Deduplicate by id: check if this payment_id has been seen with same normalized data
++        if payment_id in seen:
++            prev_ts, prev_cur, prev_cents = seen[payment_id]
++            if (timestamp, currency, rounded_cents) != (prev_ts, prev_cur, prev_cents):
++                raise ValueError(f"Duplicate payment id '{payment_id}' with conflicting data")
++        else:
++            seen[payment_id] = (timestamp, currency, rounded_cents)
++        
++        totals[group] = totals.get(group, 0) + rounded_cents
++    
+     return totals

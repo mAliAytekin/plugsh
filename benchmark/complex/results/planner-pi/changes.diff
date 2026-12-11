@@ -1,0 +1,107 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,12 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        sys.exit(2)
++    except Exception as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,80 @@
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
++    """Plan dependencies for given targets.
++    
++    Returns only the requested targets and their transitive prerequisites,
++    each once, prerequisites first. When multiple nodes are ready,
++    chooses lexicographically smallest. Ignores invalid entries.
++    Raises ValueError for unreachable missing nodes or cycles.
++    """
++    # Normalize graph: keep only unique edges per source
++    normalized = {}
++    for src in graph:
++        if src not in normalized:
++            normalized[src] = set()
++        for dep in graph[src]:
++            normalized[src].add(dep)
++    
++    # Build reverse mapping to find all dependencies of a node
++    # dependents[x] = set of nodes that x depends on (prerequisites)
++    dependents = {node: set() for node in normalized}
++    for src, deps in normalized.items():
++        for dep in deps:
++            if dep in dependents:
++                dependents[src].add(dep)
++    
++    # Find all nodes reachable from targets (including targets themselves)
++    visited = set()
++    def reach(node):
++        if node in visited:
++            return
++        visited.add(node)
++        for dep in normalized.get(node, []):
++            reach(dep)
++    
+     for target in targets:
+-        visit(target)
+-    return done
++        reach(target)
++    
++    reachable = visited.copy()
++    
++    # Check for missing nodes (nodes that don't exist in graph)
++    for node in reachable:
++        if node not in normalized and node != "":
++            raise ValueError(f"Missing node: {node}")
++    
++    # Detect cycles using DFS
++    WHITE, GRAY, BLACK = 0, 1, 2
++    color = {node: WHITE for node in reachable}
++    
++    def has_cycle(node):
++        if color[node] == GRAY:
++            return True
++        if color[node] == BLACK:
++            return False
++        color[node] = GRAY
++        for dep in normalized.get(node, []):
++            if dep in reachable:
++                if has_cycle(dep):
++                    return True
++        color[node] = BLACK
++        return False
++    
++    for node in reachable:
++        if has_cycle(node):
++            raise ValueError(f"Cycle detected involving: {node}")
++    
++    # Topological sort with lexicographic ordering when multiple nodes ready
++    result = []
++    available = sorted([node for node in reachable if not dependents[node]])  # Start with nodes that have no dependencies
++    
++    while available:
++        # Pick lexicographically smallest
++        node = available.pop(0)
++        result.append(node)
++        
++        # Add newly available nodes (sorted)
++        for dep in dependents[node]:
++            if dep not in result and dep not in available:
++                available.append(dep)
++        available.sort()
++    
++    return result

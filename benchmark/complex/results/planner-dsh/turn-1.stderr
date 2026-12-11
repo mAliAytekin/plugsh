@@ -1,0 +1,48 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-complex.WjcVJI/runs/planner-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /workspace
+⚠ ↳ list_dir: Dizin bulunamadı: /workspace
+ℹ ▸ list_dir /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo
+ℹ ▸ read_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/cli.py
+ℹ ▸ read_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/planner.py
+ℹ ▸ write_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/planner.py
+ℹ ▸ edit_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/cli.py
+ℹ ▸ write_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/planner.py
+ℹ ▸ edit_file /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo/cli.py
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"
+ℹ ▸ shell cd /tmp/dsh-complex.WjcVJI/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": []}' | python cli.py a b c d 2>&1; echo "Exit code: $?"

@@ -1,0 +1,12 @@
+Now I understand the current state. The planner needs to be repaired according to the requirements:
+
+1. Return only requested targets and their transitive prerequisites (each once, prerequisites first)
+2. When multiple nodes are ready, choose lexicographically smallest
+3. Ignore unrelated invalid graph entries
+4. Reachable missing nodes and reachable cycles must raise ValueError
+5. Handle duplicate targets and edges
+6. CLI should accept JSON graph on stdin and targets on argv, print plan as JSON, or exit 2 with empty stdout on error
+
+Let me fix the planner:
+Let me test the implementation to make sure it works correctly:
+The unreachable node `d` is correctly ignored. Let me test more cases:

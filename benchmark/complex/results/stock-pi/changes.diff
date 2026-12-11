@@ -1,0 +1,36 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,32 @@
+ def reserve(state, request_id, lines):
++    # Group by SKU and sum quantities
++    sku_totals = {}
+     for sku, qty in lines:
++        if not isinstance(sku, str) or not isinstance(qty, int) or qty <= 0:
++            raise ValueError('invalid line: SKU must be string, quantity must be positive integer')
++        sku_totals[sku] = sku_totals.get(sku, 0) + qty
++    
++    # Check total stock availability
++    total_needed = sum(sku_totals.values())
++    for sku, qty in sku_totals.items():
+         if state['stock'].get(sku, 0) < qty:
+             raise ValueError('insufficient stock')
+-        state['stock'][sku] -= qty
++    
++    # Check if request_id already exists (identical request)
++    existing = state.get('requests', {}).get(request_id)
++    if existing is not None:
++        # Verify it's truly identical
++        existing_lines = existing.get('lines', [])
++        existing_sku_totals = {}
++        for sku, qty in existing_lines:
++            existing_sku_totals[sku] = existing_sku_totals.get(sku, 0) + qty
++        if existing_sku_totals == sku_totals:
++            return False
++    
++    # Accept the request
++    state['stock'].update({sku: state['stock'].get(sku, 0) - qty for sku, qty in sku_totals.items()})
++    state.setdefault('requests', {})[request_id] = {
++        'lines': [[sku, qty] for sku, total in sku_totals.items() for qty in [total]],
++        'timestamp': state.get('timestamp', 0)
++    }
+     return True

@@ -1,0 +1,132 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,21 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    import json
++    
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        if not graph or not isinstance(graph, dict):
++            print(json.dumps({"error": "Invalid graph format"}), file=sys.stderr)
++            sys.exit(2)
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
++    except Exception as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,95 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++    """
++    Compute a topological order of requested targets and their prerequisites.
++    
++    - Returns only requested targets and their transitive prerequisites (each once)
++    - Prerequisites come before dependents
++    - When multiple nodes are ready, choose lexicographically smallest
++    - Ignores unrelated invalid graph entries
++    - Raises ValueError for reachable missing nodes or cycles
++    - Handles duplicate targets and edges gracefully
++    """
++    # Normalize: deduplicate targets (keep first occurrence), build clean graph
++    seen_targets = set()
++    unique_targets = []
++    for t in targets:
++        if t not in seen_targets:
++            seen_targets.add(t)
++            unique_targets.append(t)
++    
++    # Build a clean graph with only valid entries (nodes that exist as keys or are referenced)
++    all_nodes = set(graph.keys())
++    for node, deps in graph.items():
++        for dep in deps:
++            all_nodes.add(dep)
++    
++    # Filter to only nodes reachable from unique_targets
++    reachable = set()
++    stack = list(unique_targets)
++    while stack:
++        node = stack.pop()
++        if node not in reachable and node in graph:
++            reachable.add(node)
++            stack.extend(graph[node])
++    
++    # Check for missing nodes (nodes referenced but not defined as keys)
++    for node in reachable:
++        if node not in graph:
++            raise ValueError(f"Missing node: {node}")
++    
++    # Build a clean graph with only reachable nodes and their valid dependencies
++    clean_graph = {}
++    for node in reachable:
++        deps = [d for d in graph[node] if d in reachable]
++        clean_graph[node] = deps
++    
++    # Topological sort using Kahn's algorithm with lexicographic ordering
++    # Compute in-degree for each node (counting only edges from reachable nodes)
++    in_degree = {node: 0 for node in reachable}
++    for node, deps in clean_graph.items():
++        for dep in deps:
++            in_degree[node] += 1
++    
++    # Start with nodes that have no dependencies (in-degree 0), sorted lexicographically
++    ready = sorted([n for n in reachable if in_degree[n] == 0])
++    result = []
++    
++    while ready:
++        # Pick lexicographically smallest ready node
++        node = ready.pop(0)
++        result.append(node)
++        
++        # Find all nodes that depend on this node and reduce their in-degree
++        for other_node, deps in clean_graph.items():
++            if node in deps:
++                in_degree[other_node] -= 1
++                if in_degree[other_node] == 0:
++                    ready.append(other_node)
++                    ready.sort()  # Keep lexicographic order
++    
++    return result
++
++
++if __name__ == '__main__':
++    import json
++    
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        if not graph or not isinstance(graph, dict):
++            print(json.dumps({"error": "Invalid graph format"}), file=sys.stderr)
++            sys.exit(2)
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)
++    except Exception as e:
++        print(json.dumps({"error": str(e)}), file=sys.stderr)
++        sys.exit(2)

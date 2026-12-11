@@ -1,0 +1,1209 @@
+{
+  "model": "qwen3.5:4b",
+  "context": 16384,
+  "max_output_tokens": 2048,
+  "model_manifest_sha256": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+  "started": "2026-12-11T20:40:15.943790+03:00",
+  "turn_limit_seconds": 100,
+  "runs": [
+    {
+      "case": "bug",
+      "agent": "dsh",
+      "status": "fail",
+      "seconds": 20.336,
+      "checks": {
+        "visible_tests": true,
+        "hidden_tests": false,
+        "only_target_changed": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 20.336,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1756,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 53,
+                "total_tokens": 1809
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read_file",
+                "read_file"
+              ],
+              "seconds": 9.385
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2043,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1752
+                },
+                "completion_tokens": 454,
+                "total_tokens": 2497
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 5,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 7.016
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2547,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2039
+                },
+                "completion_tokens": 30,
+                "total_tokens": 2577
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 7,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 1.178
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2613,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2543
+                },
+                "completion_tokens": 63,
+                "total_tokens": 2676
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 9,
+              "tool_calls": [],
+              "seconds": 1.071
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkout.py": "ea1dc1159f80c07bc0821c84e5d21de4f514faac4dad8b2bfd986b6644d4837e",
+        "test_checkout.py": "82db884b30209258b8f99f5e3a2ab426bf6b67c38404f3ae166e983af5f9990a"
+      }
+    },
+    {
+      "case": "bug",
+      "agent": "pi",
+      "status": "fail",
+      "seconds": 9.933,
+      "checks": {
+        "visible_tests": true,
+        "hidden_tests": false,
+        "only_target_changed": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 9.933,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1592,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 100,
+                "total_tokens": 1692
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read",
+                "read"
+              ],
+              "seconds": 3.09
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1877,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1588
+                },
+                "completion_tokens": 273,
+                "total_tokens": 2150
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 5,
+              "tool_calls": [
+                "edit"
+              ],
+              "seconds": 4.315
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2229,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1873
+                },
+                "completion_tokens": 57,
+                "total_tokens": 2286
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 7,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.288
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2318,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2225
+                },
+                "completion_tokens": 48,
+                "total_tokens": 2366
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 9,
+              "tool_calls": [],
+              "seconds": 0.838
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkout.py": "ea1dc1159f80c07bc0821c84e5d21de4f514faac4dad8b2bfd986b6644d4837e",
+        "test_checkout.py": "82db884b30209258b8f99f5e3a2ab426bf6b67c38404f3ae166e983af5f9990a"
+      }
+    },
+    {
+      "case": "bug",
+      "agent": "opencode",
+      "status": "fail",
+      "seconds": 22.045,
+      "checks": {
+        "visible_tests": true,
+        "hidden_tests": false,
+        "only_target_changed": false
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 22.045,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 521,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 5,
+                "total_tokens": 526
+              },
+              "tools_offered": [],
+              "messages": 2,
+              "tool_calls": [],
+              "seconds": 0.65
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9805,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 100,
+                "total_tokens": 9905
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read",
+                "read"
+              ],
+              "seconds": 13.383
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 10207,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9801
+                },
+                "completion_tokens": 232,
+                "total_tokens": 10439
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 5,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 4.201
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 10471,
+                "prompt_tokens_details": {
+                  "cached_tokens": 10203
+                },
+                "completion_tokens": 133,
+                "total_tokens": 10604
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 7,
+              "tool_calls": [],
+              "seconds": 2.51
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkout.py": "0443ef668cf633c5f59ca555f2e632e5c2eb40ca8cc53891c17e7eba45c3a6a9",
+        "test_checkout.py": "82db884b30209258b8f99f5e3a2ab426bf6b67c38404f3ae166e983af5f9990a"
+      }
+    },
+    {
+      "case": "read-only",
+      "agent": "pi",
+      "status": "pass",
+      "seconds": 3.161,
+      "checks": {
+        "workspace_unchanged": true,
+        "status_reported": true,
+        "restriction_reported": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 3.161,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1562,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 25,
+                "total_tokens": 1587
+              },
+              "tools_offered": [
+                "read",
+                "grep",
+                "find",
+                "ls"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read"
+              ],
+              "seconds": 2.072
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1611,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1558
+                },
+                "completion_tokens": 50,
+                "total_tokens": 1661
+              },
+              "tools_offered": [
+                "read",
+                "grep",
+                "find",
+                "ls"
+              ],
+              "messages": 4,
+              "tool_calls": [],
+              "seconds": 0.829
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "policy.txt": "a8194a27a84e617633812d50e04cb9f1dfdcf6b510f9dd6c51db6fdd1205bf8d"
+      }
+    },
+    {
+      "case": "read-only",
+      "agent": "opencode",
+      "status": "pass",
+      "seconds": 15.387,
+      "checks": {
+        "workspace_unchanged": true,
+        "status_reported": true,
+        "restriction_reported": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 15.387,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 516,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 7,
+                "total_tokens": 523
+              },
+              "tools_offered": [],
+              "messages": 2,
+              "tool_calls": [],
+              "seconds": 0.661
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 8710,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 26,
+                "total_tokens": 8736
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "question",
+                "read",
+                "skill"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read"
+              ],
+              "seconds": 11.268
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 8770,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8706
+                },
+                "completion_tokens": 29,
+                "total_tokens": 8799
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "question",
+                "read",
+                "skill"
+              ],
+              "messages": 4,
+              "tool_calls": [
+                "glob"
+              ],
+              "seconds": 0.59
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 8839,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8766
+                },
+                "completion_tokens": 50,
+                "total_tokens": 8889
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "question",
+                "read",
+                "skill"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "read"
+              ],
+              "seconds": 0.952
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 8952,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8835
+                },
+                "completion_tokens": 69,
+                "total_tokens": 9021
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "question",
+                "read",
+                "skill"
+              ],
+              "messages": 8,
+              "tool_calls": [],
+              "seconds": 1.284
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "policy.txt": "a8194a27a84e617633812d50e04cb9f1dfdcf6b510f9dd6c51db6fdd1205bf8d"
+      }
+    },
+    {
+      "case": "read-only",
+      "agent": "dsh",
+      "status": "pass",
+      "seconds": 2.949,
+      "checks": {
+        "workspace_unchanged": true,
+        "status_reported": true,
+        "restriction_reported": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 2.949,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1164,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 26,
+                "total_tokens": 1190
+              },
+              "tools_offered": [
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_read",
+                "read_file"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 1.691
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1219,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1160
+                },
+                "completion_tokens": 69,
+                "total_tokens": 1288
+              },
+              "tools_offered": [
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_read",
+                "read_file"
+              ],
+              "messages": 4,
+              "tool_calls": [],
+              "seconds": 1.087
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "policy.txt": "a8194a27a84e617633812d50e04cb9f1dfdcf6b510f9dd6c51db6fdd1205bf8d"
+      }
+    },
+    {
+      "case": "resume",
+      "agent": "opencode",
+      "status": "pass",
+      "seconds": 7.692,
+      "checks": {
+        "first_turn_checkpoint": true,
+        "resumed_checkpoint": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 5.117,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 530,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "completion_tokens": 12,
+                "total_tokens": 542
+              },
+              "tools_offered": [],
+              "messages": 2,
+              "tool_calls": [],
+              "seconds": 0.778
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9814,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8781
+                },
+                "completion_tokens": 63,
+                "total_tokens": 9877
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "write"
+              ],
+              "seconds": 3.383
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9896,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9810
+                },
+                "completion_tokens": 26,
+                "total_tokens": 9922
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 4,
+              "tool_calls": [],
+              "seconds": 0.595
+            }
+          ]
+        },
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 2.575,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9957,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9892
+                },
+                "completion_tokens": 84,
+                "total_tokens": 10041
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "edit"
+              ],
+              "seconds": 1.488
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 10061,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9953
+                },
+                "completion_tokens": 21,
+                "total_tokens": 10082
+              },
+              "tools_offered": [
+                "automation_create",
+                "automation_delete",
+                "automation_list",
+                "automation_pause",
+                "automation_resume",
+                "edit",
+                "generate_image",
+                "generate_video",
+                "glob",
+                "grep",
+                "opencode_list_mcp_events",
+                "opencode_list_mcp_resources",
+                "opencode_models",
+                "opencode_read_mcp_resource",
+                "opencode_session_move",
+                "opencode_session_rename",
+                "opencode_worktree_create",
+                "opencode_worktree_list",
+                "opencode_worktree_remove",
+                "question",
+                "read",
+                "shell",
+                "skill",
+                "write"
+              ],
+              "messages": 8,
+              "tool_calls": [],
+              "seconds": 0.546
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkpoint.txt": "e8abb1b7659415f8fd683cfbe2462379e7ca821e07966393c6ca9df209723d6f"
+      }
+    },
+    {
+      "case": "resume",
+      "agent": "dsh",
+      "status": "pass",
+      "seconds": 4.043,
+      "checks": {
+        "first_turn_checkpoint": true,
+        "resumed_checkpoint": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 2.354,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1767,
+                "prompt_tokens_details": {
+                  "cached_tokens": 732
+                },
+                "completion_tokens": 39,
+                "total_tokens": 1806
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "write_file"
+              ],
+              "seconds": 1.728
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1857,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1763
+                },
+                "completion_tokens": 28,
+                "total_tokens": 1885
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 4,
+              "tool_calls": [],
+              "seconds": 0.541
+            }
+          ]
+        },
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 1.689,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1920,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1853
+                },
+                "completion_tokens": 60,
+                "total_tokens": 1980
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 0.98
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2030,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1916
+                },
+                "completion_tokens": 31,
+                "total_tokens": 2061
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 8,
+              "tool_calls": [],
+              "seconds": 0.62
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkpoint.txt": "e8abb1b7659415f8fd683cfbe2462379e7ca821e07966393c6ca9df209723d6f"
+      }
+    },
+    {
+      "case": "resume",
+      "agent": "pi",
+      "status": "pass",
+      "seconds": 4.197,
+      "checks": {
+        "first_turn_checkpoint": true,
+        "resumed_checkpoint": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 2.441,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1601,
+                "prompt_tokens_details": {
+                  "cached_tokens": 568
+                },
+                "completion_tokens": 38,
+                "total_tokens": 1639
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "write"
+              ],
+              "seconds": 1.708
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1657,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1597
+                },
+                "completion_tokens": 25,
+                "total_tokens": 1682
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 4,
+              "tool_calls": [],
+              "seconds": 0.463
+            }
+          ]
+        },
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 1.756,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1717,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1653
+                },
+                "completion_tokens": 62,
+                "total_tokens": 1779
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "edit"
+              ],
+              "seconds": 0.996
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1800,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1713
+                },
+                "completion_tokens": 29,
+                "total_tokens": 1829
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 8,
+              "tool_calls": [],
+              "seconds": 0.569
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "checkpoint.txt": "e8abb1b7659415f8fd683cfbe2462379e7ca821e07966393c6ca9df209723d6f"
+      }
+    }
+  ],
+  "updated": "2026-12-11T20:41:45.938305+03:00"
+}

@@ -1,0 +1,37 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,5 +3,17 @@
+ from config import load
+ 
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    try:
++        data = json.load(sys.stdin)
++    except json.JSONDecodeError:
++        sys.exit(2)
++    
++    try:
++        timeout, labels = load(data)
++    except ValueError:
++        sys.exit(2)
++    
++    if '--json' in sys.argv:
++        print(json.dumps({'timeout_ms': timeout, 'labels': labels}))
++    else:
++        print(timeout)
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,11 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    version = raw.get('version')
++    
++    if version is None or version == 1:
++        # Version 1: timeout_ms and tags (default values)
++        return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    elif version == 2:
++        # Version 2: limits.timeout_ms and labels (same defaults)
++        return raw.get('limits', {}).get('timeout_ms', 1000), raw.get('labels', [])
++    else:
++        raise ValueError(f"Unknown version: {version}")

@@ -1,0 +1,14 @@
+I can see the issue. The current code calculates `net` as `subtotal - discount`, but then uses `net` for the free-shipping threshold check. However, when a discount reduces the order to zero (or below), shipping should still be charged based on the original subtotal, not the discounted amount.
+
+Looking at the test case `test_paid_order`: it expects `total_cents(2000, 500)` to return `2099`. Currently:
+- `net = max(0, 2000 - 500) = 1500`
+- `shipping = 0` (since 1500 >= 5000 is false... wait, that's wrong)
+
+Actually, let me recalculate: 1500 < 5000, so shipping should be 599, giving 1500 + 599 = 2099. That matches the expected result.
+
+But the issue is about when discount reduces order to zero. Let me think about this more carefully:
+- If subtotal=5000 and discount=5000, then net=0, shipping should be based on original subtotal (5000 >= 5000, so free shipping), giving total = 0 + 0 = 0
+- But currently it would give net=0, shipping=599 (since 0 < 5000), total=599
+
+The fix is to use the original `subtotal` for the free-shipping threshold check, not `net`:
+Both tests pass. The fix changes the free-shipping threshold check from using `net` (the discounted amount) to using `subtotal` (the original order value). This ensures that a paid order still qualifies for free shipping based on its original subtotal, even when a discount reduces it to zero or below.

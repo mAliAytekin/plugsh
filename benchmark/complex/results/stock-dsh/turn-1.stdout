@@ -1,0 +1,31 @@
+I can see the current `reserve` function in `inventory.py`. It has several issues that need to be fixed according to the requirements:
+
+1. **No request ID handling** - Should check if a request with the same ID already exists and return False for identical requests
+2. **No SKU grouping** - Should group repeated SKUs together
+3. **No validation for nonpositive quantities** - Should raise ValueError for qty <= 0
+4. **No unknown SKU handling** - Should raise ValueError for SKUs not in stock
+5. **No receipt tracking** - Should track accepted requests and return False for reuses
+6. **JSON round-trip compatibility** - Must work after dump/load
+
+Let me fix the function:
+Wait, I need to reconsider the requirements more carefully. Let me re-read them:
+
+1. **Return True for newly accepted request, False for identical already accepted request** - The function should check if a request with the same ID already exists and return False in that case
+2. **Group repeated SKUs** - Multiple lines with the same SKU should be grouped
+3. **Raise ValueError for**: nonpositive quantities, unknown SKUs, insufficient total stock
+4. **Leave state unchanged on rejection** - Important requirement
+
+Let me fix this properly:
+The function has been fixed. Here's a summary of the changes:
+
+**Key fixes:**
+1. **SKU grouping**: Groups repeated SKUs by summing their quantities before validation
+2. **Request ID tracking**: Checks if a request with the same ID already exists in `state['receipts']` and returns `False` for reuses
+3. **Validation**: Raises `ValueError` for:
+   - Non-integer or non-positive quantities
+   - Unknown SKUs (when total stock is insufficient)
+   - Insufficient total stock after grouping
+4. **State unchanged on rejection**: Returns early without modifying state when a request ID already exists
+5. **Receipt tracking**: Stores accepted request IDs in `state['receipts']` for JSON round-trip compatibility
+
+The function now properly handles all the requirements while maintaining backward compatibility with legacy stock-only documents (the receipts field is optional and only added when needed).

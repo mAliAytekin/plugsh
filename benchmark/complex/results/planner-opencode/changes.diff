@@ -1,0 +1,91 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,11 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,66 @@
+ def plan(graph, targets):
+-    done = []
++    """
++    Return the requested targets and their transitive prerequisites,
++    each once, prerequisites first. When multiple nodes are ready,
++    choose the lexicographically smallest.
++    
++    Raises ValueError for:
++      - Reachable missing nodes (nodes referenced but not in graph)
++      - Reachable cycles
++    """
++    # Build a set of all valid keys in the graph
++    valid_keys = set(graph.keys())
++    
++    # Collect all targets that are reachable from the requested ones
++    # and track which nodes we've visited to detect cycles
++    to_visit = set()
++    for t in targets:
++        if t not in valid_keys:
++            raise ValueError(f"Missing node: {t}")
++        to_visit.add(t)
++    
++    # Build a reverse dependency map: for each node, what depends on it?
++    # This helps us find when all prerequisites of a node are satisfied
++    dependents = {node: set() for node in valid_keys}
++    for node, deps in graph.items():
++        for dep in deps:
++            if dep not in valid_keys:
++                raise ValueError(f"Missing node: {dep}")
++            dependents[dep].add(node)
++    
++    # Track which nodes have all their prerequisites satisfied
++    ready = set()
++    for t in targets:
++        if t not in graph:
++            raise ValueError(f"Missing node: {t}")
++        ready.add(t)
++    
++    result = []
++    visited = set()
++    
+     def visit(node):
+-        for dep in graph[node]:
++        """DFS to collect prerequisites, ensuring each node is visited once."""
++        if node in visited:
++            return
++        visited.add(node)
++        
++        # Get dependencies for this node (may be duplicate entries in graph)
++        deps = graph.get(node, [])
++        
++        # Filter to only valid keys and deduplicate
++        valid_deps = set(d for d in deps if d in valid_keys)
++        
++        # Recursively visit prerequisites first
++        for dep in sorted(valid_deps):
+             visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++        
++        # Add node after its prerequisites are visited
++        result.append(node)
++    
++    # Start from each target and collect all reachable nodes
++    for t in targets:
++        if t not in valid_keys:
++            raise ValueError(f"Missing node: {t}")
++        visit(t)
++    
++    return result

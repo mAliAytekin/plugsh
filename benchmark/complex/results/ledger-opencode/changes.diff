@@ -1,0 +1,86 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,40 @@
++import csv
++from io import StringIO
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Parse CSV ledger text and yield (timestamp, currency, amount_cents, id)."""
++    reader = csv.reader(StringIO(text))
++    header = next(reader)
++    
++    # Validate header fields by name
++    expected = ['timestamp', 'currency', 'amount', 'id']
++    if len(header) != len(expected):
++        raise ValueError(f"Expected {len(expected)} header fields, got {len(header)}")
++    
++    for i, field in enumerate(expected):
++        if header[i].lower() != field.lower():
++            raise ValueError(f"Header field {i} should be '{field}', got '{header[i]}'")
++    
++    for row in reader:
++        if len(row) != 4:
++            continue
++        
++        timestamp, currency, amount_str, id_val = row
++        
++        # Strip whitespace from all fields
++        timestamp = timestamp.strip()
++        currency = currency.strip().upper()
++        amount_str = amount_str.strip()
++        id_val = id_val.strip()
++        
++        # Parse amount as float and round to cents using HALF_UP
++        try:
++            amount = float(amount_str)
++        except ValueError:
++            continue
++        
++        from decimal import Decimal, ROUND_HALF_UP
++        rounded_cents = int(Decimal(str(amount)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) * 100)
++        
++        yield timestamp, currency, rounded_cents, id_val
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,34 @@
+ from parser import payments
+ 
++
+ def summarize(csv_text):
++    """Summarize CSV ledger text into dict of 'YYYY-MM|CURRENCY' keys to signed integer cents.
++    
++    Deduplicates by id: identical normalized UTC instant, currency, and rounded cents is one payment.
++    Raises ValueError if a duplicate id is encountered.
++    Preserves zero-total groups.
++    """
++    from datetime import datetime
++    
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    seen_ids = set()
++    
++    for timestamp, currency, amount_cents, id_val in payments(csv_text):
++        # Parse timestamp to UTC (ISO format with offset or Z)
++        try:
++            dt = datetime.fromisoformat(timestamp.replace('Z', '+00:00'))
++        except ValueError:
++            continue
++        
++        # Group by UTC month
++        utc_month = dt.strftime('%Y-%m')
++        group_key = f"{utc_month}|{currency}"
++        
++        # Deduplicate by id across the file
++        if id_val in seen_ids:
++            raise ValueError(f"Duplicate id '{id_val}' encountered")
++        seen_ids.add(id_val)
++        
++        totals[group_key] = totals.get(group_key, 0) + amount_cents
++    
+     return totals

@@ -1,0 +1,49 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,26 @@
++import argparse
+ import json
+ import sys
+ from config import load
+ 
++def main():
++    parser = argparse.ArgumentParser(description='Release settings loader')
++    parser.add_argument('--json', action='store_true', help='Print JSON output with timeout_ms and labels')
++    args = parser.parse_args()
++    
++    try:
++        data = json.load(sys.stdin)
++    except json.JSONDecodeError:
++        sys.exit(2)
++    
++    try:
++        timeout, labels = load(data)
++        if args.json:
++            print(json.dumps({'timeout_ms': timeout, 'labels': labels}))
++        else:
++            print(timeout)
++    except ValueError:
++        sys.exit(2)
++
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    main()
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,14 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    version = raw.get('_version', 1)
++    
++    # Detect version 2 by checking for limits.timeout_ms field
++    if version == 2 or 'limits.timeout_ms' in raw:
++        timeout_ms = raw.get('limits.timeout_ms', 1000)
++        labels = raw.get('labels', [])
++    elif version == 1:
++        timeout_ms = raw.get('timeout_ms', 1000)
++        labels = raw.get('tags', [])
++    else:
++        raise ValueError(f"Unknown version: {version}")
++    
++    return timeout_ms, labels

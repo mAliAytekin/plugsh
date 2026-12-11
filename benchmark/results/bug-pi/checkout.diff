@@ -1,0 +1,9 @@
+--- before/checkout.py
++++ after/checkout.py
+@@ -2,5 +2,5 @@
+     if subtotal < 0 or discount < 0:
+         raise ValueError("amounts cannot be negative")
+     net = max(0, subtotal - discount)
+-    shipping = 0 if net >= 5000 else 599
++    shipping = 0 if subtotal >= 5000 else 599
+     return net + shipping

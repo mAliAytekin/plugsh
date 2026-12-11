@@ -1,0 +1,31 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,28 @@
+ def reserve(state, request_id, lines):
++    # Group repeated SKUs and validate quantities
++    sku_quantities = {}
+     for sku, qty in lines:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('quantity must be a positive integer')
+         if state['stock'].get(sku, 0) < qty:
+             raise ValueError('insufficient stock')
++        sku_quantities[sku] = sku_quantities.get(sku, 0) + qty
++    
++    # Check total stock for each SKU after grouping
++    for sku, total_qty in sku_quantities.items():
++        if state['stock'].get(sku, 0) < total_qty:
++            raise ValueError('insufficient stock')
++    
++    # Reject if request_id already exists (identical request reuse)
++    if request_id in state.get('receipts', {}):
++        return False
++    
++    # Accept the request (create receipt entry)
++    state.setdefault('receipts', {})
++    state['receipts'][request_id] = list(sku_quantities.keys())
++    
++    # Deduct stock
++    for sku, qty in sku_quantities.items():
+         state['stock'][sku] -= qty
++    
+     return True
