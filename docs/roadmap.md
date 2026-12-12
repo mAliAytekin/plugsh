@@ -250,6 +250,42 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 - [x] İşletim sistemi bildiriminde başlık ve metnin betiğe değil veri olarak geçmesi; Windows toast bildirimi. *(Windows'ta elle doğrulanacak.)*
 - [x] `openai-wire`: akışsız yanıttaki `error` alanı ve `index` taşımayan araç çağrısı parçaları.
 
+## Faz 7: Ajan döngüsü verimliliği (D-75 – D-84)
+
+Hedef: küçük yerel modelde tekrar döngülerini kırmak, doğrulanmamış "bitti" cevaplarını azaltmak, başarılı görev başına istek ve token sayısını düşürmek. Davranış etkisi tekrarlı benchmark ile ölçülür (D-84).
+
+Dilim 1:
+- [x] Tur defteri ve tur kancaları: `TurnState`, workspace parmak izi, `ctx.agent.registerTurnHook`, `origin: 'harness'` mesajları, `note` günlük kaydı (D-76)
+- [x] Eyleme dönük araç hataları, İngilizce `content` ve Türkçe `display`, İngilizce kırpma notu, shell için kuyruk ağırlıklı kırpma (D-75)
+- [x] `loop-guard`: tekrar notu, üçüncü özdeş çağrının atlanması, hata serisi notu, değişmemiş dosyanın tekrar okunması (D-77)
+- [x] `completion-gate` ve `env-info`'da test komutu keşfi (D-78)
+- [x] Ölçüm: `benchmark/run.py --repeats`, neden etiketleri, başarılı görev başına maliyet (D-84)
+
+Dilim 2:
+- [x] Yerleşik `build`/`plan` prompt'ları ve araç açıklamaları (D-75)
+- [x] `task-state` bloğu ve `PrepareMeta.turn` (D-79)
+- [x] Salt-okunur araçların paralel çalışması (D-80)
+
+Dilim 3:
+- [x] Görev odaklı compaction şablonu ve tmp yolu veren `prune` özeti (D-81)
+- [x] Yerleşik `explorer`, `reviewer`, `test-investigator` alt-ajanları ve isteğe bağlı otomatik inceleme (D-82, D-78)
+- [x] Takılmada model yükseltme, varsayılan kapalı (D-83)
+- [x] Belgeler: `plugin-api.md`, `harness.md`, `config.md`, `context-engineering.md`, README
+
+**Kabul kriterleri:**
+- Workspace adını tekrarlayan yanlış yolda (`repo/repo/feed.py`) hata doğru yolu önerir. Aynı başarısız çağrının ikincisi not alır; üçüncüsü çalıştırılmaz ve günlükte `tool-start` kaydı yoktur.
+- Dosya değiştikten sonra aynı komut yeniden çalışır ve not almaz.
+- Kaynak dosya değişip kontrol çalıştırılmadan bitirilmek istenirse tek hatırlatma gider. Hatırlatma `origin: 'harness'` ile günlüğe girer, `<state>` bloğu gerçek kullanıcı mesajında kalır. Yalnızca `.txt` değiştiyse hatırlatma gitmez. Başarısız kontrolden sonra bitirilmek istenirse hata satırlarıyla bir hatırlatma gider.
+- Bir adımdaki iki salt-okunur (`read` etiketli) çağrı paralel çalışır; sonuçlar ve `tool-end` kayıtları orijinal sırayla eklenir.
+- `<task-state>` yalnızca istek görünümünde ve son mesajdadır; geçmişe ve günlüğe girmez.
+- Budanan araç çıktısının tamamı özetteki tmp yolundadır.
+- Yükseltme açıkken takılma eşiğinde sonraki istek başka bir modele gider; kapalıyken ya da model sabitken gitmez.
+- Yerel 4B modelle `--repeats 3` benchmark'ı. *(Elle çalıştırılacak; derlenmiş binary ve yerel Ollama gerekir. Sonuç `benchmark/` altına yazılacak.)*
+
+Kabul kriterlerinin ilk yedisi `test/faz7.test.ts`'de test olarak yazıldı ve geçiyor.
+
+Yerel 4B modelle tek tekrarlı beş görev ölçümü 6/20 kabul grubu ve 0/5 tam görevle sonuçlandı. [Rapor](../benchmark/phase7/report.md)
+
 ## Sonra
 
 - [ ] Yerel 4B modelle kargo, stok ve sayfalama görevlerinde davranış kabulünü güvenilir biçimde geçmek. [Kabul ölçütleri](../bugfix.md) · [Tekrarlı ölçüm](../benchmark/bugfix/report.md)

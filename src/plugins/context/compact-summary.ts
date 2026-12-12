@@ -1,6 +1,7 @@
 import { ProviderError } from '../../core/llm.ts'
 import type { Context } from 'cordis'
 import type { ChatMessage } from '../../core/types.ts'
+import { isTurnStart } from '../../core/messages.ts'
 
 export interface CompactSummaryConfig {
   keepRecentTurns: number
@@ -10,15 +11,19 @@ export const DEFAULT_COMPACT_SUMMARY_CONFIG: CompactSummaryConfig = {
   keepRecentTurns: 3,
 }
 
-const COMPACT_SYSTEM_PROMPT = [
-  'You summarize earlier conversation history so a coding assistant can continue seamlessly.',
-  'Be concise, factual, and preserve exact file paths, symbol names, errors, and decisions.',
-  'Always structure your summary with these exact five headings:',
-  '## Hedef',
-  '## Verilen kararlar',
-  '## Dokunulan dosyalar',
-  '## Açık işler',
-  '## Kritik bilgiler',
+/** Task-focused summary template (D-81). */
+export const COMPACT_SYSTEM_PROMPT = [
+  'You summarize the earlier part of a coding session so an assistant can continue the task without it.',
+  'Keep what is needed to finish the task; drop chit-chat and output that no longer matters.',
+  'Preserve exact file paths, line numbers, symbol names, commands, error messages and user wording of requirements.',
+  'Write in English, with these headings in this order (write "none" under a heading with nothing to say):',
+  '## Goal and requirements',
+  '## Approaches that failed (and why)',
+  '## Files changed (and purpose)',
+  '## Checks run and results',
+  '## Key facts (paths, symbols, line references, errors)',
+  '## Open questions',
+  '## Next action',
 ].join('\n')
 
 function formatHistoryForSummary(messages: readonly ChatMessage[]): string {
@@ -58,11 +63,11 @@ export const compactSummaryPlugin = {
       id: 'compact-summary',
       order: 50,
       async run({ history, focus, force, signal }) {
-        // Find all user message indices — cut point MUST land right before a user message
-        // so no assistant tool_call is ever separated from its tool result.
+        // Cut points land right before a turn-starting user message, so no assistant
+        // tool_call is separated from its result and no turn is split (D-76).
         const userIndices: number[] = []
         for (let i = 0; i < history.length; i++) {
-          if (history[i]!.role === 'user') {
+          if (isTurnStart(history[i]!)) {
             userIndices.push(i)
           }
         }

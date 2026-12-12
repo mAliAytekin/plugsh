@@ -74,15 +74,17 @@ Bu yüzden:
     "default": {
       "plugins": ["ui", "identity", "secret-masker", "ollama", "bifrost", "openrouter", "openai-compat", "router", "vision",
                   "context-manager", "env-info", "instructions", "truncate", "prune",
-                  "state-injector", "compact-summary", "permissions", "agent-loop", "repl",
-                  "tools-base", "md-agents", "md-commands", "skills", "ext", "mcp", "memory",
+                  "state-injector", "task-state", "compact-summary", "permissions", "agent-loop",
+                  "loop-guard", "completion-gate", "repl",
+                  "tools-base", "md-agents", "subagents", "md-commands", "skills", "ext", "mcp", "memory",
                   "watch", "web", "notify", "store"]
     },
     "review": {
       "plugins": ["ui", "identity", "secret-masker", "ollama", "bifrost", "openrouter", "openai-compat", "router", "vision",
                   "context-manager", "env-info", "instructions", "truncate", "prune",
-                  "state-injector", "compact-summary", "permissions", "agent-loop", "repl",
-                  "tools-base", "md-agents", "skills", "memory"],
+                  "state-injector", "task-state", "compact-summary", "permissions", "agent-loop",
+                  "loop-guard", "completion-gate", "repl",
+                  "tools-base", "md-agents", "subagents", "skills", "memory"],
       "tools": { "tags": ["read"] }
     }
   },
@@ -90,6 +92,8 @@ Bu yüzden:
   "discoveryTimeoutMs": 3000
 }
 ```
+
+Kendi `harness.json` dosyası olan kullanıcı, Faz 7 eklentilerini (`task-state`, `loop-guard`, `completion-gate`, `subagents`) profiline kendisi eklemelidir; `subagents`, `md-agents`'tan sonra gelmelidir (D-82).
 
 ### LLM ayarları
 
@@ -170,7 +174,40 @@ Proje kapsamındaki `llm.json` ve `session.json` güven denetiminden sonra uygul
 
 ### `agent.json`
 
-`{ "maxSteps": 40, "subAgentMaxSteps": 25, "subAgentReportMaxChars": 12000 }`
+```json
+{
+  "maxSteps": 40,
+  "subAgentMaxSteps": 25,
+  "subAgentReportMaxChars": 12000,
+  "escalation": { "enabled": false, "afterStuck": 2, "prefer": ["reasoning"] }
+}
+```
+
+`escalation` (D-83): açıksa, takılma puanı `afterStuck`'a ulaşan turda bir kez mevcut model hariç tutularak `prefer` ile başka bir model seçilir. İsteğe bağlı `"model": "<katalog id>"` belirli bir modeli ister. Model sabitken çalışmaz. Varsayılan kapalıdır: başka bir sağlayıcıya veri gidebilir.
+
+### `env-info.json`
+
+`{ "testCommand": "" }`: boşsa test komutu workspace'ten bulunur (`package.json` `test` ya da `typecheck` betiği, `go.mod`, `Cargo.toml`, pytest/unittest, `Makefile` `test` hedefi). Bulunan ya da yazılan komut Environment bölümünde modele verilir; `completion-gate` ve `task-state` da kullanır (D-78).
+
+### `loop-guard.json`
+
+`{ "skipAfter": 2, "errorStreak": 3, "dedupReads": true, "maxConsecutiveSkips": 3 }`: son `skipAfter` özdeş çağrı aynı sonucu verdiyse (veya `skipAfter + 1` kez aynı `isError` ile dönüp arada dosya değişmediyse) bir sonraki çalıştırılmaz (`0` kapatır) ve `isError: true` döner; `errorStreak` art arda hata sayısında bir not verilir; `dedupReads` değişmemiş okuma sonucunu tekrar göndermez; `maxConsecutiveSkips` art arda atlanan çağrıdan sonra araçlar kapatılıp final yanıt istenir (`0` kapatır) (D-77, D-85, D-88).
+
+### `task-state.json`
+
+`{ "mode": "stuck", "minStep": 0 }`: `<task-state>` bloğunun modele ne zaman ekleneceğini belirler (D-79, D-85, D-89). `"stuck"` varsayılanıdır: sağlıklı turlarda KV önbelleğini korumak için eklenmez; yalnızca takılma (`stuck > 0`), sıkıştırma (`compactions > 0`) ya da `minStep > 0` ise `step >= minStep` olduğunda son `tool` (veya `user`) mesajının sonuna eklenir. `"always"` her adımda ekler, `"off"` kapatır.
+
+### `completion-gate.json`
+
+```json
+{
+  "maxNudges": 2,
+  "extensions": [".py", ".ts", "…"],
+  "review": { "enabled": false, "minChangedFiles": 2, "agent": "reviewer" }
+}
+```
+
+`maxNudges` bir turdaki hatırlatma sayısıdır (`0` kapatır); her neden turda en çok bir kez kullanılır. `extensions` değişikliği kontrol gerektiren dosya uzantılarıdır. `review.enabled` açıksa, en az `minChangedFiles` kaynak dosya değişip kontroller geçtiğinde `review.agent` alt-ajanı turda bir kez çalışır (D-78).
 
 ### `permissions.json`
 
@@ -280,7 +317,7 @@ Bağlantılar yalnızca `db.json`'da tanımlanır; tüketici eklentilerin ayar d
 
 ### `context.json`, `truncate.json`, `prune.json`, `compact-summary.json`
 
-Bkz. `context-engineering.md`.
+Bkz. `context-engineering.md`. `truncate.json`: `{ "maxChars": 8000, "headRatio": 0.6, "perTool": {}, "perToolHeadRatio": { "shell": 0.3 } }`.
 
 ## CLI
 

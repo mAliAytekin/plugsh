@@ -1,0 +1,169 @@
+--- before/miniquery/agg.py
++++ after/miniquery/agg.py
+@@ -10,19 +10,20 @@
+ 
+ def compute_agg(fn, col, rows):
+     if fn == 'COUNT':
+-        # BUG 3a: COUNT(col) counts None values just like COUNT(*)
+-        return len(rows)
++        if col == '*':
++            return len(rows)
++        return sum(1 for r in rows if r.get(col) is not None)
+     vals = [r.get(col) for r in rows]
+     if fn == 'SUM':
+-        # BUG 3b: crashes on None or returns 0 for all-None groups
+-        total = 0
+-        for v in vals:
+-            if v is not None:
+-                total += v
+-        return total
++        nums = [v for v in vals if v is not None]
++        if not nums:
++            return None
++        return sum(nums)
+     if fn == 'AVG':
+         nums = [v for v in vals if v is not None]
+-        return sum(nums) / len(nums) if nums else 0
++        if not nums:
++            return None
++        return sum(nums) / len(nums)
+     if fn == 'MIN':
+         nums = [v for v in vals if v is not None]
+         return min(nums) if nums else None
+@@ -35,9 +36,6 @@
+     groups = {}
+     for row in rows:
+         key = tuple(row.get(col) for col in group_by)
+-        # BUG 3c: silently drops rows with None in group key!
+-        if any(k is None for k in key):
+-            continue
+         groups.setdefault(key, []).append(row)
+ 
+     out = []
+--- before/miniquery/cache.py
++++ after/miniquery/cache.py
+@@ -1,22 +1,38 @@
++import copy
++import hashlib
++import json
++
+ class QueryCache:
+     def __init__(self):
+         self._store = {}
+         self.hits = 0
+         self.misses = 0
+ 
+-    def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0):
+-        # BUG 2: ignores select, group_by, order_by, limit, offset!
+-        return (table_name, where)
++    def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0, rows=None):
++        rows_hash = None
++        if rows is not None:
++            rows_hash = hashlib.sha256(
++                json.dumps(rows, sort_keys=True, default=str).encode('utf-8')
++            ).hexdigest()
++        sel = tuple(select) if select is not None else None
++        gb = tuple(group_by) if group_by is not None else None
++        if isinstance(order_by, tuple):
++            ob = (order_by[0], bool(order_by[1]))
++        elif order_by is not None:
++            ob = (order_by, False)
++        else:
++            ob = None
++        return (table_name, rows_hash, where, sel, gb, ob, limit, offset)
+ 
+     def get(self, key):
+         if key in self._store:
+             self.hits += 1
+-            return self._store[key]
++            return copy.deepcopy(self._store[key])
+         self.misses += 1
+         return None
+ 
+     def put(self, key, value):
+-        self._store[key] = value
++        self._store[key] = copy.deepcopy(value)
+ 
+     def clear(self):
+         self._store.clear()
+--- before/miniquery/executor.py
++++ after/miniquery/executor.py
+@@ -21,6 +21,7 @@
+             order_by=order_by,
+             limit=limit,
+             offset=offset,
++            rows=self._tables[table_name],
+         )
+         cached = self.cache.get(key)
+         if cached is not None:
+@@ -46,7 +47,10 @@
+ 
+         if order_by:
+             col, desc = order_by if isinstance(order_by, tuple) else (order_by, False)
+-            rows.sort(key=lambda r: r.get(col), reverse=bool(desc))
++            non_null = [r for r in rows if r.get(col) is not None]
++            null_rows = [r for r in rows if r.get(col) is None]
++            non_null.sort(key=lambda r: r.get(col), reverse=bool(desc))
++            rows = non_null + null_rows
+ 
+         if offset:
+             rows = rows[offset:]
+--- before/miniquery/parser.py
++++ after/miniquery/parser.py
+@@ -18,33 +18,40 @@
+         return tok
+ 
+     def parse(self):
+-        node = self.parse_chain()
++        node = self.parse_or()
+         if self.peek() is not None:
+             raise ValueError(f'Unexpected trailing token: {self.peek()}')
+         return node
+ 
+-    # BUG 1: flat left-to-right chain gives AND and OR identical precedence,
+-    # and NOT greedily swallows the entire remainder of the expression!
+-    def parse_chain(self):
+-        left = self.parse_term()
+-        while self.peek() and self.peek()[0] in ('AND', 'OR'):
+-            op = self.consume()[0]
+-            right = self.parse_term()
+-            left = (op, left, right)
+-        return left
++    def parse_or(self):
++        node = self.parse_and()
++        while self.peek() and self.peek()[0] == 'OR':
++            self.consume('OR')
++            node = ('OR', node, self.parse_and())
++        return node
+ 
+-    def parse_term(self):
++    def parse_and(self):
++        node = self.parse_not()
++        while self.peek() and self.peek()[0] == 'AND':
++            self.consume('AND')
++            node = ('AND', node, self.parse_not())
++        return node
++
++    def parse_not(self):
++        if self.peek() and self.peek()[0] == 'NOT':
++            self.consume('NOT')
++            return ('NOT', self.parse_not())
++        return self.parse_primary()
++
++    def parse_primary(self):
+         tok = self.peek()
+         if tok is None:
+             raise ValueError('Unexpected end of expression')
+-        if tok[0] == 'NOT':
+-            self.consume('NOT')
+-            return ('NOT', self.parse_chain())
+         if tok[0] == 'LPAREN':
+             self.consume('LPAREN')
+-            inner = self.parse_chain()
++            node = self.parse_or()
+             self.consume('RPAREN')
+-            return inner
++            return node
+         return self.parse_comparison()
+ 
+     def parse_comparison(self):

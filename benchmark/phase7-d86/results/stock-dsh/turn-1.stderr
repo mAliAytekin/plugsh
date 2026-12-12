@@ -1,0 +1,40 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ write_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation passed
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation passed
+ℹ ▸ write_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+ℹ ▸ write_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation passed
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo && python inventory_test.py
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation passed
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py

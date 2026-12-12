@@ -1,0 +1,20 @@
+
+[legacy]
+
+[v2]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    assert load({'version':2}) == (1000, [])
+           ~~~~^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/config.py", line 12, in load
+    raise ValueError(f"Unsupported version {version}: missing 'limits'")
+ValueError: Unsupported version 2: missing 'limits'
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert p.returncode==0 and json.loads(p.stdout)=={'timeout_ms':17,'labels':['a']}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[invalid]

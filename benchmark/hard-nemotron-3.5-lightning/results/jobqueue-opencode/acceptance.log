@@ -1,0 +1,25 @@
+
+[legacy]
+
+[isolation]
+
+[retry_dlq]
+
+[cli_persistence]
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+    run('--state', st, '--tenant', 'acme', 'enqueue', 'k1', '{"m":1}', '--max-attempts', '2', '--base-delay', '4', '--now', '1')
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 5, in run
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/jobqueue-opencode/repo/cli.py", line 57, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/jobqueue-opencode/repo/cli.py", line 29, in main
+    p_list = sub.add_parser('list')
+  File "/Users/mytkn/miniconda3/lib/python3.13/argparse.py", line 1198, in add_parser
+    raise ArgumentError(self, _('conflicting subparser: %s') % name)
+argparse.ArgumentError: argument cmd: conflicting subparser: list
+

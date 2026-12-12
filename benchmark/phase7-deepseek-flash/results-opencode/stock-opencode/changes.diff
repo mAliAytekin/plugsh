@@ -1,0 +1,118 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,88 @@
++import json
++
++
++# Receipts are stored under ``state['receipts']``.  String request ids are
++# used as-is so the state stays easy to inspect; other JSON-serializable ids
++# get a tagged key so their type survives storage.dump/load round trips.
++_NON_STRING_PREFIX = "\x00json:"
++
++
++def _sku_sort_key(sku):
++    try:
++        serialized = json.dumps(sku, sort_keys=True, separators=(",", ":"))
++    except (TypeError, ValueError):
++        serialized = repr(sku)
++    return (type(sku).__name__, serialized)
++
++
++def _request_key(request_id):
++    if isinstance(request_id, str):
++        return request_id
++    try:
++        serialized = json.dumps(request_id, sort_keys=True, separators=(",", ":"))
++    except (TypeError, ValueError):
++        raise ValueError("request_id must be JSON serializable")
++    return _NON_STRING_PREFIX + serialized
++
++
++def _normalize_lines(lines):
++    """Validate and canonicalize lines into a sorted [sku, quantity] list."""
++    grouped = {}
++    for line in lines:
++        try:
++            sku, qty = line
++        except (TypeError, ValueError):
++            raise ValueError("each line must be a (sku, quantity) pair")
++
++        if isinstance(qty, bool) or not isinstance(qty, int) or qty <= 0:
++            raise ValueError("quantity must be a positive integer")
++
++        try:
++            grouped[sku] = grouped.get(sku, 0) + qty
++        except TypeError:
++            raise ValueError("sku must be hashable")
++
++    return [[sku, grouped[sku]] for sku in sorted(grouped, key=_sku_sort_key)]
++
++
+ def reserve(state, request_id, lines):
+-    for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
+-            raise ValueError('insufficient stock')
+-        state['stock'][sku] -= qty
++    """Reserve stock for a request, atomically.
++
++    Returns ``True`` the first time a request is accepted and ``False`` when
++    the exact same request is replayed.  Any invalid request raises
++    ``ValueError`` without modifying ``state``.
++    """
++    normalized = _normalize_lines(lines)
++    key = _request_key(request_id)
++
++    receipts = state.get("receipts")
++    if receipts is not None:
++        if not isinstance(receipts, dict):
++            raise ValueError("invalid receipts")
++        existing = receipts.get(key)
++        if existing is not None:
++            if existing != normalized:
++                raise ValueError("request id reused with different quantities")
++            return False
++
++    stock = state.get("stock")
++    if not isinstance(stock, dict):
++        raise ValueError("invalid stock")
++
++    # Validate everything before mutating anything so a rejected request
++    # leaves the entire state untouched.
++    for sku, qty in normalized:
++        if sku not in stock:
++            raise ValueError("unknown sku")
++        if stock[sku] < qty:
++            raise ValueError("insufficient stock")
++
++    for sku, qty in normalized:
++        stock[sku] -= qty
++
++    if receipts is None:
++        receipts = {}
++        state["receipts"] = receipts
++    receipts[key] = normalized
++
+     return True
+--- before/storage.py
++++ after/storage.py
+@@ -1,7 +1,18 @@
+ import json
+ 
++
+ def dump(state):
+-    return json.dumps({'stock': state['stock']})
++    document = {"stock": state["stock"]}
++    # Legacy stock-only states stay stock-only; accepted requests add
++    # receipts, which must be persisted so replay works after a round trip.
++    if "receipts" in state:
++        document["receipts"] = state["receipts"]
++    return json.dumps(document)
++
+ 
+ def load(text):
+-    return json.loads(text)
++    document = json.loads(text)
++    state = {"stock": document.get("stock", {})}
++    if "receipts" in document:
++        state["receipts"] = document["receipts"]
++    return state

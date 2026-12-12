@@ -1,0 +1,17 @@
+I'll start by inspecting the relevant files.
+Now I'll rewrite `parser.py` with CSV-header parsing, quoting/CRLF support, normalization helpers, and `report.py` with UTC grouping, HALF_UP rounding, and id deduplication.
+Repaired both modules.
+
+**Changes**
+- `parser.py`
+  - Uses `csv.reader` on `io.StringIO(text, newline="")`, so quoting and CRLF work.
+  - Locates `timestamp`, `currency`, `amount`, `id` by header name (order-independent), strips header names, skips blank rows.
+  - Strips + upper-cases currency; parses amount as `Decimal`.
+  - Added `parse_timestamp()` (ISO-8601 → aware UTC, supports `Z`/offset) and `to_cents()` (decimal HALF_UP on `amount * 100`, including negatives).
+- `report.py`
+  - `summarize()` normalizes each timestamp to UTC, groups by `YYYY-MM|CURRENCY`, and adds signed integer cents.
+  - Deduplicates by `id`: identical `(UTC instant, currency, cents)` is skipped; any conflict raises `ValueError`.
+  - Groups are inserted even when their total is zero, so zero-total groups remain.
+
+**Verification**
+Ran an inline stdlib-only check covering CRLF, reordered header, quoted comma id, UTC month boundary (`-05:00` crossing into next month), negative HALF_UP (`-1.005 → -101`), duplicate suppression, conflicting-id/currency errors, and preserved zero-total groups — all passed.

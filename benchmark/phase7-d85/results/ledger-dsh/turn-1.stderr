@@ -1,0 +1,38 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/config/plugins/skills.json
+ℹ ▸ find_files /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/report.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/report.py
+ℹ ▸ write_file /tmp/test_summarize.py
+⚠ ↳ write_file: Araç hatası (write_file): EPERM: operation not permitted, open '/tmp/test_summarize.py'
+ℹ ▸ write_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/test_summarize.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo && python3 test_summarize.py
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo && python3 test_summarize.py
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo && python3 test_summarize.py
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ write_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/debug_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo && python3 debug_test.py
+ℹ ▸ write_file /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo/debug_test.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/ledger-dsh/repo && python3 debug_test.py

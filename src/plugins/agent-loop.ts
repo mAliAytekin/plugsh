@@ -7,25 +7,42 @@ import type {
   Cap,
   ChatMessage,
   ContentPart,
+  FinishNudge,
   RunResult,
   ToolCall,
+  ToolContext,
   ToolDefinition,
   ToolEvent,
   ToolResult,
+  TurnHook,
 } from '../core/types.ts'
+import { isTurnStart, messageText } from '../core/messages.ts'
 import { matchesToolPolicy } from '../core/registry.ts'
 import { estimateMessageTokens } from './context-manager.ts'
+import { TRUNCATE_NOTE_RE } from './context/truncate.ts'
+import { TurnLedger, argsKeyOf, excerptOf, hashText } from './agent/turn-ledger.ts'
+
+export interface EscalationConfig {
+  enabled: boolean
+  /** Stuck score (loop-guard interventions) that triggers escalation. */
+  afterStuck: number
+  prefer: string[]
+  /** Optional catalog model id to escalate to. */
+  model?: string
+}
 
 export interface AgentConfig {
   maxSteps: number
   subAgentMaxSteps: number
   subAgentReportMaxChars: number
+  escalation: EscalationConfig
 }
 
 export const DEFAULT_AGENT_CONFIG: AgentConfig = {
   maxSteps: 40,
   subAgentMaxSteps: 25,
   subAgentReportMaxChars: 12000,
+  escalation: { enabled: false, afterStuck: 2, prefer: ['reasoning'] },
 }
 
 export interface MessageStore {
@@ -51,15 +68,20 @@ export type InputPreprocessor = (
 
 export type SubagentToolFilter = (tool: ToolDefinition) => boolean
 
-const DEFAULT_BUILD_PROMPT = [
-  'You are in build mode. You may read files, edit files, and run commands to solve the user request.',
-  'Always verify your changes and keep responses clear and concise.',
+export const DEFAULT_BUILD_PROMPT = [
+  'You are in build mode: read and edit files and run commands to finish the user request.',
+  '1. Inspect: find relevant files (list_dir, find_files, grep) and read only what you need. Relative paths resolve from the workspace root under Environment.',
+  '2. Change: use edit_file with exact old_text from read_file; make one focused edit per file. Use write_file only for new files or full rewrites.',
+  '3. Verify: run the project tests if present, or one brief command with a few focused assertions (not a long test suite). Never write to /tmp; if a temporary file is needed, use the exact Session tmp directory path under Environment.',
+  '4. Fix any failure, then report briefly what changed and how you verified it.',
+  'When a tool call fails, read the error and change the call; never repeat an identical failing call. Stop as soon as the task is done and verified.',
 ].join('\n')
 
-const DEFAULT_PLAN_PROMPT = [
-  'You are in plan mode (read-only).',
-  'Inspect the codebase, analyze requirements, and propose a clear step-by-step plan.',
-  'Do NOT modify files or run mutating commands; wait for the user to switch to build mode before implementing.',
+export const DEFAULT_PLAN_PROMPT = [
+  'You are in plan mode (read-only): do not modify files or run commands that change anything.',
+  'Inspect the relevant code (list_dir, find_files, grep, read_file), then propose a concrete step-by-step plan:',
+  'the files to change, the change in each, and how to verify the result.',
+  'List risks and open questions. Implementation starts after the user switches to build mode.',
 ].join('\n')
 
 function formatRouteFailure(res: Exclude<RouteResult, { ok: true }>): string {
@@ -93,25 +115,52 @@ function extensionForMediaType(mediaType: string): string {
   return 'jpg'
 }
 
+export type ParallelKind = 'task' | 'read'
+
+export interface ToolBatch {
+  parallel: boolean
+  kind?: ParallelKind
+  calls: ToolCall[]
+}
+
 /**
- * Partition tool calls into contiguous batches:
- * - non-`task` calls run one-by-one sequentially,
- * - consecutive `task` calls run in parallel via Promise.all (D-30).
+ * Partition tool calls into contiguous batches (D-30, D-80):
+ * consecutive calls of one parallel kind (`task`, or tools tagged only `read`)
+ * form a parallel batch; every other call runs alone, in order.
  */
 export function groupToolCalls(
   calls: ToolCall[],
-): { parallel: boolean; calls: ToolCall[] }[] {
-  const batches: { parallel: boolean; calls: ToolCall[] }[] = []
+  kindOf: (call: ToolCall) => ParallelKind | undefined = (call) =>
+    call.function.name === 'task' ? 'task' : undefined,
+): ToolBatch[] {
+  const batches: ToolBatch[] = []
   for (const call of calls) {
-    const isTask = call.function.name === 'task'
+    const kind = kindOf(call)
     const last = batches[batches.length - 1]
-    if (isTask && last && last.parallel) {
+    if (kind && last && last.kind === kind) {
       last.calls.push(call)
     } else {
-      batches.push({ parallel: isTask, calls: [call] })
+      batches.push({ parallel: Boolean(kind), kind, calls: [call] })
     }
   }
   return batches
+}
+
+interface StartedCall {
+  call: ToolCall
+  toolDef?: ToolDefinition
+  argsKey: string
+  subject: string
+  result: ToolResult
+  event?: ToolEvent
+  toolCtx: ToolContext
+  /** A turn hook answered; the tool did not run. */
+  skipped: boolean
+  cancelled: boolean
+}
+
+function firstLine(text: string): string {
+  return text.split('\n').find((line) => line.trim().length > 0) ?? ''
 }
 
 export class AgentService extends Service {
@@ -121,6 +170,7 @@ export class AgentService extends Service {
   private readonly ownCtx: Context
   private readonly inputPreprocessors = new Set<InputPreprocessor>()
   private readonly subagentToolFilters = new Set<SubagentToolFilter>()
+  private readonly turnHooks = new Set<TurnHook>()
   private readonly exposedAgentDisposers = new Map<string, Disposable>()
   private activeController?: AbortController
   private lastModelId?: string
@@ -223,19 +273,21 @@ export class AgentService extends Service {
       async execute(args, t) {
         const res = await self.runSubAgent(args.agent, args.prompt, { signal: t.signal, allowedTools: t.allowedTools })
         if (res.stopped === 'error') {
+          const reason = res.error || res.text || 'unknown error'
           return {
-            content: res.error || res.text || `Alt-ajan hatası (${args.agent})`,
+            content: `Subagent ${args.agent} failed: ${reason}`,
+            display: `Alt-ajan hatası (${args.agent}): ${reason}`,
             isError: true,
           }
         }
         if (res.stopped === 'aborted') {
-          return { content: '[iptal edildi]', isError: true }
+          return { content: '[cancelled by the user]', display: '[iptal edildi]', isError: true }
         }
         const maxChars = self.cfg.subAgentReportMaxChars
         if (maxChars > 0 && res.text.length > maxChars) {
-          return `${res.text.slice(0, maxChars)}\n[… alt-ajan raporu ${maxChars} karakterde sınırlandı]`
+          return `${res.text.slice(0, maxChars)}\n[… subagent report cut at ${maxChars} characters]`
         }
-        return res.text || '(alt-ajan boş rapor döndürdü)'
+        return res.text || '(the subagent returned an empty report)'
       },
     }
 
@@ -283,12 +335,17 @@ export class AgentService extends Service {
               : JSON.stringify(args, null, 2)
           const res = await this.runSubAgent(def.name, prompt, { signal: t.signal, allowedTools: t.allowedTools })
           if (res.stopped === 'error') {
-            return { content: res.error || res.text || 'Alt-ajan hatası', isError: true }
+            const reason = res.error || res.text || 'unknown error'
+            return {
+              content: `Subagent ${def.name} failed: ${reason}`,
+              display: `Alt-ajan hatası (${def.name}): ${reason}`,
+              isError: true,
+            }
           }
           if (res.stopped === 'aborted') {
-            return { content: '[iptal edildi]', isError: true }
+            return { content: '[cancelled by the user]', display: '[iptal edildi]', isError: true }
           }
-          return res.text || '(alt-ajan boş rapor döndürdü)'
+          return res.text || '(the subagent returned an empty report)'
         },
       })
       this.exposedAgentDisposers.set(name, dispose)
@@ -311,6 +368,20 @@ export class AgentService extends Service {
         this.subagentToolFilters.delete(fn)
       }
     }, 'agent.subagentToolFilter')
+  }
+
+  /** Adds a turn hook (D-76); removed automatically with the calling plugin. */
+  registerTurnHook(hook: TurnHook): Disposable {
+    return this.ctx.effect(() => {
+      this.turnHooks.add(hook)
+      return () => {
+        this.turnHooks.delete(hook)
+      }
+    }, `agent.turnHook(${hook.id})`)
+  }
+
+  private sortedTurnHooks(): TurnHook[] {
+    return Array.from(this.turnHooks).sort((a, b) => (a.order ?? 50) - (b.order ?? 50))
   }
 
   get currentModel(): string | undefined {
@@ -502,16 +573,8 @@ export class AgentService extends Service {
       needs.add('tools')
     }
 
-    const lastUserMsg = [...opts.store.messages].reverse().find((m) => m.role === 'user')
-    const turnInput =
-      typeof lastUserMsg?.content === 'string'
-        ? lastUserMsg.content
-        : Array.isArray(lastUserMsg?.content)
-          ? lastUserMsg.content
-              .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
-              .map((p) => p.text)
-              .join('\n')
-          : ''
+    const lastUserMsg = [...opts.store.messages].reverse().find(isTurnStart)
+    const turnInput = lastUserMsg ? messageText(lastUserMsg) : ''
 
     if (isMainSession) {
       ctx.context.setLastToolSpecs(toolSpecs)
@@ -588,6 +651,30 @@ export class AgentService extends Service {
       this.lastModelId = selectedModelId
     }
     const turnInfo = { agent: opts.agent, input: turnInput, model: selectedModelId }
+    const ledger = new TurnLedger({
+      agent: opts.agent,
+      input: turnInput,
+      isMainSession,
+      maxSteps,
+      workspace: ctx.config.paths.workspace,
+      toolNames: allowedToolNames,
+      signal: opts.signal,
+      onNote: (note) => {
+        void ctx.session.append({
+          t: 'note',
+          kind: note.kind,
+          step: note.step,
+          ...(note.detail ? { detail: note.detail } : {}),
+          ...(isMainSession ? {} : { agent: opts.agent }),
+        })
+      },
+    })
+    const hooks = this.sortedTurnHooks()
+    const escalation = this.cfg.escalation
+    const modelFixed = Boolean(
+      opts.model || agentDef?.model || (isMainSession && ctx.llm.pinned),
+    )
+    let escalated = false
 
     if (isMainSession) {
       try {
@@ -600,6 +687,9 @@ export class AgentService extends Service {
 
     let steps = 0
     let lastText = ''
+    let lengthNudges = 0
+    let forcedFinalAnswer = false
+    const MAX_LENGTH_NUDGES = 2
 
     const finish = (result: RunResult): RunResult => {
       if (isMainSession) {
@@ -613,33 +703,48 @@ export class AgentService extends Service {
       return result
     }
 
-    const executeSingleToolCall = async (call: ToolCall): Promise<ChatMessage> => {
+    const logToolEnd = async (call: ToolCall, result: ChatMessage) => {
+      await ctx.session.append(
+        {
+          t: 'tool-end',
+          callId: call.id,
+          result,
+          ...(isMainSession ? {} : { agent: opts.agent }),
+        },
+        { sync: true },
+      )
+    }
+
+    const startToolCall = async (call: ToolCall): Promise<StartedCall> => {
+      const toolDef = ctx.tools.get(call.function.name)
+      const argsKey = argsKeyOf(call.function.arguments)
+      const toolCtx: ToolContext = {
+        signal: opts.signal,
+        cwd: ctx.config.paths.workspace,
+        agent: opts.agent,
+        callId: call.id,
+        allowedTools: allowedToolNames,
+      }
       if (opts.signal.aborted) {
-        const cancelMsg: ChatMessage = {
-          role: 'tool',
-          tool_call_id: call.id,
-          name: call.function.name,
-          content: '[iptal edildi]',
+        return {
+          call, toolDef, argsKey, subject: '', toolCtx, skipped: true, cancelled: true,
+          result: { content: '[cancelled by the user]', isError: true },
         }
-        await ctx.session.append(
-          {
-            t: 'tool-end',
-            callId: call.id,
-            result: cancelMsg,
-            ...(isMainSession ? {} : { agent: opts.agent }),
-          },
-          { sync: true },
-        )
-        return cancelMsg
       }
 
-      const toolDef = ctx.tools.get(call.function.name)
-      const renderer = ctx.ui.getToolRenderer(call.function.name)
+      let parsedArgs: Record<string, unknown> | undefined
+      try {
+        const value = JSON.parse(call.function.arguments || '{}') as unknown
+        if (value && typeof value === 'object' && !Array.isArray(value)) {
+          parsedArgs = value as Record<string, unknown>
+        }
+      } catch {
+        // Invalid JSON is reported by the registry
+      }
       const subjectPreview = (() => {
-        if (!toolDef?.subject) return ''
+        if (!toolDef?.subject || !parsedArgs) return ''
         try {
-          const parsed = JSON.parse(call.function.arguments || '{}') as Record<string, unknown>
-          return toolDef.subject(parsed)
+          return toolDef.subject(parsedArgs)
         } catch {
           return ''
         }
@@ -654,12 +759,20 @@ export class AgentService extends Service {
         ctx.ui.info(ctx.ui.c.dim(`[${opts.agent}] ▸ ${label}`))
       }
 
-      const toolCtx = {
-        signal: opts.signal,
-        cwd: ctx.config.paths.workspace,
-        agent: opts.agent,
-        callId: call.id,
-        allowedTools: allowedToolNames,
+      for (const hook of hooks) {
+        if (!hook.beforeTool) continue
+        try {
+          const answer = await hook.beforeTool(
+            { callId: call.id, name: call.function.name, tool: toolDef, args: parsedArgs, argsKey },
+            ledger,
+          )
+          if (answer) {
+            return { call, toolDef, argsKey, subject: subjectPreview, toolCtx, result: answer, skipped: true, cancelled: false }
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+        }
       }
 
       let capturedEvent: ToolEvent | undefined
@@ -678,8 +791,33 @@ export class AgentService extends Service {
           )
         },
       })
+      return {
+        call,
+        toolDef,
+        argsKey,
+        subject: capturedEvent?.subject ?? subjectPreview,
+        toolCtx,
+        result: rawResult,
+        event: capturedEvent,
+        skipped: false,
+        cancelled: false,
+      }
+    }
 
-      const metaForPipeline: ToolEvent = capturedEvent ?? {
+    const finishToolCall = async (started: StartedCall): Promise<ChatMessage> => {
+      const { call, toolDef } = started
+      if (started.cancelled) {
+        const cancelMsg: ChatMessage = {
+          role: 'tool',
+          tool_call_id: call.id,
+          name: call.function.name,
+          content: started.result.content,
+        }
+        await logToolEnd(call, cancelMsg)
+        return cancelMsg
+      }
+
+      const meta: ToolEvent = started.event ?? {
         callId: call.id,
         tool: toolDef ?? {
           name: call.function.name,
@@ -690,35 +828,119 @@ export class AgentService extends Service {
         },
         args: {},
         rawArgs: call.function.arguments,
-        subject: '',
-        context: toolCtx,
+        subject: started.subject,
+        context: started.toolCtx,
       }
 
-      const processed: ToolResult = await ctx.context.processToolResult(
-        rawResult,
-        metaForPipeline,
-      )
+      // Skipped calls carry text the harness already processed
+      const processed: ToolResult = started.skipped
+        ? started.result
+        : await ctx.context.processToolResult(started.result, meta)
+
+      const tags = toolDef?.tags ?? []
+      const epochBefore = ledger.epoch
+      let changed: string[] = []
+      if (started.event && tags.some((tag) => tag === 'write' || tag === 'exec' || tag === 'agent')) {
+        const hints = tags.includes('write') && !processed.isError && started.subject ? [started.subject] : []
+        changed = ledger.detectChanges(hints)
+      }
+      let result = processed
+      const record = {
+        step: steps,
+        callId: call.id,
+        tool: call.function.name,
+        tags,
+        argsKey: started.argsKey,
+        subject: started.subject,
+        resultKey: hashText(`${processed.isError ? 'E' : 'O'}:${processed.content}`),
+        isError: Boolean(processed.isError),
+        skipped: started.skipped,
+        changed,
+        epochBefore,
+        epochAfter: ledger.epoch,
+        excerpt: excerptOf(processed.content),
+        truncated: TRUNCATE_NOTE_RE.test(processed.content),
+      }
+      for (const hook of hooks) {
+        if (!hook.afterTool) continue
+        try {
+          const updated = await hook.afterTool(record, result, ledger)
+          if (updated) result = updated
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+        }
+      }
+      ledger.push(record)
 
       if (opts.output === 'stream') {
-        const customRendered = renderer?.result?.(metaForPipeline, processed)
+        const renderer = ctx.ui.getToolRenderer(call.function.name)
+        const customRendered = renderer?.result?.(meta, result)
         if (customRendered) {
           ctx.ui.info(customRendered)
-        } else if (processed.isError) {
-          ctx.ui.warn(`↳ ${call.function.name}: ${processed.content.split('\n')[0] ?? ''}`)
+        } else if (result.isError) {
+          ctx.ui.warn(`↳ ${call.function.name}: ${firstLine(result.display ?? result.content)}`)
         }
       }
 
-      const toolMsg = await this.buildToolMessage(call, processed)
-      await ctx.session.append(
-        {
-          t: 'tool-end',
-          callId: call.id,
-          result: toolMsg,
-          ...(isMainSession ? {} : { agent: opts.agent }),
-        },
-        { sync: true },
-      )
+      const toolMsg = await this.buildToolMessage(call, result)
+      await logToolEnd(call, toolMsg)
       return toolMsg
+    }
+
+    const parallelKind = (call: ToolCall): ParallelKind | undefined => {
+      if (call.function.name === 'task') return 'task'
+      const def = ctx.tools.get(call.function.name)
+      return def && def.tags.length > 0 && def.tags.every((tag) => tag === 'read') ? 'read' : undefined
+    }
+
+    const finishNudge = async (text: string): Promise<FinishNudge | undefined> => {
+      for (const hook of hooks) {
+        if (!hook.beforeFinish) continue
+        try {
+          const nudge = await hook.beforeFinish(text, ledger)
+          if (nudge) return nudge
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+        }
+      }
+      return undefined
+    }
+
+    const maybeEscalate = async () => {
+      if (escalated || !escalation.enabled || modelFixed || ledger.stuck < escalation.afterStuck) return
+      escalated = true
+      const from = selectedModelId
+      if (!from) return
+      const routed = await ctx.llm.route({
+        needs: Array.from(needs),
+        prefer: escalation.prefer,
+        estimatedTokens: estimateRequest(),
+        exclude: [from],
+        pin: escalation.model,
+        agent: opts.agent,
+      })
+      if (!routed.ok || routed.model.id === from) return
+      selectedModelId = routed.model.id
+      selectedModelInfo = routed.model
+      if (isMainSession) {
+        this.lastModelId = selectedModelId
+        this.lastWasFallback = true
+        ctx.context.setWindow(routed.model.context)
+      }
+      ledger.note('escalation', `${from} -> ${selectedModelId}`)
+      opts.store.append({
+        role: 'user',
+        origin: 'harness',
+        content:
+          '[harness] Progress has stalled (repeated or failing calls without changes). ' +
+          'A different model continues this task from here. Re-check the request, the last errors and ' +
+          'what has already been tried, then take a different approach.',
+      })
+      if (opts.output === 'stream') {
+        ctx.ui.info(`⤴ model yükseltildi: ${from} → ${selectedModelId} (ilerleme durdu)`)
+      }
     }
 
     while (steps < maxSteps) {
@@ -726,6 +948,7 @@ export class AgentService extends Service {
         return finish({ text: lastText, steps, stopped: 'aborted' })
       }
       steps += 1
+      ledger.step = steps
 
       let chatResult
       let compactedOnContextLength = false
@@ -736,7 +959,7 @@ export class AgentService extends Service {
             opts.agent,
             opts.store.messages,
             system,
-            { model: selectedModelInfo, isSubagent: !isMainSession, signal: opts.signal },
+            { model: selectedModelInfo, isSubagent: !isMainSession, signal: opts.signal, turn: ledger },
           )
         } catch (err) {
           if (opts.signal.aborted) return finish({ text: lastText, steps, stopped: 'aborted' })
@@ -766,7 +989,7 @@ export class AgentService extends Service {
         try {
           chatResult = await ctx.llm.chat({
             messages: apiMessages,
-            tools: toolSpecs.length > 0 ? toolSpecs : undefined,
+            tools: !forcedFinalAnswer && toolSpecs.length > 0 ? toolSpecs : undefined,
             signal: opts.signal,
             agent: opts.agent,
             model: selectedModelId,
@@ -833,6 +1056,7 @@ export class AgentService extends Service {
               })
               if (opts.signal.aborted) return finish({ text: lastText, steps, stopped: 'aborted' })
               if (compacted) {
+                ledger.compactions += 1
                 if (!opts.model) {
                   const rerouted = await routeForTurn()
                   if (rerouted.ok) {
@@ -889,23 +1113,57 @@ export class AgentService extends Service {
 
       const toolCalls = assistantMsg.tool_calls
       if (!toolCalls || toolCalls.length === 0) {
-        return finish({ text: lastText, steps, stopped: 'done' })
+        // Output truncated at max_tokens before finishing a tool call or answer (D-86)
+        if (
+          (chatResult.finishReason === 'length' || chatResult.finishReason === 'max_tokens') &&
+          lengthNudges < MAX_LENGTH_NUDGES &&
+          steps < maxSteps &&
+          !opts.signal.aborted
+        ) {
+          lengthNudges += 1
+          ledger.note('output-truncated', chatResult.finishReason)
+          opts.store.append({
+            role: 'user',
+            origin: 'harness',
+            content:
+              '[harness] Your last response was cut off at the output token limit before completing its action. ' +
+              'Continue with smaller, focused steps (one file edit or short command at a time).',
+          })
+          if (opts.output === 'stream') {
+            ctx.ui.info(ctx.ui.c.dim('↻ yanıt çıktı sınırında kesildi; daha küçük adımla devam isteniyor'))
+          }
+          continue
+        }
+
+        // Turn hooks may ask for more work before the turn ends (D-76, D-78)
+        const nudge =
+          !forcedFinalAnswer && steps < maxSteps && !opts.signal.aborted
+            ? await finishNudge(lastText)
+            : undefined
+        if (!nudge || opts.signal.aborted) {
+          return finish({ text: lastText, steps, stopped: opts.signal.aborted ? 'aborted' : 'done' })
+        }
+        opts.store.append({ role: 'user', origin: 'harness', content: nudge.message })
+        if (nudge.display) {
+          ctx.ui.info(ctx.ui.c.dim(`↻ ${nudge.display}`))
+        }
+        continue
       }
 
-      // Execute tool calls: sequential by default, consecutive `task` calls in parallel (D-30)
-      const batches = groupToolCalls(toolCalls)
+      // Read-only and `task` calls run in parallel groups; post-processing keeps the original order (D-30, D-80)
+      const batches = groupToolCalls(toolCalls, parallelKind)
       const orderedResults: ChatMessage[] = []
       let abortedDuringTools = false
 
       for (const batch of batches) {
         if (batch.parallel && batch.calls.length > 1) {
-          const results = await Promise.all(
-            batch.calls.map((call) => executeSingleToolCall(call)),
-          )
-          orderedResults.push(...results)
+          const started = await Promise.all(batch.calls.map((call) => startToolCall(call)))
+          for (const item of started) {
+            orderedResults.push(await finishToolCall(item))
+          }
         } else {
           for (const call of batch.calls) {
-            orderedResults.push(await executeSingleToolCall(call))
+            orderedResults.push(await finishToolCall(await startToolCall(call)))
           }
         }
         if (opts.signal.aborted) {
@@ -923,6 +1181,19 @@ export class AgentService extends Service {
           ctx.ui.warn('Araç çalıştırması kullanıcı tarafından kesildi.')
         }
         return finish({ text: lastText, steps, stopped: 'aborted' })
+      }
+
+      await maybeEscalate()
+
+      if (ledger.finalAnswerReason && !forcedFinalAnswer && steps < maxSteps && !opts.signal.aborted) {
+        forcedFinalAnswer = true
+        opts.store.append({
+          role: 'user',
+          origin: 'harness',
+          content:
+            `[harness] Repeated tool calls were stopped (${ledger.finalAnswerReason}). ` +
+            'Tools are disabled for the next step; provide a concise final answer based on the results already obtained.',
+        })
       }
     }
 

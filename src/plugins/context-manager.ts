@@ -7,7 +7,9 @@ import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
 import type { ToolSpec } from '../core/llm.ts'
 import type { LogEntry } from '../core/session.ts'
-import type { Awaitable, ChatMessage, ToolEvent, ToolResult } from '../core/types.ts'
+import type { Awaitable, ChatMessage, ToolEvent, ToolResult, TurnState } from '../core/types.ts'
+import { isTurnStart } from '../core/messages.ts'
+import { TRUNCATE_NOTE_RE_GLOBAL, truncationNote } from './context/truncate.ts'
 
 export interface ContextConfig {
   compactAt: number
@@ -41,6 +43,8 @@ export interface PrepareMeta {
   agent: string
   model?: import('../core/llm.ts').ModelInfo
   isSubagent?: boolean
+  /** The running turn's ledger (D-79); absent outside the agent loop. */
+  turn?: TurnState
 }
 
 export interface PrepareStep {
@@ -123,7 +127,20 @@ const BASE_SYSTEM_PROMPT = [
   'Never fabricate file contents or command outputs.',
 ].join('\n')
 
-const TRUNCATE_PATH_RE = /\[… (\d+) karakter kırpıldı; tamamı: ([^\]]+)\]/g
+/** Prefix of the user message that replaces compacted history (D-81). */
+export const COMPACT_SUMMARY_PREFIX = '[Summary of the earlier conversation]'
+
+const MISSING_FILE_SUFFIX_RE = / \((?:dosya artık mevcut değil|file no longer exists)\)$/
+
+function annotateMissingTruncatedFiles(text: string): string {
+  return text.replace(TRUNCATE_NOTE_RE_GLOBAL, (full, count: string, rawPath: string) => {
+    const cleanedPath = rawPath.replace(MISSING_FILE_SUFFIX_RE, '').trim()
+    if (cleanedPath && !fs.existsSync(cleanedPath)) {
+      return `${truncationNote(Number(count), cleanedPath).slice(0, -1)} (file no longer exists)]`
+    }
+    return full
+  })
+}
 
 export function formatTokensShort(n: number): string {
   if (n >= 1000) {
@@ -174,32 +191,20 @@ export function validateMessages(messages: readonly ChatMessage[]): string | nul
 
 function annotateMissingFilesOnMessage(msg: ChatMessage): ChatMessage {
   if (typeof msg.content === 'string') {
-    const updated = msg.content.replace(TRUNCATE_PATH_RE, (full, count: string, rawPath: string) => {
-      const cleanedPath = rawPath.replace(/ \(dosya artık mevcut değil\)$/, '').trim()
-      if (cleanedPath && !fs.existsSync(cleanedPath)) {
-        return `[… ${count} karakter kırpıldı; tamamı: ${cleanedPath} (dosya artık mevcut değil)]`
-      }
-      return full
-    })
+    const updated = annotateMissingTruncatedFiles(msg.content)
     return updated === msg.content ? msg : { ...msg, content: updated }
   }
 
   if (Array.isArray(msg.content)) {
     const mapped = msg.content.map((part) => {
       if (part.type === 'text') {
-        const updated = part.text.replace(TRUNCATE_PATH_RE, (full, count: string, rawPath: string) => {
-          const cleanedPath = rawPath.replace(/ \(dosya artık mevcut değil\)$/, '').trim()
-          if (cleanedPath && !fs.existsSync(cleanedPath)) {
-            return `[… ${count} karakter kırpıldı; tamamı: ${cleanedPath} (dosya artık mevcut değil)]`
-          }
-          return full
-        })
+        const updated = annotateMissingTruncatedFiles(part.text)
         return updated === part.text ? part : { ...part, text: updated }
       }
       if (part.type === 'image' && part.path && !fs.existsSync(part.path)) {
         const fallback =
           part.description ??
-          `[görsel: ${path.basename(part.path)} | dosya artık mevcut değil]`
+          `[image: ${path.basename(part.path)} | file no longer exists]`
         return { type: 'text' as const, text: fallback }
       }
       return part
@@ -311,7 +316,7 @@ export function replaySessionLog(
               tool_call_id: tc.id,
               name: tc.function.name,
               content:
-                '[Oturum bu araç çalışırken kesildi; sonucu bilinmiyor. Etkisini kontrol et (örneğin dosyanın şimdiki hali).]',
+                '[The session ended while this tool was running; its result is unknown. Check its effect (for example the current file contents) before relying on it.]',
             },
           })
         } else {
@@ -326,7 +331,7 @@ export function replaySessionLog(
               role: 'tool',
               tool_call_id: tc.id,
               name: tc.function.name,
-              content: '[Oturum kesildi; bu çağrı çalıştırılmadı.]',
+              content: '[The session ended before this call ran; it did not run.]',
             },
           })
         }
@@ -353,7 +358,8 @@ export function replaySessionLog(
       seq: compact.toSeq,
       msg: {
         role: 'user',
-        content: `[Önceki konuşmanın özeti]\n${compact.summary}`,
+        origin: 'harness',
+        content: `${COMPACT_SUMMARY_PREFIX}\n${compact.summary}`,
       },
     }
     timeline = [
@@ -670,7 +676,7 @@ export class ContextService extends Service {
       }
 
       const newHistory: ChatMessage[] = [
-        { role: 'user', content: `[Önceki konuşmanın özeti]\n${res.summary}` },
+        { role: 'user', origin: 'harness', content: `${COMPACT_SUMMARY_PREFIX}\n${res.summary}` },
         ...this._history.slice(cutIndex),
       ]
 
@@ -780,7 +786,7 @@ export class ContextService extends Service {
     }
     this.ownCtx.llm.pin(replayed.pinnedModel)
 
-    const userMessages = this._history.filter((m) => m.role === 'user')
+    const userMessages = this._history.filter(isTurnStart)
     const lastUser = userMessages[userMessages.length - 1]
     const lastRaw =
       typeof lastUser?.content === 'string'

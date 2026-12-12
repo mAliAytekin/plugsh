@@ -4,3 +4,5 @@ dist/
 *.log
 # Benchmark evidence linked from the reports
 !benchmark/**/*.log
+llm.key.md
+nvidia.key

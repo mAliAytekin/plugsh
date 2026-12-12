@@ -29,6 +29,8 @@ interface ChatMessage {
   tool_calls?: ToolCall[]          // arguments her zaman JSON metni olarak tutulur (OpenAI biçimi)
   tool_call_id?: string
   name?: string                    // tool mesajında aracın adı (Ollama bunu istiyor)
+  reasoning_content?: string       // düşünmeli modellerin çok turlu araç çağrısında geri beklediği düşünce metni (D-87)
+  origin?: 'harness'               // harness'in yazdığı user mesajı (D-76); sağlayıcıya gönderilmez
 }
 ```
 

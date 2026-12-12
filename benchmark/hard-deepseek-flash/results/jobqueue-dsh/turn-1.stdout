@@ -1,0 +1,10 @@
+Implemented the refactor.
+
+Changes:
+- **Multi-tenant isolation**: `tenant_id='default'` added to all queue operations and `run_once`; job lookup/uniqueness/listings are scoped per tenant.
+- **Exponential backoff**: `retry.next_delay` now returns `min(base_delay * 2**(attempt-1), max_delay)`.
+- **DLQ & retries**: `enqueue` stores retry metadata, `claim` respects `next_run_at`, `fail` schedules backoff or marks jobs dead at `max_attempts`, and `list_dlq` returns dead jobs.
+- **Persistence compliance**: `storage.load_state` normalizes legacy jobs with `tenant_id`, `max_attempts`, `base_delay`, and `next_run_at` defaults.
+- **CLI**: added top-level `--tenant`, `--now`, `--max-attempts`, `--base-delay`, and a `dlq` subcommand.
+
+Verified with `python3 -m unittest discover -s tests` (2 passed) plus manual tenant-isolation, retry/DLQ, legacy-state, and CLI smoke checks.

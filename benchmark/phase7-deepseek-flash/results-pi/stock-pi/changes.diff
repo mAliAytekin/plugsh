@@ -1,0 +1,46 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,26 @@
+ def reserve(state, request_id, lines):
++    # Group repeated SKUs so reordered or split lines describe the same request.
++    amounts = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
+-            raise ValueError('insufficient stock')
++        if type(qty) is not int or qty <= 0 or sku not in state['stock']:
++            raise ValueError('invalid line')
++        amounts[sku] = amounts.get(sku, 0) + qty
++
++    receipts = state.get('receipts', {})
++
++    # Replaying an accepted request must not deduct stock again.  This check
++    # happens before the stock check so a replay still succeeds when the
++    # remaining stock is now too low.
++    if request_id in receipts:
++        if receipts[request_id] != amounts:
++            raise ValueError('request id already used with different quantities')
++        return False
++
++    # Validate the complete request before mutating any state.
++    if any(qty > state['stock'][sku] for sku, qty in amounts.items()):
++        raise ValueError('insufficient stock')
++
++    for sku, qty in amounts.items():
+         state['stock'][sku] -= qty
++    state.setdefault('receipts', {})[request_id] = amounts
+     return True
+--- before/storage.py
++++ after/storage.py
+@@ -1,7 +1,11 @@
+ import json
+ 
++
+ def dump(state):
+-    return json.dumps({'stock': state['stock']})
++    # Persist the complete state so accepted receipts survive a round trip.
++    return json.dumps(state)
++
+ 
+ def load(text):
++    # Legacy stock-only documents simply load without receipts.
+     return json.loads(text)

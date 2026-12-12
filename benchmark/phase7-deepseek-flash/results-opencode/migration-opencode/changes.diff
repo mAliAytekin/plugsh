@@ -1,0 +1,54 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,28 @@
++import argparse
+ import json
+ import sys
++
+ from config import load
+ 
++
++def main(argv=None):
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--json', dest='as_json', action='store_true')
++    args = parser.parse_args(argv)
++
++    try:
++        raw = json.load(sys.stdin)
++        timeout, labels = load(raw)
++    except (json.JSONDecodeError, ValueError) as exc:
++        print(str(exc), file=sys.stderr)
++        return 2
++
++    if args.as_json:
++        print(json.dumps({'timeout_ms': timeout, 'labels': labels}))
++    else:
++        print(timeout)
++    return 0
++
++
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
+-    print(timeout)
++    sys.exit(main())
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,17 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    if not isinstance(raw, dict):
++        raise ValueError('configuration must be a JSON object')
++
++    version = raw.get('version', 1)
++
++    if version == 1:
++        timeout = raw.get('timeout_ms', 1000)
++        labels = raw.get('tags', [])
++    elif version == 2:
++        limits = raw.get('limits') or {}
++        timeout = limits.get('timeout_ms', 1000)
++        labels = raw.get('labels', [])
++    else:
++        raise ValueError('unsupported version: {!r}'.format(version))
++
++    return timeout, labels

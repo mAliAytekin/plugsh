@@ -234,8 +234,8 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
     const toolMsgs = secondMsgs.filter((m) => m.role === 'tool')
     expect(toolMsgs).toHaveLength(3)
     expect(String(toolMsgs[0]?.content)).toContain('1: keep me safe')
-    expect(String(toolMsgs[1]?.content)).toContain('İzin katmanı yüklü değil')
-    expect(String(toolMsgs[2]?.content)).toContain('İzin katmanı yüklü değil')
+    expect(String(toolMsgs[1]?.content)).toContain('Permission layer is not loaded')
+    expect(String(toolMsgs[2]?.content)).toContain('Permission layer is not loaded')
   })
 
   test('malformed JSON arguments return ToolResult error and loop continues', async () => {
@@ -257,7 +257,7 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
     expect(res.text).toBe('Düzeltildi, devam ediyorum.')
     const secondMsgs = mockLlm.chatRequests[1]!.body.messages as Record<string, unknown>[]
     const toolRes = secondMsgs.find((m) => m.role === 'tool')
-    expect(String(toolRes?.content)).toContain('JSON hatası')
+    expect(String(toolRes?.content)).toContain('JSON parse error')
   })
 
   test('a wrong argument type returns a paired tool error and the conversation continues', async () => {
@@ -294,7 +294,7 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
     expect(endEntry?.t).toBe('tool-end')
     if (endEntry?.t === 'tool-end') {
       const content = String(endEntry.result.content)
-      expect(content).toContain('karakter kırpıldı')
+      expect(content).toContain('chars truncated')
       expect(content.length).toBeLessThan(8300)
     }
   })

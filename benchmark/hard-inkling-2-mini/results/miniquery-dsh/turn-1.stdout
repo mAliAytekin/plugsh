@@ -1,0 +1,13 @@
+Now I have the full picture. Let me fix the three areas. First, the parser:
+All 20 tests pass. Let me run a quick sanity check on the required semantics beyond the test suite:
+All 20 tests pass. Here's a summary of the fixes:
+
+**`miniquery/parser.py`** — Replaced the flat left-to-right chain with a proper precedence-climbing grammar: `parse_or` → `parse_and` → `parse_not` → `parse_primary` (parens/comparison). This gives parentheses > unary NOT > AND > OR, so `a = 1 OR b = 2 AND c = 3` parses as `a = 1 OR (b = 2 AND c = 3)` and `NOT a = 1 AND b = 2` as `(NOT (a = 1)) AND (b = 2)`.
+
+**`miniquery/cache.py`** — `make_key` now includes `where`, `select`, `group_by`, `order_by`, `limit`, `offset`, plus a `rows_fingerprint` of the input rows (computed in the executor via `json.dumps(..., sort_keys=True)`), so different queries or mutated/re-registered datasets never collide. `get`/`put` now deep-copy, so callers mutating returned rows can't corrupt the cache, while repeated identical queries still hit (`engine.cache.hits` increments).
+
+**`miniquery/agg.py`** — `COUNT(*)` counts all rows; `COUNT(col)` counts only non-`None` values. `SUM`/`AVG` ignore `None` and return `None` when a group has zero non-`None` values (MIN/MAX already did this). `apply_group_by` no longer drops rows with `None` in the group key.
+
+**`miniquery/executor.py`** — `order_by` sorting now partitions rows into non-`None` (sorted by the key, honoring `desc`) and `None` (appended last), so `None` sorts last in both ASC and DESC without crashing. The cache key is built with the current table's content fingerprint.
+
+Verified with `python3 -m unittest discover -s tests` → `Ran 20 tests ... OK`, plus a sanity check confirming the required precedence examples, cache isolation, `None`-last sorting in both directions, and per-clause cache-key separation.

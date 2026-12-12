@@ -1,0 +1,172 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,50 @@
+ import sys
++import json
++import argparse
++
++from ratelimit.limiter import RateLimiter
++
+ 
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', type=str, default=None)
++    parser.add_argument('--stats', action='store_true', default=False)
++    args = parser.parse_args(argv)
++
++    limiter = RateLimiter(args.limit, args.window, args.burst, args.audit)
++
++    allowed_total = 0
++    denied_total = 0
++    last_ts = 0
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event['key']
++        ts = event['ts']
++        last_ts = ts
++        endpoint = event.get('endpoint')  # may be absent or None
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        out = {"key": key, "ts": ts, "allowed": allowed, "remaining": remaining}
++        if endpoint is not None:
++            out["endpoint"] = endpoint
++        print(json.dumps(out))
++        if allowed:
++            allowed_total += 1
++        else:
++            denied_total += 1
++
++    if args.stats:
++        s = limiter.stats(last_ts if last_ts else 0)
++        print(json.dumps({"allowed": allowed_total, "denied": denied_total, "active_keys": s["active_keys"]}))
++
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,11 @@
+-# Implement JSONL audit logging here.
++import json
++
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if self.path is not None:
++            with open(self.path, 'a') as f:
++                f.write(json.dumps(entry) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,97 @@
+-# Implement RateLimiter here.
++from .audit import AuditLogger
++
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0 or window_sec <= 0 or burst < 0:
++            raise ValueError("Invalid parameters")
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self._audit = AuditLogger(audit_path)
++        # Per-scope storage: dict mapping scope_key -> list of accepted timestamps
++        self._accepted = {}
++        self._allowed = 0
++        self._denied = 0
++        # Amortized eviction: scan and remove expired keys every N allow() calls
++        self._cleanup_every = 100
++
++    def _scope_key(self, key, endpoint=None):
++        if endpoint is not None:
++            return (key, endpoint)
++        return key
++
++    def _cleanup_expired(self, now):
++        """Remove scopes whose latest timestamp is outside the window."""
++        window_start = now - self.window_sec
++        to_remove = [
++            sk for sk, timestamps in self._accepted.items()
++            if timestamps and timestamps[-1] <= window_start
++        ]
++        for sk in to_remove:
++            del self._accepted[sk]
++
++    def allow(self, key, now, endpoint=None):
++        sk = self._scope_key(key, endpoint)
++
++        # Initialise scope storage if needed
++        if sk not in self._accepted:
++            self._accepted[sk] = []
++
++        # Remove expired timestamps for this scope: keep only t where now - window_sec < t <= now
++        window_start = now - self.window_sec
++        self._accepted[sk] = [t for t in self._accepted[sk] if t > window_start]
++
++        # Auto-evict scopes with no active timestamps so inactive keys don't accumulate
++        if not self._accepted[sk]:
++            del self._accepted[sk]
++
++        # Periodic global cleanup every _cleanup_every calls to bound memory
++        self._cleanup_counter = getattr(self, '_cleanup_counter', 0) + 1
++        if self._cleanup_counter >= self._cleanup_every:
++            self._cleanup_expired(now)
++            self._cleanup_counter = 0
++
++        active_count = len(self._accepted.get(sk, []))
++        capacity = self.limit + self.burst
++
++        if active_count < capacity:
++            # Accept the request
++            if sk not in self._accepted:
++                self._accepted[sk] = []
++            self._accepted[sk].append(now)
++            allowed = True
++            self._allowed += 1
++            active_count_after = active_count + 1
++            remaining = capacity - active_count_after
++            self._audit.record({
++                "ts": now, "key": key, "allowed": True,
++                "remaining": remaining, "endpoint": endpoint
++            })
++        else:
++            # Reject: no capacity
++            allowed = False
++            self._denied += 1
++            remaining = capacity - active_count
++            self._audit.record({
++                "ts": now, "key": key, "allowed": False,
++                "remaining": remaining, "endpoint": endpoint
++            })
++
++        return (allowed, remaining)
++
++    def active_keys(self, now):
++        """Return count of keys having at least one active timestamp in (now - window_sec, now]."""
++        window_start = now - self.window_sec
++        count = 0
++        for sk, timestamps in self._accepted.items():
++            if timestamps and timestamps[-1] > window_start:
++                count += 1
++        return count
++
++    def stats(self, now=None):
++        """Return {"allowed": int, "denied": int, "active_keys": int} using latest now or 0."""
++        if now is None:
++            now = 0
++        active = self.active_keys(now)
++        return {"allowed": self._allowed, "denied": self._denied, "active_keys": active}

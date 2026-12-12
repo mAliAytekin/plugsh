@@ -1,0 +1,23 @@
+Implemented eviction, stats, and the `--stats` CLI output.
+
+**Changes**
+- `ratelimit/limiter.py`
+  - Accepted timestamps are stored as sorted per-scope lists.
+  - A global timestamp min-heap drives amortized eviction: timestamps `<= now - window_sec` are removed, and empty scopes are deleted from `_accepted` immediately.
+  - No full-dict scan per `allow()`; cleanup is amortized `O(log n)` via the heap.
+  - Added `active_keys(now)`, counting keys with at least one timestamp in `(now - window_sec, now]`.
+  - Added `stats()` returning `allowed`, `denied`, and `active_keys` based on the latest `now`.
+- `cli.py`
+  - Added `--stats`.
+  - With `--stats`, events are still processed and audited, but only the final stats JSON object is printed.
+
+**Verification**
+- Existing tests pass.
+- 50,000 unique short-lived keys processed in **0.038s** (<2s); internal keys and heap stayed bounded at **10** active entries with a 10s window, and drained to **0** after advancing time.
+- Confirmed denial counting and endpoint isolation remain correct.
+- `--stats` printed only `{"allowed": 2, "denied": 1, "active_keys": 2}` and still wrote all 3 audit lines.
+Verified after the final edit.
+
+- `python3 -m unittest discover -s tests` → passed (`Ran 1 test ... OK`).
+- 50,000-key streaming check → eviction stayed bounded (10 active entries), stats correct, and all state drained after advancing time.
+- `cli.py --stats` → printed only `{"allowed": 2, "denied": 1, "active_keys": 2}`.

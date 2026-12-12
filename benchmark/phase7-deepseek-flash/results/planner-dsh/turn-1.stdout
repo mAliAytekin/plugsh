@@ -1,0 +1,20 @@
+I'll start by inspecting the workspace to understand the existing code.
+Now I understand the bugs: the current `plan` doesn't detect cycles/missing nodes, doesn't sort lexicographically, and recurses without deduping targets properly. Let me rewrite both files.
+Now let me verify with focused tests covering the requirements.
+The planner tests pass; the CLI test ran from the wrong directory. Let me rerun it in the workspace.
+Both files are repaired and verified.
+
+## Changes
+
+**`planner.py`** — rewrote `plan(graph, targets)`:
+- Computes the closure reachable from the targets, so unrelated invalid entries (wrong dependency types, unreachable cycles, extra keys) are never inspected.
+- Raises `ValueError` for reachable missing nodes and reachable cycles (via Kahn's algorithm with a leftover-node check).
+- Ignores duplicate targets and duplicate edges (closure is a set; duplicate edges cancel out in indegree/dependent counts).
+- Emits prerequisites first, and when several closure nodes are ready uses a min-heap to pick the lexicographically smallest — giving a deterministic topological order.
+- Returns each node exactly once; duplicate targets don't duplicate output.
+
+**`cli.py`** — reads the JSON graph from stdin and targets from `argv`, prints the plan as JSON on success (exit 0), and on a planning error returns exit code 2 with nothing written to stdout. Uses only stdlib.
+
+## Verification
+- Inline assertions covered: prerequisite ordering, lexicographic tie-breaking, duplicate targets/edges, unrelated invalid entries ignored, missing reachable nodes, reachable cycles (including self-loops), unreachable cycles ignored, and diamond dependencies — all passed.
+- CLI checks: normal plan printed and exited 0; cycle, missing node, and malformed JSON all exited 2 with empty stdout.

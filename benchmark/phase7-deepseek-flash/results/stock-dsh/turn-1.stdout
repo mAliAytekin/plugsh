@@ -1,0 +1,11 @@
+Implemented in `inventory.py` and `storage.py`.
+
+Changes:
+- `reserve` now groups SKUs, so reordered/split lines are treated as the same request.
+- Replaying an accepted request returns `False` without deducting stock again.
+- Reusing an id with different quantities, unknown SKUs, nonpositive/non-integer quantities, or insufficient total stock raises `ValueError`.
+- All validation happens before mutation, so rejected requests leave state untouched and ids can be retried.
+- Receipts are persisted through `storage.dump/load`, including after JSON round trips.
+- Legacy stock-only documents remain readable.
+
+Verified with focused assertions covering replay, rollback, retries, JSON round trips, and legacy documents.

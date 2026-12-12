@@ -10,7 +10,8 @@ TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile g
 - **Çoklu LLM Sağlayıcı & Yetenek Tabanlı Router:**
   - Sağlayıcı eklentileri: `ollama` (yerel `/api/chat` NDJSON), `bifrost`, `openrouter`, `openai-compat` (vLLM, LM Studio vb.).
   - Kod somut model adı bilmez; `needs` / `prefer` / `require` bildirir. Akış öncesi hatalarda otomatik yedek modele geçer; `require: ['local']` ile hassas verinin harici buluta çıkmasını engeller.
-- **Context Engineering Pipeline:** `prompt` (static/dynamic + prompt cache koruması), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`), `overflow` (`compact-summary` + `/compact undo`).
+- **Context Engineering Pipeline:** `prompt` (static/dynamic + prompt cache koruması), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
+- **Ajan döngüsü korumaları:** Tur defteri ve tur kancaları (`ctx.agent.registerTurnHook`); `loop-guard` kanıtlanmış özdeş tekrarları not eder ve üçüncüsünü çalıştırmaz, `completion-gate` kaynak kod değişip kontrol çalıştırılmadan bitirilmek istendiğinde bir kez hatırlatır, salt-okunur araçlar paralel çalışır, araç hataları bir sonraki adımı söyler. İsteğe bağlı: takılmada model yükseltme ve otomatik inceleme (`explorer`, `reviewer`, `test-investigator` alt-ajanları).
 - **Dayanıklı Oturum Günlüğü:** `~/.dsh/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `dsh --resume [id]` ile kaldığı yerden devam.
 - **Alt-Ajanlar, Kalıcı Hafıza ve Görsel Köprüsü:** Paralel `task` alt-ajanları, oturumlar arası `memory` notları, vision desteklemeyen modeller için görsel köprüsü ve `look_at_image`.
 - **Genişletilebilirlik:**

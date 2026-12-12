@@ -1,0 +1,16 @@
+Migrated both files.
+
+**`config.py`**
+- `load(raw)` still returns `(timeout, labels)`.
+- Missing/`version: 1` → `timeout_ms` (default `1000`) and `tags` (default `[]`).
+- `version: 2` → `limits.timeout_ms` and `labels`, with the same defaults.
+- Any other version raises `ValueError`.
+- Uses `.get` defaults, so explicit `0` and label order are preserved.
+
+**`cli.py`**
+- Reads JSON from stdin; default output remains the timeout only.
+- New `--json` prints `{"timeout_ms": ..., "labels": [...]}`.
+- Invalid JSON (caught as `ValueError`) and unsupported versions return exit code `2` before anything is printed, leaving stdout empty.
+- Uses only the standard library.
+
+Verified via stdin runs: defaults, zero values/order, v2 mapping, `--json`, and both error paths (`exit=2`, empty stdout).

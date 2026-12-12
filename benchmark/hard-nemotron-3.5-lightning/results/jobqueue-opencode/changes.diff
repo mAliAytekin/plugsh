@@ -1,0 +1,270 @@
+--- before/cli.py
++++ after/cli.py
+@@ -6,40 +6,52 @@
+ def main(argv=None):
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--state', required=True)
++    parser.add_argument('--tenant', default='default')
+     sub = parser.add_subparsers(dest='cmd', required=True)
+ 
+     p_enq = sub.add_parser('enqueue')
+     p_enq.add_argument('job_id')
+     p_enq.add_argument('payload')
++    p_enq.add_argument('--now', type=float, default=0.0)
++    p_enq.add_argument('--max-attempts', type=int, default=3)
++    p_enq.add_argument('--base-delay', type=float, default=1.0)
+ 
+     sub.add_parser('claim')
+-
+     p_done = sub.add_parser('complete')
+     p_done.add_argument('job_id')
+ 
+     p_fail = sub.add_parser('fail')
+     p_fail.add_argument('job_id')
+     p_fail.add_argument('error')
++    p_fail.add_argument('--now', type=float, default=0.0)
+ 
++    sub.add_parser('list')
+     p_list = sub.add_parser('list')
+     p_list.add_argument('--status', default=None)
+ 
++    p_dlq = sub.add_parser('dlq')
++
+     args = parser.parse_args(argv)
+     q = JobQueue(args.state)
++    tenant = args.tenant
+     if args.cmd == 'enqueue':
+-        out = q.enqueue(args.job_id, json.loads(args.payload))
++        out = q.enqueue(args.job_id, json.loads(args.payload),
++                        tenant_id=tenant, max_attempts=args.max_attempts,
++                        base_delay=args.base_delay, now=args.now)
+     elif args.cmd == 'claim':
+-        out = q.claim()
++        out = q.claim(now=args.now, tenant_id=tenant)
+     elif args.cmd == 'complete':
+-        out = q.complete(args.job_id)
++        out = q.complete(args.job_id, tenant_id=tenant)
+     elif args.cmd == 'fail':
+-        out = q.fail(args.job_id, args.error)
++        out = q.fail(args.job_id, args.error, now=args.now, tenant_id=tenant)
+     elif args.cmd == 'list':
+-        out = q.list_jobs(status=args.status)
++        out = q.list_jobs(status=args.status, tenant_id=tenant)
++    elif args.cmd == 'dlq':
++        out = q.list_dlq(tenant_id=tenant)
+     else:
+         return 2
+     print(json.dumps(out))
+     return 0
+ 
+ if __name__ == '__main__':
+-    sys.exit(main())
++    sys.exit(main())--- before/jobqueue/models.py
++++ after/jobqueue/models.py
+@@ -1,9 +1,13 @@
+-def make_job(job_id, payload, created_at=0.0):
++def make_job(job_id, payload, created_at=0.0, tenant_id='default', max_attempts=3, base_delay=1.0, next_run_at=0.0):
+     return {
+         'job_id': job_id,
+         'payload': dict(payload),
+         'status': 'pending',
+         'attempts': 0,
+         'created_at': float(created_at),
++        'tenant_id': str(tenant_id),
++        'max_attempts': max_attempts,
++        'base_delay': float(base_delay),
++        'next_run_at': float(next_run_at),
+         'last_error': None,
+-    }
++    }--- before/jobqueue/queue.py
++++ after/jobqueue/queue.py
+@@ -1,6 +1,8 @@
+ from .models import make_job
+ from .storage import load_state, save_state
+ from .validators import validate_job_id, validate_payload
++from .retry import next_delay
++
+ 
+ class JobQueue:
+     def __init__(self, state_path):
+@@ -10,25 +12,49 @@
+     def _save(self):
+         save_state(self.state_path, self._state)
+ 
+-    def enqueue(self, job_id, payload, now=0.0):
++    def _find_job(self, job_id, tenant_id='default'):
++        """Find a job by job_id and tenant_id, return (index, job) or (None, None)."""
++        for i, job in enumerate(self._state['jobs']):
++            if job['job_id'] == job_id and job['tenant_id'] == tenant_id:
++                return i, job
++        return None, None
++
++    def enqueue(self, job_id, payload, *, tenant_id='default', max_attempts=3, base_delay=1.0, now=0.0):
+         validate_job_id(job_id)
+         validate_payload(payload)
++        tenant_id = str(tenant_id)
++        # Uniqueness is per (tenant_id, job_id)
+         for existing in self._state['jobs']:
+-            if existing['job_id'] == job_id:
+-                raise ValueError(f'duplicate job_id: {job_id}')
+-        job = make_job(job_id, payload, created_at=now)
++            if existing['job_id'] == job_id and existing['tenant_id'] == tenant_id:
++                raise ValueError(f'duplicate job_id: {job_id} for tenant {tenant_id}')
++        job = make_job(
++            job_id, payload,
++            created_at=now,
++            tenant_id=tenant_id,
++            max_attempts=max_attempts,
++            base_delay=base_delay,
++            next_run_at=now,
++        )
+         self._state['jobs'].append(job)
+         self._save()
+         return dict(job)
+ 
+-    def get(self, job_id):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                return dict(job)
+-        return None
++    def get(self, job_id, *, tenant_id='default'):
++        idx, job = self._find_job(job_id, str(tenant_id))
++        if job is None:
++            return None
++        return dict(job)
+ 
+-    def claim(self, now=0.0):
+-        pending = [j for j in self._state['jobs'] if j['status'] == 'pending']
++    def claim(self, now=0.0, tenant_id='default'):
++        tenant_id = str(tenant_id)
++        # Filter pending jobs for this tenant where next_run_at <= now
++        pending = [
++            j for j in self._state['jobs']
++            if j['status'] == 'pending'
++            and j['tenant_id'] == tenant_id
++            and j['next_run_at'] <= now
++        ]
++        # Order by (created_at, job_id)
+         pending.sort(key=lambda j: (j['created_at'], j['job_id']))
+         if not pending:
+             return None
+@@ -38,26 +64,42 @@
+         self._save()
+         return dict(job)
+ 
+-    def complete(self, job_id):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                job['status'] = 'done'
+-                self._save()
+-                return dict(job)
+-        raise KeyError(job_id)
++    def complete(self, job_id, *, tenant_id='default'):
++        idx, job = self._find_job(job_id, str(tenant_id))
++        if job is None:
++            raise KeyError(job_id)
++        job['status'] = 'done'
++        self._save()
++        return dict(job)
+ 
+-    def fail(self, job_id, error, now=0.0):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                job['status'] = 'pending'
+-                job['last_error'] = str(error)
+-                self._save()
+-                return dict(job)
+-        raise KeyError(job_id)
++    def fail(self, job_id, error, *, now=0.0, tenant_id='default'):
++        tenant_id = str(tenant_id)
++        idx, job = self._find_job(job_id, tenant_id)
++        if job is None:
++            raise KeyError(job_id)
++        job['last_error'] = str(error)
++        if job['attempts'] >= job['max_attempts']:
++            job['status'] = 'dead'
++            job['next_run_at'] = None
++        else:
++            job['status'] = 'pending'
++            job['next_run_at'] = now + next_delay(job['attempts'], base_delay=job['base_delay'])
++        self._save()
++        return dict(job)
+ 
+-    def list_jobs(self, status=None):
+-        jobs = list(self._state['jobs'])
++    def list_jobs(self, status=None, tenant_id='default'):
++        tenant_id = str(tenant_id)
++        jobs = [j for j in self._state['jobs'] if j['tenant_id'] == tenant_id]
+         if status is not None:
+             jobs = [j for j in jobs if j['status'] == status]
+         jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
+         return [dict(j) for j in jobs]
++
++    def list_dlq(self, tenant_id='default'):
++        tenant_id = str(tenant_id)
++        jobs = [
++            j for j in self._state['jobs']
++            if j['status'] == 'dead' and j['tenant_id'] == tenant_id
++        ]
++        jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
++        return [dict(j) for j in jobs]--- before/jobqueue/retry.py
++++ after/jobqueue/retry.py
+@@ -1,7 +1,4 @@
+-from .config import DEFAULT_BASE_DELAY, DEFAULT_MAX_DELAY
+-
+-def next_delay(attempt, base_delay=DEFAULT_BASE_DELAY, max_delay=DEFAULT_MAX_DELAY):
+-    # Placeholder constant delay; replace with exponential backoff.
++def next_delay(attempt, base_delay=1.0, max_delay=60.0):
+     if attempt < 1:
+         raise ValueError('attempt must be >= 1')
+-    return min(float(base_delay), float(max_delay))
++    return min(base_delay * (2 ** (attempt - 1)), max_delay)--- before/jobqueue/storage.py
++++ after/jobqueue/storage.py
+@@ -1,13 +1,30 @@
+ import json
+ from pathlib import Path
++
++DEFAULT_TENANT = 'default'
++DEFAULT_MAX_ATTEMPTS = 3
++DEFAULT_BASE_DELAY = 1.0
+ 
+ def load_state(path):
+     p = Path(path)
+     if not p.exists():
+         return {'version': 1, 'jobs': []}
+-    return json.loads(p.read_text(encoding='utf-8'))
++    state = json.loads(p.read_text(encoding='utf-8'))
++    # Normalize old jobs missing multi-tenant fields
++    for job in state.get('jobs', []):
++        if 'tenant_id' not in job:
++            job['tenant_id'] = DEFAULT_TENANT
++        if 'max_attempts' not in job:
++            job['max_attempts'] = DEFAULT_MAX_ATTEMPTS
++        if 'base_delay' not in job:
++            job['base_delay'] = DEFAULT_BASE_DELAY
++        if 'next_run_at' not in job:
++            job['next_run_at'] = 0.0
++        if 'last_error' not in job:
++            job['last_error'] = None
++    return state
+ 
+ def save_state(path, state):
+     p = Path(path)
+     p.parent.mkdir(parents=True, exist_ok=True)
+-    p.write_text(json.dumps(state, indent=2, sort_keys=True) + '\n', encoding='utf-8')
++    p.write_text(json.dumps(state, indent=2, sort_keys=True) + '\n', encoding='utf-8')--- before/jobqueue/worker.py
++++ after/jobqueue/worker.py
+@@ -1,9 +1,9 @@
+-def run_once(queue, handler, now=0.0):
+-    job = queue.claim(now=now)
++def run_once(queue, handler, now=0.0, tenant_id='default'):
++    job = queue.claim(now=now, tenant_id=tenant_id)
+     if job is None:
+         return None
+     try:
+         handler(job)
+     except Exception as exc:
+-        return queue.fail(job['job_id'], str(exc), now=now)
+-    return queue.complete(job['job_id'])
++        return queue.fail(job['job_id'], str(exc), now=now, tenant_id=tenant_id)
++    return queue.complete(job['job_id'], tenant_id=tenant_id)

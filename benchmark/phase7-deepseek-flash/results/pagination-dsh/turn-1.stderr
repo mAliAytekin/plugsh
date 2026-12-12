@@ -1,0 +1,209 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo
+ℹ ▸ find_files /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo/feed.py
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo/client.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo/feed.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/pagination-dsh/repo/client.py
+ℹ ▸ shell python3 - <<'PY'
+import random
+from feed import page
+from client import collect
+
+rows=[]
+for i in range(25):
+    rows.append({'ts': random.choice([1,2,3]), 'id': f'id{i:02d}'})
+orig=list(rows)
+random.shuffle(rows)
+shuffled=list(rows)
+
+all_rows=[]
+cur=None
+pages=[]
+while True:
+    items,cur=page(rows,4,cur)
+    pages.append(items)
+    all_rows.extend(items)
+    if cur is None: break
+expected=sorted(rows,key=lambda r:(r['ts'],r['id']))
+assert all_rows==expected, (all_rows, expected)
+assert rows==shuffled, "input order mutated"
+assert len(all_rows)==len(rows)
+
+# exact last page produces None
+r=[{'ts':1,'id':'a'},{'ts':2,'id':'b'}]
+items,cur=page(r,2); assert cur is None, cur
+# cursor after removed record
+items,cur=page(r,1)
+assert items==[r[0]] and cur is not None
+r2=[r[1]]
+items2,cur2=page(r2,1,cur)
+assert items2==[r[1]] and cur2 is None
+# nonpositive
+for bad in (0,-1):
+    try: page(r,bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+
+# client collect with fetch backed by page
+state={'calls':0}
+def fetch(limit, cursor):
+    state['calls']+=1
+    return page(rows,limit,cursor)
+out=collect(fetch,3)
+assert out==expected
+assert state['calls']==len(pages), (state, len(pages))
+print('ok')
+PY
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell python3 - <<'PY'
+import random
+from feed import page
+from client import collect
+
+rows=[{'ts': random.choice([1,2,3]), 'id': f'id{i:02d}'} for i in range(25)]
+shuffled=list(rows)
+random.shuffle(rows)
+expected=sorted(rows,key=lambda r:(r['ts'],r['id']))
+
+# full walk
+all_rows=[]; cur=None
+while True:
+    items,cur=page(rows,4,cur); all_rows.extend(items)
+    if cur is None: break
+assert all_rows==expected and rows==shuffled and len(all_rows)==len(rows)
+
+# exact last page -> None
+r=[{'ts':1,'id':'a'},{'ts':2,'id':'b'}]
+assert page(r,2)[1] is None
+# continue after removed record
+items,cur=page(r,1)
+assert items==[r[0]] and cur is not None
+items2,cur2=page([r[1]],1,cur)
+assert items2==[r[1]] and cur2 is None
+# empty rows / beyond end
+assert page([],5)==([] ,None)
+# nonpositive
+for bad in (0,-1):
+    try: page(r,bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+# client consumes each page exactly once
+calls=[]
+def fetch(limit,cursor):
+    calls.append(cursor)
+    return page(rows,limit,cursor)
+assert collect(fetch,3)==expected
+assert len(calls)==len(set(calls))  # each cursor once; final None last
+assert sum(1 for c in calls if c is None)==1
+print('ok', len(calls), 'pages')
+PY
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell python3 - <<'PY'
+import random
+from feed import page
+rows=[{'ts': random.choice([1,2,3]), 'id': f'id{i:02d}'} for i in range(25)]
+expected=sorted(rows,key=lambda r:(r['ts'],r['id']))
+all_rows=[]; cur=None; n=0
+while True:
+    items,cur=page(rows,4,cur); all_rows.extend(items); n+=1
+    if cur is None: break
+    assert n<100
+print(len(all_rows),len(expected))
+print(all_rows==expected)
+print(all_rows[:5],expected[:5])
+PY
+ℹ ▸ shell python3 - <<'PY'
+import random
+from feed import page
+from client import collect
+
+rows=[{'ts': random.choice([1,2,3]), 'id': f'id{i:02d}'} for i in range(25)]
+shuffled=list(rows)
+random.shuffle(rows)
+expected=sorted(rows,key=lambda r:(r['ts'],r['id']))
+
+all_rows=[]; cur=None
+while True:
+    items,cur=page(rows,4,cur); all_rows.extend(items)
+    if cur is None: break
+print('walk', all_rows==expected, 'order', rows==shuffled, 'len', len(all_rows)==len(rows))
+assert all_rows==expected and rows==shuffled and len(all_rows)==len(rows)
+
+r=[{'ts':1,'id':'a'},{'ts':2,'id':'b'}]
+print('exact', page(r,2))
+assert page(r,2)[1] is None
+items,cur=page(r,1)
+print('first', items, cur)
+assert items==[r[0]] and cur is not None
+items2,cur2=page([r[1]],1,cur)
+print('after removed', items2,cur2)
+assert items2==[r[1]] and cur2 is None
+assert page([],5)==([] ,None)
+for bad in (0,-1):
+    try: page(r,bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+calls=[]
+def fetch(limit,cursor):
+    calls.append(cursor)
+    return page(rows,limit,cursor)
+assert collect(fetch,3)==expected
+assert len(calls)==len(set(calls))
+assert sum(1 for c in calls if c is None)==1
+print('ok', len(calls), 'pages')
+PY
+⚠ ↳ shell: çıkış kodu 1: walk True order False len True
+ℹ ▸ shell python3 - <<'PY'
+import random
+from feed import page
+from client import collect
+
+rows=[{'ts': random.choice([1,2,3]), 'id': f'id{i:02d}'} for i in range(25)]
+random.shuffle(rows)
+snapshot=[dict(r) for r in rows]
+expected=sorted(rows,key=lambda r:(r['ts'],r['id']))
+
+all_rows=[]; cur=None
+while True:
+    items,cur=page(rows,4,cur); all_rows.extend(items)
+    if cur is None: break
+assert all_rows==expected and rows==snapshot
+
+r=[{'ts':1,'id':'a'},{'ts':2,'id':'b'}]
+assert page(r,2)[1] is None
+items,cur=page(r,1)
+assert items==[r[0]] and cur is not None
+items2,cur2=page([r[1]],1,cur)
+assert items2==[r[1]] and cur2 is None
+assert page([],5)==([], None)
+for bad in (0,-1):
+    try: page(r,bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+
+calls=[]
+def fetch(limit,cursor):
+    calls.append(cursor)
+    return page(rows,limit,cursor)
+assert collect(fetch,3)==expected
+assert len(calls)==len(set(calls)) and sum(c is None for c in calls)==1
+print('ok', len(calls), 'pages')
+PY

@@ -1,6 +1,6 @@
 # dsh, Pi ve OpenCode ön denemesi
 
-[Ön deneme raporu](report.md) · [Beş görevli karşılaştırma](complex/report.md) · [Tekrar koruması deneyi](bugfix/report.md) · [İzin ve bağlam düzeltmelerinin ölçümü](audit-fixes/report.md)
+[Ön deneme raporu](report.md) · [Beş görevli karşılaştırma](complex/report.md) · [Tekrar koruması deneyi](bugfix/report.md) · [İzin ve bağlam düzeltmelerinin ölçümü](audit-fixes/report.md) · [Faz 7 sonrası beş görevli ölçüm](phase7/report.md)
 
 Üç terminal ajanı aynı yerel modelle, üç sentetik görevde birer kez denendi. Görevler küçük ve temiz çalışma alanlarında çalıştı. [Görev metinleri ve kabul kontrolleri](cases.py) ile [koşucu](run.py) burada. [Ölçümler ve koşu kayıtları](results/results.json) `results/` altında.
 
@@ -21,6 +21,8 @@ Her koşu yeni bir dizinde başladı. Resume görevinin iki turu aynı çalışm
 macOS, Python 3, Ollama ve önceden indirilmiş `qwen3.5:4b` modeli gerekir. Kullanılan sürümler dsh 0.1.0, Pi 1.9.1 ve OpenCode 2.4.2. Pi resmi npm paketinden geçici dizine kuruldu. dsh için bu repoda bulunan `dist/dsh-darwin-arm64` kullanıldı.
 
 Tek bir dsh derlemesini karşılaştırmak için `--agent dsh --dsh-binary <dosya>` kullanılır. Koşucu bu dosyanın SHA-256 değerini sonuçlara kaydeder.
+
+Davranış değişiklikleri tek koşuyla değerlendirilmez (D-84). `--repeats N` her görev ve ajan için N koşu yapar; çıktı klasörleri `-r<n>` ekini alır. `results.json` içindeki `summary`, görev ve ajan başına geçme sayısını, kabul grubu sayısını ve başarılı görev başına ortalama istek, girdi token'ı ve süreyi verir. dsh koşularında oturum günlükleri (`dsh-log-*.jsonl`) koşu klasörüne kopyalanır ve `note` kayıtlarından neden etiketleri çıkarılır: `repeat`, `no-progress`, `verification-missing`, `test-failure`, `escalation`, `read-dedup`, `review`; adım sınırına ulaşan koşu `max-steps` alır.
 
 ```sh
 pilot_dir=$(mktemp -d /private/tmp/dsh-benchmark.XXXXXX)

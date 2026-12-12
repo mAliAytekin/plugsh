@@ -1,0 +1,20 @@
+
+[tie_order]
+
+[deleted_anchor]
+
+[boundaries]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    raise AssertionError(n)
+AssertionError: 0
+
+[client]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert collect(fetch,1)==[{'id':x} for x in 'abc']
+           ~~~~~~~^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/pagination-dsh/repo/client.py", line 11, in collect
+    items, next_cursor = fetch(cursor=cursor, limit=limit)
+                         ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: fetch() got an unexpected keyword argument 'cursor'

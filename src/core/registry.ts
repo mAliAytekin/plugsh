@@ -38,7 +38,7 @@ function matchesType(value: unknown, expected: string): boolean {
 function invalidArgument(value: unknown, schema: JSONSchema, path: string): string | undefined {
   const types = schema.type === undefined ? [] : [schema.type].flat()
   if (types.length && !types.some((type) => matchesType(value, type))) {
-    return `Geçersiz parametre: ${path} (${types.join(' | ')} bekleniyordu)`
+    return `Invalid parameter: ${path} (expected ${types.join(' | ')})`
   }
   if (Array.isArray(value) && schema.items) {
     for (const [index, item] of value.entries()) {
@@ -48,7 +48,7 @@ function invalidArgument(value: unknown, schema: JSONSchema, path: string): stri
   } else if (value && typeof value === 'object') {
     const args = value as Record<string, unknown>
     for (const key of schema.required ?? []) {
-      if (!Object.hasOwn(args, key)) return `Eksik zorunlu parametre: ${key}`
+      if (!Object.hasOwn(args, key)) return `Missing required parameter: ${key}`
     }
     for (const [key, child] of Object.entries(schema.properties ?? {})) {
       if (!Object.hasOwn(args, key)) continue
@@ -64,6 +64,11 @@ function isReadOnlyTool(tool: ToolDefinition): boolean {
 
 function formatError(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
+}
+
+/** Model-facing English text with a Turkish line for the terminal (D-75). */
+function failure(content: string, display: string): ToolResult {
+  return { content, display, isError: true }
 }
 
 export class ToolRegistry extends Service {
@@ -143,10 +148,11 @@ export class ToolRegistry extends Service {
       !matchesToolPolicy(tool, this.profilePolicy) ||
       !matchesToolPolicy(tool, activePolicy)
     ) {
-      return {
-        content: `Bilinmeyen araç: ${call.function.name}`,
-        isError: true,
-      }
+      const available = t.allowedTools ?? this.list(activePolicy).map((def) => def.name)
+      return failure(
+        `Unknown tool: ${call.function.name}. Available tools: ${available.join(', ') || '(none)'}.`,
+        `Bilinmeyen araç: ${call.function.name}`,
+      )
     }
 
     // Parse JSON arguments
@@ -155,17 +161,17 @@ export class ToolRegistry extends Service {
       const raw = call.function.arguments.trim()
       parsed = raw === '' ? {} : JSON.parse(raw)
     } catch (err) {
-      return {
-        content: `Geçersiz araç argümanları (JSON hatası): ${formatError(err)}`,
-        isError: true,
-      }
+      return failure(
+        `Invalid tool arguments (JSON parse error: ${formatError(err)}). Send the arguments as one JSON object that matches the tool schema.`,
+        `Geçersiz araç argümanları (JSON hatası): ${formatError(err)}`,
+      )
     }
 
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return {
-        content: 'Geçersiz araç argümanları: JSON nesnesi bekleniyordu',
-        isError: true,
-      }
+      return failure(
+        'Invalid tool arguments: expected a JSON object that matches the tool schema.',
+        'Geçersiz araç argümanları: JSON nesnesi bekleniyordu',
+      )
     }
 
     const args = parsed as Record<string, unknown>
@@ -173,10 +179,16 @@ export class ToolRegistry extends Service {
     let subject: string
     try {
       const error = invalidArgument(args, tool.parameters, '')
-      if (error) return { content: error, isError: true }
+      if (error) {
+        const expected = Object.keys(tool.parameters.properties ?? {}).join(', ')
+        return failure(
+          `${error}. Parameters of ${tool.name}: ${expected || '(none)'}; required: ${(tool.parameters.required ?? []).join(', ') || '(none)'}.`,
+          `Geçersiz araç argümanları: ${error}`,
+        )
+      }
       subject = tool.subject?.(args) ?? ''
     } catch (err) {
-      return { content: `Geçersiz araç argümanları: ${formatError(err)}`, isError: true }
+      return failure(`Invalid tool arguments: ${formatError(err)}`, `Geçersiz araç argümanları: ${formatError(err)}`)
     }
 
     const event: ToolEvent = {
@@ -193,26 +205,26 @@ export class ToolRegistry extends Service {
       try {
         const decision = await this.permissionGate(event)
         if (!decision.allow) {
-          return { content: decision.reason, isError: true }
+          return failure(
+            `Permission denied: ${decision.reason}. Do not repeat this call; choose another approach or ask the user.`,
+            decision.reason,
+          )
         }
       } catch (err) {
-        return {
-          content: `İzin kontrolü başarısız: ${formatError(err)}`,
-          isError: true,
-        }
+        return failure(`Permission check failed: ${formatError(err)}`, `İzin kontrolü başarısız: ${formatError(err)}`)
       }
     } else if (!isReadOnlyTool(tool)) {
-      return {
-        content: 'İzin katmanı yüklü değil; bu araç çalıştırılamaz',
-        isError: true,
-      }
+      return failure(
+        'Permission layer is not loaded; this tool cannot run. Only read-only tools are available.',
+        'İzin katmanı yüklü değil; bu araç çalıştırılamaz',
+      )
     }
 
     // Serial tool:before hook for other listeners
     try {
       const denied = await this.ctx.serial('tool:before', event)
       if (typeof denied === 'string') {
-        return { content: denied, isError: true }
+        return failure(`Blocked: ${denied}`, denied)
       }
     } catch (err) {
       this.ctx.logger('tools').warn(`tool:before dinleyici hatası: ${formatError(err)}`)
@@ -229,10 +241,7 @@ export class ToolRegistry extends Service {
       const rawResult = await tool.execute(args, t)
       result = typeof rawResult === 'string' ? { content: rawResult } : rawResult
     } catch (err) {
-      result = {
-        content: `Araç hatası (${tool.name}): ${formatError(err)}`,
-        isError: true,
-      }
+      result = failure(`Tool error (${tool.name}): ${formatError(err)}`, `Araç hatası (${tool.name}): ${formatError(err)}`)
     }
 
     // Notify observers; listener errors must not break the loop

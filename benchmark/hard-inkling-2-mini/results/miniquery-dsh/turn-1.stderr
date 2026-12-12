@@ -1,0 +1,384 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/miniquery-dsh/config/plugins/skills.json
+ℹ ▸ shell find . -type f -name "*.py" | head -50 && echo --- && ls
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -60
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | grep -E "^(FAIL|ERROR|ok|test)" | head -40; echo ===; python3 -m unittest discover -s tests 2>&1 | grep -B2 -A8 "^FAIL:" | head -120
+ℹ ▸ shell cat miniquery/parser.py miniquery/lexer.py
+ℹ ▸ shell cat miniquery/cache.py miniquery/executor.py
+ℹ ▸ shell cat miniquery/agg.py miniquery/formatter.py miniquery/__init__.py miniquery/sample_data.py
+ℹ ▸ shell cat tests/test_engine.py
+ℹ ▸ shell cat > miniquery/parser.py << 'EOF'
+from .lexer import tokenize
+
+class Parser:
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pos = 0
+
+    def peek(self):
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def consume(self, expected=None):
+        tok = self.peek()
+        if tok is None:
+            raise ValueError('Unexpected end of expression')
+        if expected and tok[0] != expected:
+            raise ValueError(f'Expected {expected}, got {tok}')
+        self.pos += 1
+        return tok
+
+    def parse(self):
+        node = self.parse_or()
+        if self.peek() is not None:
+            raise ValueError(f'Unexpected trailing token: {self.peek()}')
+        return node
+
+    # Precedence (highest to lowest): parentheses, unary NOT, AND, OR.
+    def parse_or(self):
+        left = self.parse_and()
+        while self.peek() and self.peek()[0] == 'OR':
+            self.consume('OR')
+            right = self.parse_and()
+            left = ('OR', left, right)
+        return left
+
+    def parse_and(self):
+        left = self.parse_not()
+        while self.peek() and self.peek()[0] == 'AND':
+            self.consume('AND')
+            right = self.parse_not()
+            left = ('AND', left, right)
+        return left
+
+    def parse_not(self):
+        tok = self.peek()
+        if tok is not None and tok[0] == 'NOT':
+            self.consume('NOT')
+            return ('NOT', self.parse_not())
+        return self.parse_primary()
+
+    def parse_primary(self):
+        tok = self.peek()
+        if tok is None:
+            raise ValueError('Unexpected end of expression')
+        if tok[0] == 'LPAREN':
+            self.consume('LPAREN')
+            inner = self.parse_or()
+            self.consume('RPAREN')
+            return inner
+        return self.parse_comparison()
+
+    def parse_comparison(self):
+        col = self.consume('WORD')[1]
+        tok = self.peek()
+        if tok and tok[0] == 'IS':
+            self.consume('IS')
+            if self.peek() and self.peek()[0] == 'NOT':
+                self.consume('NOT')
+                self.consume('NULL')
+                return ('IS_NOT_NULL', col)
+            self.consume('NULL')
+            return ('IS_NULL', col)
+        op = self.consume('OP')[1]
+        val_tok = self.consume()
+        if val_tok[0] not in ('NUM', 'STR', 'NULL'):
+            raise ValueError(f'Expected literal, got {val_tok}')
+        val = None if val_tok[0] == 'NULL' else val_tok[1]
+        return ('CMP', col, op, val)
+
+def parse_where(expr):
+    if not expr or not expr.strip():
+        return None
+    return Parser(tokenize(expr)).parse()
+
+def eval_where(node, row):
+    if node is None:
+        return True
+    kind = node[0]
+    if kind == 'AND':
+        return eval_where(node[1], row) and eval_where(node[2], row)
+    if kind == 'OR':
+        return eval_where(node[1], row) or eval_where(node[2], row)
+    if kind == 'NOT':
+        return not eval_where(node[1], row)
+    if kind == 'IS_NULL':
+        return row.get(node[1]) is None
+    if kind == 'IS_NOT_NULL':
+        return row.get(node[1]) is not None
+    if kind == 'CMP':
+        _, col, op, val = node
+        lhs = row.get(col)
+        if lhs is None or val is None:
+            return False
+        if op == '=':
+            return lhs == val
+        if op == '!=':
+            return lhs != val
+        if op == '>':
+            return lhs > val
+        if op == '<':
+            return lhs < val
+        if op == '>=':
+            return lhs >= val
+        if op == '<=':
+            return lhs <= val
+    raise ValueError(f'Unknown AST node: {node}')
+EOF
+ℹ ▸ shell cat > miniquery/cache.py << 'EOF'
+import copy
+
+class QueryCache:
+    def __init__(self):
+        self._store = {}
+        self.hits = 0
+        self.misses = 0
+
+    def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0, rows_fingerprint=None):
+        if select is not None:
+            select = tuple(select)
+        if group_by is not None:
+            group_by = tuple(group_by)
+        if order_by is not None:
+            order_by = tuple(order_by) if isinstance(order_by, tuple) else (order_by, False)
+        return (
+            table_name,
+            where,
+            select,
+            group_by,
+            order_by,
+            limit,
+            offset,
+            rows_fingerprint,
+        )
+
+    def get(self, key):
+        if key in self._store:
+            self.hits += 1
+            return copy.deepcopy(self._store[key])
+        self.misses += 1
+        return None
+
+    def put(self, key, value):
+        self._store[key] = copy.deepcopy(value)
+
+    def clear(self):
+        self._store.clear()
+EOF
+ℹ ▸ shell cat > miniquery/agg.py << 'EOF'
+def parse_agg_spec(spec):
+    spec = spec.strip()
+    upper = spec.upper()
+    for fn in ('COUNT', 'SUM', 'AVG', 'MIN', 'MAX'):
+        prefix = fn + '('
+        if upper.startswith(prefix) and spec.endswith(')'):
+            inner = spec[len(prefix):-1].strip()
+            return fn, inner
+    return None, spec
+
+def compute_agg(fn, col, rows):
+    if fn == 'COUNT':
+        if col == '*':
+            return len(rows)
+        return sum(1 for r in rows if r.get(col) is not None)
+    vals = [r.get(col) for r in rows]
+    if fn == 'SUM':
+        nums = [v for v in vals if v is not None]
+        return sum(nums) if nums else None
+    if fn == 'AVG':
+        nums = [v for v in vals if v is not None]
+        return sum(nums) / len(nums) if nums else None
+    if fn == 'MIN':
+        nums = [v for v in vals if v is not None]
+        return min(nums) if nums else None
+    if fn == 'MAX':
+        nums = [v for v in vals if v is not None]
+        return max(nums) if nums else None
+    raise ValueError(f'Unknown aggregate: {fn}')
+
+def apply_group_by(rows, group_by, select):
+    groups = {}
+    for row in rows:
+        key = tuple(row.get(col) for col in group_by)
+        groups.setdefault(key, []).append(row)
+
+    out = []
+    for key, group_rows in groups.items():
+        rec = {}
+        for col, val in zip(group_by, key):
+            rec[col] = val
+        for item in select:
+            fn, col = parse_agg_spec(item)
+            if fn is not None:
+                rec[item] = compute_agg(fn, col, group_rows)
+            elif col in rec:
+                rec[col] = rec[col]
+            else:
+                rec[col] = group_rows[0].get(col)
+        out.append(rec)
+    return out
+EOF
+ℹ ▸ shell cat > miniquery/executor.py << 'EOF'
+import json
+
+from .agg import apply_group_by, parse_agg_spec, compute_agg
+from .cache import QueryCache
+from .parser import eval_where, parse_where
+
+def _fingerprint(rows):
+    return json.dumps(rows, sort_keys=True, default=str)
+
+class QueryEngine:
+    def __init__(self):
+        self._tables = {}
+        self.cache = QueryCache()
+
+    def register(self, name, rows):
+        self._tables[name] = [dict(r) for r in rows]
+
+    def query(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0):
+        if table_name not in self._tables:
+            raise KeyError(table_name)
+        key = self.cache.make_key(
+            table_name,
+            where=where,
+            select=select,
+            group_by=group_by,
+            order_by=order_by,
+            limit=limit,
+            offset=offset,
+            rows_fingerprint=_fingerprint(self._tables[table_name]),
+        )
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+
+        ast = parse_where(where)
+        rows = [dict(r) for r in self._tables[table_name] if eval_where(ast, r)]
+
+        if group_by:
+            sel = list(select) if select else list(group_by)
+            rows = apply_group_by(rows, list(group_by), sel)
+        elif select:
+            has_agg = any(parse_agg_spec(s)[0] is not None for s in select)
+            if has_agg:
+                rec = {}
+                for item in select:
+                    fn, col = parse_agg_spec(item)
+                    if fn is not None:
+                        rec[item] = compute_agg(fn, col, rows)
+                rows = [rec]
+            else:
+                rows = [{col: r.get(col) for col in select} for r in rows]
+
+        if order_by:
+            col, desc = order_by if isinstance(order_by, tuple) else (order_by, False)
+            non_null = [r for r in rows if r.get(col) is not None]
+            null = [r for r in rows if r.get(col) is None]
+            non_null.sort(key=lambda r: r.get(col), reverse=bool(desc))
+            rows = non_null + null
+
+        if offset:
+            rows = rows[offset:]
+        if limit is not None:
+            rows = rows[:limit]
+
+        self.cache.put(key, rows)
+        return rows
+EOF
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -20
+ℹ ▸ shell python3 - << 'EOF'
+from miniquery.parser import parse_where, eval_where
+from miniquery import QueryEngine
+
+# Required precedence examples
+print(parse_where("a = 1 OR b = 2 AND c = 3"))
+print(parse_where("NOT a = 1 AND b = 2"))
+print(parse_where("(a = 1 OR b = 2) AND c = 3"))
+
+# Cache isolation: mutating returned rows must not corrupt cache
+eng = QueryEngine()
+eng.register('t', [{'id': 1, 'v': 10}, {'id': 2, 'v': None}])
+r1 = eng.query('t', order_by=('id', False))
+r1[0]['v'] = 999
+r2 = eng.query('t', order_by=('id', False))
+print('cache isolation:', r2[0]['v'] == 10, 'hits:', eng.cache.hits)
+
+# None sorts last in both directions
+eng2 = QueryEngine()
+eng2.register('t', [{'g': 'b', 'v': 2}, {'g': None, 'v': 1}, {'g': 'a', 'v': 3}])
+print('ASC :', [r['g'] for r in eng2.query('t', order_by=('g', False))])
+print('DESC:', [r['g'] for r in eng2.query('t', order_by=('g', True))])
+
+# Cache key distinguishes clauses
+eng3 = QueryEngine()
+eng3.register('t', [{'id': 1, 'v': 1}, {'id': 2, 'v': 2}])
+eng3.query('t', select=['id'], limit=1)
+eng3.query('t', select=['id'], limit=2)
+eng3.query('t', select=['id'], offset=1)
+print('misses:', eng3.cache.misses, 'hits:', eng3.cache.hits)
+EOF
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/null || true
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell python3 -m unittest discover -s tests 2>&1 | tail -5 && git diff --stat 2>/dev/n…

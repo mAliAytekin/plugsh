@@ -1,0 +1,96 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,62 @@
++import csv
++import io
++from datetime import datetime, timezone
++from decimal import Decimal, ROUND_HALF_UP
++
++REQUIRED_FIELDS = ("timestamp", "currency", "amount", "id")
++
++
++def parse_timestamp(value):
++    """Parse an ISO-8601 timestamp and normalize it to UTC."""
++    value = value.strip()
++    if value.endswith(("Z", "z")):
++        value = value[:-1] + "+00:00"
++    moment = datetime.fromisoformat(value)
++    if moment.tzinfo is None:
++        raise ValueError("timestamp is missing a UTC offset: %r" % value)
++    return moment.astimezone(timezone.utc)
++
++
++def to_cents(amount):
++    """Round a Decimal (or numeric string) to signed integer cents, HALF_UP."""
++    if not isinstance(amount, Decimal):
++        amount = Decimal(str(amount))
++    return int((amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Yield (timestamp, currency, amount, id) rows from CSV text.
++
++    Fields are located by header name, so column order is not significant.
++    Standard CSV quoting rules and CRLF line endings are supported.
++    Currency is stripped and upper-cased; amount is a Decimal.
++    """
++    if text.startswith("\ufeff"):
++        text = text[1:]
++
++    stream = io.StringIO(text, newline="")
++    reader = csv.reader(stream)
++    try:
++        header = next(reader)
++    except StopIteration:
++        return
++
++    names = [name.strip() for name in header]
++    index = {name: position for position, name in enumerate(names)}
++    try:
++        positions = [index[name] for name in REQUIRED_FIELDS]
++    except KeyError as exc:
++        raise ValueError("missing required CSV field: %s" % exc) from None
++
++    for row in reader:
++        if not row or all(not cell.strip() for cell in row):
++            continue
++        if len(row) < len(names):
++            row = row + [""] * (len(names) - len(row))
++        stamp, currency, amount, payment_id = (row[position] for position in positions)
++        yield (
++            stamp.strip(),
++            currency.strip().upper(),
++            Decimal(amount.strip()),
++            payment_id.strip(),
++        )
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,21 @@
+-from parser import payments
++from parser import payments, parse_timestamp, to_cents
++
+ 
+ def summarize(csv_text):
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    seen = {}
++
++    for stamp, currency, amount, payment_id in payments(csv_text):
++        instant = parse_timestamp(stamp)
++        cents = to_cents(amount)
++
++        if payment_id in seen:
++            if seen[payment_id] != (instant, currency, cents):
++                raise ValueError("conflicting reuse of id: %r" % payment_id)
++            continue
++        seen[payment_id] = (instant, currency, cents)
++
++        group = instant.strftime("%Y-%m") + "|" + currency
++        totals[group] = totals.get(group, 0) + cents
++
+     return totals

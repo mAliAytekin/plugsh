@@ -1,0 +1,32 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell echo '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}' | python cli.py
+ℹ ▸ shell echo '{"version": 2, "limits": {"timeout_ms": 3000}, "labels": ["x", "y"]}' | python cli.py
+ℹ ▸ shell echo '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"], "--json"}' | python cli.py --json
+⚠ ↳ shell: çıkış kodu 2
+ℹ ▸ shell echo 'invalid json' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell echo '{"version": 99}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ edit_file /private/tmp/dsh-bench-d86-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell echo '{"version": 99}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell echo '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}' | python cli.py --json; echo "Exit code: $?"

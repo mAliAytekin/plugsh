@@ -1,0 +1,35 @@
+Now I'll implement the sliding window rate limiter with endpoint scoping:
+Now update `cli.py` to pass through optional `"endpoint"`:
+Now let me run the unit tests and verify the new functionality:
+The implementation is working correctly. Let me verify the key behaviors:
+
+- **Sliding window**: t=1.0 and t=2.0 expire by t=15.0 (since 15-10=5), allowing a new burst of 2 requests
+- **Burst**: capacity = limit + burst = 2 + 0 = 2, correctly enforced
+- **Endpoint isolation**: ep1 and ep2 have independent counters (ep1 at capacity, ep2 gets allowed)
+- **Audit format**: includes `endpoint` key (with `null` value when not provided)
+
+Let me run the unit tests one more time:
+The implementation is complete. Here's a summary of the changes:
+
+### `ratelimit/limiter.py` - Switched to exact sliding window
+- **Sliding window**: Counts accepted requests where `now - window_sec < t <= now` (boundary double-burst impossible)
+- **Expires old timestamps** each call: keeps only `t` where `t > now - window_sec`
+- **`remaining = (limit + burst) - active_count_after_decision`** - correctly reflects capacity minus active requests
+- **Endpoint scoping**: `_scope_key(key, endpoint)` - when `endpoint` is provided, limits per `(key, endpoint)` independently; when `None`, limits by `key` as before
+- **ValueError** validation preserved for nonpositive `limit`/`window_sec` and negative `burst`
+
+### `ratelimit/audit.py` - No changes needed
+- Already appends JSONL entries; the new code includes the `"endpoint"` key
+
+### `cli.py` - Passes through optional `"endpoint"`
+- Reads optional `"endpoint"` from input events
+- Passes it to `limiter.allow(key, ts, endpoint=endpoint)`
+- Includes `"endpoint"` in output JSON when not `None`
+
+### Verified behaviors:
+- **Sliding window**: entries expire correctly (e.g., t=1.0,2.0 expired by t=15.0 with 10s window)
+- **Burst**: capacity = limit + burst enforced correctly
+- **Endpoint isolation**: different endpoints have independent counters
+- **Audit format**: includes `"endpoint"` (with `null` value when not provided)
+- **CLI stdin/stdout round-trip**: works with and without endpoint fields
+- **Unit tests**: pass

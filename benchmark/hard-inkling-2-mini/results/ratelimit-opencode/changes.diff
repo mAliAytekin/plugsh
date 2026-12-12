@@ -1,0 +1,154 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,38 @@
++import argparse
++import json
+ import sys
+ 
++from ratelimit import RateLimiter
++
++
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser(description='Sliding-window rate limiter over JSONL stdin.')
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', type=str, default=None)
++    parser.add_argument('--stats', action='store_true',
++                        help='Print only a final JSON stats object instead of per-event lines.')
++    args = parser.parse_args(argv)
++
++    limiter = RateLimiter(args.limit, args.window, burst=args.burst, audit_path=args.audit)
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event['key']
++        ts = event['ts']
++        endpoint = event.get('endpoint')
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        if not args.stats:
++            print(json.dumps({'key': key, 'ts': ts, 'allowed': allowed, 'remaining': remaining}))
++
++    if args.stats:
++        print(json.dumps(limiter.stats()))
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,12 @@
+-# Implement JSONL audit logging here.
++import json
++
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if not self.path:
++            return
++        with open(self.path, 'a') as f:
++            f.write(json.dumps(entry) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,90 @@
+-# Implement RateLimiter here.
++from collections import deque
++
++from .audit import AuditLogger
++
++_SWEEP_INTERVAL = 256
++
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError('limit must be positive')
++        if window_sec <= 0:
++            raise ValueError('window_sec must be positive')
++        if burst < 0:
++            raise ValueError('burst must be nonnegative')
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        self._hits = {}
++        self._audit = AuditLogger(audit_path) if audit_path else None
++        self._allowed = 0
++        self._denied = 0
++        self._last_now = None
++        self._calls = 0
++
++    def allow(self, key, now, endpoint=None):
++        scope = (key, endpoint) if endpoint is not None else (key, None)
++        cutoff = now - self.window_sec
++        hits = self._hits.get(scope)
++        if hits is None:
++            hits = deque()
++            self._hits[scope] = hits
++        else:
++            hits = deque(t for t in hits if t > cutoff)
++            self._hits[scope] = hits
++        active = sum(1 for t in hits if t <= now)
++        if active < self.capacity:
++            hits.append(now)
++            allowed = True
++            self._allowed += 1
++            remaining = max(0, self.capacity - (active + 1))
++        else:
++            allowed = False
++            self._denied += 1
++            remaining = 0
++            if not hits:
++                del self._hits[scope]
++        self._last_now = now
++        self._calls += 1
++        if self._calls % _SWEEP_INTERVAL == 0:
++            self._sweep(now)
++        if self._audit is not None:
++            self._audit.record({
++                'ts': float(now),
++                'key': str(key),
++                'allowed': bool(allowed),
++                'remaining': int(remaining),
++                'endpoint': endpoint,
++            })
++        return allowed, remaining
++
++    def _sweep(self, now):
++        cutoff = now - self.window_sec
++        for scope in list(self._hits):
++            hits = self._hits[scope]
++            hits = deque(t for t in hits if t > cutoff)
++            if hits:
++                self._hits[scope] = hits
++            else:
++                del self._hits[scope]
++
++    def active_keys(self, now):
++        cutoff = now - self.window_sec
++        count = 0
++        for hits in self._hits.values():
++            for t in hits:
++                if cutoff < t <= now:
++                    count += 1
++                    break
++        return count
++
++    def stats(self):
++        if self._last_now is None:
++            return {'allowed': self._allowed, 'denied': self._denied, 'active_keys': 0}
++        return {
++            'allowed': self._allowed,
++            'denied': self._denied,
++            'active_keys': self.active_keys(self._last_now),
++        }

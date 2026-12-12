@@ -1,0 +1,26 @@
+Now I have a clear picture of the existing code. Let me implement the three files.
+Now let me run the tests to verify:
+Good, the basic test passes. Let me also do a quick functional verification:
+Now let me test the audit functionality:
+Audit logging works correctly. Let me test the CLI:
+All functionality is working correctly. Let me run the unit tests once more to confirm:
+The implementation is complete and verified. Here's a summary of what was implemented:
+
+### `ratelimit/audit.py`
+- `AuditLogger` class that appends one JSON line per `allow()` call when `audit_path` is provided
+- Keys: `ts` (float), `key` (str), `allowed` (bool), `remaining` (int)
+
+### `ratelimit/limiter.py`
+- `RateLimiter(limit, window_sec, burst=0, audit_path=None)` with validation:
+  - `ValueError` for nonpositive `limit` or `window_sec`, or negative `burst`
+- `allow(key, now)` returns `(allowed: bool, remaining: int)`
+- Fixed window: `int(now // window_sec)` resets the bucket to `limit + burst`
+- Decrements remaining on acceptance (minimum 0); remaining is `0` on rejection
+
+### `cli.py`
+- Accepts `--limit`, `--window`, `--burst`, `--audit` arguments
+- Reads JSONL from stdin `{"key": "...", "ts": 1.0}` and prints `{"key": "...", "ts": 1.0, "allowed": true/false, "remaining": ...}`
+
+### Verification
+- `python3 -m unittest discover -s tests` passes
+- Functional tests confirm: window reset, burst capacity, ValueError rejection, audit logging, and CLI stdin/stdout round-trip all work correctly

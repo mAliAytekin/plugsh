@@ -1,0 +1,10 @@
+Now I understand the current state. The dependency planner needs to be fixed with several requirements:
+
+1. Return only requested targets and their transitive prerequisites (each once, prerequisites first)
+2. When multiple nodes are ready, choose lexicographically smallest
+3. Ignore unrelated invalid graph entries
+4. Raise ValueError for reachable missing nodes or cycles
+5. Handle duplicate targets and edges
+6. CLI: accept JSON graph on stdin, targets on argv; print JSON plan or exit 2 with empty stdout
+
+Let me fix both files:

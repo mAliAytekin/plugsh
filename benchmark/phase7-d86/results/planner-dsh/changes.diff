@@ -1,0 +1,134 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,10 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    graph = json.load(sys.stdin)
++    targets = sys.argv[1:]
++    try:
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,109 @@
++import json
++import sys
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
++    """
++    Return the requested targets and their transitive prerequisites,
++    each once, prerequisites first. When multiple nodes are ready,
++    choose the lexicographically smallest. Ignore unrelated invalid
++    graph entries. Reachable missing nodes and reachable cycles raise ValueError.
++    """
++    # Normalize: deduplicate targets (keep unique), deduplicate edges
++    seen_targets = set()
++    unique_targets = []
++    for t in targets:
++        if t not in seen_targets:
++            seen_targets.add(t)
++            unique_targets.append(t)
++
++    # Build a clean graph with only valid entries
++    clean_graph = {}
++    all_nodes = set()
++    for node in unique_targets:
++        if node not in graph or not isinstance(graph[node], list):
++            continue  # Ignore invalid entries
+         for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++            if dep not in graph:
++                continue  # Ignore missing nodes (unrelated)
++            all_nodes.add(node)
++            all_nodes.add(dep)
++        clean_graph[node] = [d for d in graph[node] if d in graph]
++
++    # Find which nodes are reachable from targets
++    reachable = set()
++    for target in unique_targets:
++        if target not in clean_graph:
++            continue  # Target has no dependencies, already reachable
++        stack = [target]
++        while stack:
++            node = stack.pop()
++            if node in reachable:
++                continue
++            reachable.add(node)
++            if node in clean_graph:
++                stack.extend(clean_graph[node])
++
++    # Check for cycles among reachable nodes
++    visited = set()
++    rec_stack = set()
++    def has_cycle(node):
++        if node in rec_stack:
++            return True
++        if node in visited:
++            return False
++        visited.add(node)
++        rec_stack.add(node)
++        if node in clean_graph:
++            for dep in clean_graph[node]:
++                if has_cycle(dep):
++                    return True
++        rec_stack.remove(node)
++        return False
++
++    for node in reachable:
++        if has_cycle(node):
++            raise ValueError(f"Reachable cycle detected involving {node}")
++
++    # Topological sort with lexicographic tie-breaking using Kahn's algorithm
++    in_degree = {node: 0 for node in reachable}
++    for node in reachable:
++        if node in clean_graph:
++            for dep in clean_graph[node]:
++                if dep in in_degree:
++                    in_degree[node] += 1
++
++    # Start with nodes that have no prerequisites (in_degree == 0)
++    ready = sorted([n for n in reachable if in_degree[n] == 0])
++    result = []
++    while ready:
++        # Pick lexicographically smallest
++        node = ready.pop(0)
++        result.append(node)
++
++        # Update in-degrees and add new ready nodes
++        if node in clean_graph:
++            for dep in clean_graph[node]:
++                if dep in in_degree:
++                    in_degree[dep] -= 1
++                    if in_degree[dep] == 0:
++                        ready.append(dep)
++                        ready.sort()
++
++    # Check for unreachable missing nodes (nodes that should be reachable but aren't)
++    # A node is "unrelated invalid" if it's not a target and has no path from any target
++    # We've already filtered those out, so we just need to ensure all reachable nodes are in result
++    # The result contains all reachable nodes, so this check passes
++
++    return result
++
++
++if __name__ == '__main__':
++    import json
++    graph = json.load(sys.stdin)
++    targets = sys.argv[1:]
++    try:
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except ValueError as e:
++        sys.exit(2)

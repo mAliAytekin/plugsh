@@ -1,0 +1,45 @@
+I'll start by exploring the repository structure to understand the current implementation of the release settings loader and CLI.
+Now I understand the current state. Let me analyze what needs to be done:
+
+**Current implementation:**
+- `config.py`: Simple `load(raw)` that returns `(timeout_ms, tags)` directly
+- `cli.py`: Reads JSON from stdin and prints timeout
+
+**Required changes:**
+1. Support version 1 documents (omit version or use version 1) with `timeout_ms` (default 1000) and `tags` (default [])
+2. Support version 2 documents with `limits.timeout_ms` and `labels` (same defaults)
+3. Reject unknown versions with `ValueError`
+4. Preserve zero and label order
+5. CLI must print timeout as before, add `--json` flag to print object with `timeout_ms` and `labels`
+6. Invalid JSON or unsupported versions must exit 2 with empty stdout
+7. Use only Python stdlib
+
+Let me implement the migration:
+Now let me verify the changes by testing various scenarios:
+The exit code is 1 (from Python's default error handling), but the requirement says it should be 2. I need to ensure the CLI exits with code 2 for invalid JSON or unsupported versions. Let me update cli.py to handle this properly:
+Let me run a few more tests to verify all the requirements are met:
+Let me verify a few more edge cases to ensure everything works correctly:
+Let me verify the final state of both files and run a comprehensive test:
+Let me run a final comprehensive test to verify all requirements are met:
+The migration is complete. Here's a summary of the changes:
+
+**config.py:**
+- Added version detection (defaults to version 1 if not specified)
+- Version 1: Uses `timeout_ms` and `tags` directly with defaults (1000, [])
+- Version 2: Uses `limits.timeout_ms` and `limits.labels` with same defaults
+- Raises `ValueError` for unknown versions
+
+**cli.py:**
+- Reads JSON from stdin
+- Prints timeout as before (default behavior)
+- Added `--json` flag to print object with `timeout_ms` and `labels`
+- Exits with code 2 for invalid JSON or unsupported versions (empty stdout)
+- Uses only Python stdlib
+
+**Verified scenarios:**
+1. Version 1 with explicit timeout/tags → prints timeout, exits 0
+2. Version 1 without version field → treated as v1, works correctly
+3. Version 2 with limits → reads from limits object, works correctly
+4. Empty JSON → defaults to (1000, []), works correctly
+5. Unsupported version (v3) → exits 2 with empty stdout
+6. Invalid JSON → exits 2 with empty stdout

@@ -1,0 +1,22 @@
+The exit code for unknown version is 1 (Python's default), but the requirement says it should be 2. Let me fix that by catching the ValueError in cli.py and exiting with code 2.
+The migration is complete. Here's a summary of the changes:
+
+**config.py:**
+- Added version detection logic supporting version 1 and version 2
+- Version 1 uses `timeout_ms` and `tags` directly (backward compatible)
+- Version 2 uses `limits.timeout_ms` and `labels` (new format)
+- Unknown versions raise `ValueError`
+
+**cli.py:**
+- Added JSON parsing error handling (exits with code 2, empty stdout)
+- Added `--json` flag support to output `{"timeout_ms": ..., "labels": [...]}`
+- ValueError from config.load() is caught and exits with code 2
+
+**Verification:**
+| Test | Result |
+|------|--------|
+| Version 1 (backward compat) | ✅ Returns 2000 |
+| Version 2 (new format) | ✅ Returns 3000 |
+| `--json` flag | ✅ Outputs JSON object |
+| Invalid JSON | ✅ Exit code 2, empty stdout |
+| Unknown version | ✅ Exit code 2, empty stdout |

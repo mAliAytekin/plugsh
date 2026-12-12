@@ -1,0 +1,203 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,57 @@
++import argparse
++import json
+ import sys
+ 
++from ratelimit import RateLimiter
++
++
++def build_parser():
++    parser = argparse.ArgumentParser(description="Sliding-window rate limiter")
++    parser.add_argument("--limit", type=int, required=True)
++    parser.add_argument("--window", type=float, required=True)
++    parser.add_argument("--burst", type=int, default=0)
++    parser.add_argument("--audit", default=None)
++    parser.add_argument("--stats", action="store_true")
++    return parser
++
++
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = build_parser()
++    args = parser.parse_args(argv)
+ 
+-if __name__ == '__main__':
++    try:
++        limiter = RateLimiter(
++            args.limit,
++            args.window,
++            burst=args.burst,
++            audit_path=args.audit,
++        )
++    except ValueError as exc:
++        parser.error(str(exc))
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event["key"]
++        ts = float(event["ts"])
++        endpoint = event.get("endpoint")
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        if not args.stats:
++            print(json.dumps({
++                "key": key,
++                "ts": ts,
++                "endpoint": endpoint,
++                "allowed": allowed,
++                "remaining": remaining,
++            }))
++
++    if args.stats:
++        print(json.dumps(limiter.stats()))
++
++    return 0
++
++
++if __name__ == "__main__":
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,19 @@
+-# Implement JSONL audit logging here.
++import json
++import os
++
++
+ class AuditLogger:
++    """Append JSONL audit records to a file, if a path is configured."""
++
+     def __init__(self, path=None):
+         self.path = path
++        if path:
++            parent = os.path.dirname(os.path.abspath(path))
++            if parent:
++                os.makedirs(parent, exist_ok=True)
+ 
+     def record(self, entry):
+-        pass
++        if not self.path:
++            return
++        with open(self.path, "a", encoding="utf-8") as fh:
++            fh.write(json.dumps(entry, sort_keys=True) + "\n")
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,112 @@
+-# Implement RateLimiter here.
++import heapq
++from bisect import bisect_right, insort
++
++from .audit import AuditLogger
++
++
+ class RateLimiter:
++    """Exact sliding-window rate limiter.
++
++    For each scope, accepted timestamps ``t`` count against a request at
++    ``now`` when ``now - window_sec < t <= now``. The maximum number of
++    accepted requests in any sliding window is ``limit + burst``.
++
++    Expired timestamps are evicted using a global min-heap ordered by
++    timestamp, so cleanup is amortized O(log n) per accepted request rather
++    than a full scan of every key on every call.
++    """
++
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError("limit must be positive")
++        if window_sec <= 0:
++            raise ValueError("window_sec must be positive")
++        if burst < 0:
++            raise ValueError("burst must be non-negative")
++
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        self.audit = AuditLogger(audit_path)
++
++        # scope -> sorted list of accepted timestamps
++        self._accepted = {}
++        # (timestamp, sequence, scope) min-heap used for global eviction
++        self._expiry_heap = []
++        self._sequence = 0
++
++        self._latest_now = None
++        self._allowed_count = 0
++        self._denied_count = 0
++
++    def _scope(self, key, endpoint):
++        if endpoint is None:
++            return ("key", key)
++        return ("key_endpoint", key, endpoint)
++
++    def _expire(self, now):
++        """Drop timestamps at or before ``now - window_sec`` and empty keys."""
++        lower = now - self.window_sec
++        heap = self._expiry_heap
++        accepted = self._accepted
++
++        while heap and heap[0][0] <= lower:
++            _, _, scope = heapq.heappop(heap)
++            timestamps = accepted.get(scope)
++            if not timestamps:
++                continue
++            index = bisect_right(timestamps, lower)
++            if index:
++                del timestamps[:index]
++            if not timestamps:
++                del accepted[scope]
++
++    def allow(self, key, now, endpoint=None):
++        now = float(now)
++        self._latest_now = now
++        self._expire(now)
++
++        scope = self._scope(key, endpoint)
++        timestamps = self._accepted.setdefault(scope, [])
++        active = bisect_right(timestamps, now)
++
++        if active < self.capacity:
++            insort(timestamps, now)
++            self._sequence += 1
++            heapq.heappush(self._expiry_heap, (now, self._sequence, scope))
++            self._allowed_count += 1
++            allowed = True
++            remaining = max(0, self.capacity - (active + 1))
++        else:
++            self._denied_count += 1
++            allowed = False
++            remaining = 0
++
++        self.audit.record({
++            "ts": now,
++            "key": str(key),
++            "endpoint": endpoint,
++            "allowed": allowed,
++            "remaining": remaining,
++        })
++
++        return allowed, remaining
++
++    def active_keys(self, now):
++        """Number of keys with an active timestamp in ``(now-window, now]``."""
++        now = float(now)
++        self._expire(now)
++        return sum(
++            1
++            for timestamps in self._accepted.values()
++            if timestamps and timestamps[0] <= now
++        )
++
++    def stats(self):
++        now = self._latest_now if self._latest_now is not None else 0.0
++        return {
++            "allowed": self._allowed_count,
++            "denied": self._denied_count,
++            "active_keys": self.active_keys(now),
++        }

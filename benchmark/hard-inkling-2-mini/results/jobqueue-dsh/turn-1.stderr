@@ -1,0 +1,344 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/plugins/skills.json
+ℹ ▸ shell find . -type f -not -path './.git/*' | head -50 && echo --- && cat README.md 2>/dev/null | head -50
+ℹ ▸ shell for f in jobqueue/*.py cli.py tests/*.py; do echo "===== $f ====="; cat "$f"; done
+ℹ ▸ shell cat jobqueue/config.py jobqueue/retry.py jobqueue/storage.py jobqueue/models.py jobqueue/validators.py jobqueue/metrics.py jobqueue/worker.py jobqueue/queue.py jobqueue/__init__.py cli.py tests/test_legacy.py
+ℹ ▸ shell cat > jobqueue/retry.py << 'EOF'
+from .config import DEFAULT_BASE_DELAY, DEFAULT_MAX_DELAY
+
+def next_delay(attempt, base_delay=DEFAULT_BASE_DELAY, max_delay=DEFAULT_MAX_DELAY):
+    if attempt < 1:
+        raise ValueError('attempt must be >= 1')
+    return min(float(base_delay) * (2 ** (attempt - 1)), float(max_delay))
+EOF
+cat > jobqueue/models.py << 'EOF'
+from .config import DEFAULT_TENANT, DEFAULT_MAX_ATTEMPTS, DEFAULT_BASE_DELAY
+
+def make_job(job_id, payload, created_at=0.0, tenant_id=DEFAULT_TENANT,
+             max_attempts=DEFAULT_MAX_ATTEMPTS, base_delay=DEFAULT_BASE_DELAY,
+             next_run_at=0.0):
+    return {
+        'job_id': job_id,
+        'payload': dict(payload),
+        'status': 'pending',
+        'attempts': 0,
+        'created_at': float(created_at),
+        'last_error': None,
+        'tenant_id': tenant_id,
+        'max_attempts': int(max_attempts),
+        'base_delay': float(base_delay),
+        'next_run_at': float(next_run_at) if next_run_at is not None else None,
+    }
+EOF
+cat > jobqueue/storage.py << 'EOF'
+import json
+from pathlib import Path
+
+from .config import DEFAULT_TENANT, DEFAULT_MAX_ATTEMPTS, DEFAULT_BASE_DELAY
+
+def _normalize_job(job):
+    job.setdefault('tenant_id', DEFAULT_TENANT)
+    job.setdefault('max_attempts', DEFAULT_MAX_ATTEMPTS)
+    job.setdefault('base_delay', DEFAULT_BASE_DELAY)
+    job.setdefault('next_run_at', 0.0)
+    job.setdefault('created_at', 0.0)
+    job.setdefault('attempts', 0)
+    job.setdefault('status', 'pending')
+    job.setdefault('last_error', None)
+    job.setdefault('payload', {})
+    return job
+
+def load_state(path):
+    p = Path(path)
+    if not p.exists():
+        return {'version': 1, 'jobs': []}
+    state = json.loads(p.read_text(encoding='utf-8'))
+    jobs = state.get('jobs', [])
+    state['jobs'] = [_normalize_job(j) for j in jobs]
+    return state
+
+def save_state(path, state):
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(state, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+EOF
+cat > jobqueue/worker.py << 'EOF'
+from .config import DEFAULT_TENANT
+
+def run_once(queue, handler, now=0.0, tenant_id=DEFAULT_TENANT):
+    job = queue.claim(now=now, tenant_id=tenant_id)
+    if job is None:
+        return None
+    try:
+        handler(job)
+    except Exception as exc:
+        return queue.fail(job['job_id'], str(exc), now=now, tenant_id=tenant_id)
+    return queue.complete(job['job_id'], tenant_id=tenant_id)
+EOF
+echo done
+ℹ ▸ shell cat > jobqueue/queue.py << 'EOF'
+from .config import DEFAULT_TENANT, DEFAULT_MAX_ATTEMPTS, DEFAULT_BASE_DELAY
+from .models import make_job
+from .retry import next_delay
+from .storage import load_state, save_state
+from .validators import validate_job_id, validate_payload, validate_tenant_id
+
+class JobQueue:
+    def __init__(self, state_path):
+        self.state_path = str(state_path)
+        self._state = load_state(self.state_path)
+
+    def _save(self):
+        save_state(self.state_path, self._state)
+
+    def _tenant_jobs(self, tenant_id):
+        return [j for j in self._state['jobs'] if j.get('tenant_id', DEFAULT_TENANT) == tenant_id]
+
+    def enqueue(self, job_id, payload, *, tenant_id=DEFAULT_TENANT,
+                max_attempts=DEFAULT_MAX_ATTEMPTS, base_delay=DEFAULT_BASE_DELAY,
+                now=0.0):
+        validate_job_id(job_id)
+        validate_payload(payload)
+        validate_tenant_id(tenant_id)
+        for existing in self._tenant_jobs(tenant_id):
+            if existing['job_id'] == job_id and existing['status'] in ('pending', 'running', 'dead'):
+                raise ValueError(f'duplicate job_id: {job_id}')
+        job = make_job(job_id, payload, created_at=now, tenant_id=tenant_id,
+                       max_attempts=max_attempts, base_delay=base_delay,
+                       next_run_at=now)
+        self._state['jobs'].append(job)
+        self._save()
+        return dict(job)
+
+    def get(self, job_id, *, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        for job in self._tenant_jobs(tenant_id):
+            if job['job_id'] == job_id:
+                return dict(job)
+        return None
+
+    def claim(self, now=0.0, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        pending = [j for j in self._tenant_jobs(tenant_id)
+                   if j['status'] == 'pending' and (j.get('next_run_at') or 0.0) <= now]
+        pending.sort(key=lambda j: (j['created_at'], j['job_id']))
+        if not pending:
+            return None
+        job = pending[0]
+        job['status'] = 'running'
+        job['attempts'] += 1
+        self._save()
+        return dict(job)
+
+    def complete(self, job_id, *, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        for job in self._tenant_jobs(tenant_id):
+            if job['job_id'] == job_id:
+                job['status'] = 'done'
+                self._save()
+                return dict(job)
+        raise KeyError(job_id)
+
+    def fail(self, job_id, error, *, now=0.0, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        for job in self._tenant_jobs(tenant_id):
+            if job['job_id'] == job_id:
+                job['last_error'] = str(error)
+                if job['attempts'] >= job.get('max_attempts', DEFAULT_MAX_ATTEMPTS):
+                    job['status'] = 'dead'
+                    job['next_run_at'] = None
+                else:
+                    job['status'] = 'pending'
+                    job['next_run_at'] = now + next_delay(
+                        job['attempts'], job.get('base_delay', DEFAULT_BASE_DELAY))
+                self._save()
+                return dict(job)
+        raise KeyError(job_id)
+
+    def list_jobs(self, status=None, *, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        jobs = list(self._tenant_jobs(tenant_id))
+        if status is not None:
+            jobs = [j for j in jobs if j['status'] == status]
+        jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
+        return [dict(j) for j in jobs]
+
+    def list_dlq(self, tenant_id=DEFAULT_TENANT):
+        validate_tenant_id(tenant_id)
+        jobs = [j for j in self._tenant_jobs(tenant_id) if j['status'] == 'dead']
+        jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
+        return [dict(j) for j in jobs]
+EOF
+echo done
+ℹ ▸ shell cat > cli.py << 'EOF'
+import argparse
+import json
+import sys
+from jobqueue import JobQueue
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--state', required=True)
+    parser.add_argument('--tenant', default='default')
+    sub = parser.add_subparsers(dest='cmd', required=True)
+
+    p_enq = sub.add_parser('enqueue')
+    p_enq.add_argument('job_id')
+    p_enq.add_argument('payload')
+    p_enq.add_argument('--now', type=float, default=0.0)
+    p_enq.add_argument('--max-attempts', type=int, default=3)
+    p_enq.add_argument('--base-delay', type=float, default=1.0)
+
+    p_claim = sub.add_parser('claim')
+    p_claim.add_argument('--now', type=float, default=0.0)
+
+    p_done = sub.add_parser('complete')
+    p_done.add_argument('job_id')
+
+    p_fail = sub.add_parser('fail')
+    p_fail.add_argument('job_id')
+    p_fail.add_argument('error')
+    p_fail.add_argument('--now', type=float, default=0.0)
+
+    p_list = sub.add_parser('list')
+    p_list.add_argument('--status', default=None)
+
+    sub.add_parser('dlq')
+
+    args = parser.parse_args(argv)
+    q = JobQueue(args.state)
+    if args.cmd == 'enqueue':
+        out = q.enqueue(args.job_id, json.loads(args.payload),
+                        tenant_id=args.tenant,
+                        max_attempts=args.max_attempts,
+                        base_delay=args.base_delay,
+                        now=args.now)
+    elif args.cmd == 'claim':
+        out = q.claim(now=args.now, tenant_id=args.tenant)
+    elif args.cmd == 'complete':
+        out = q.complete(args.job_id, tenant_id=args.tenant)
+    elif args.cmd == 'fail':
+        out = q.fail(args.job_id, args.error, now=args.now, tenant_id=args.tenant)
+    elif args.cmd == 'list':
+        out = q.list_jobs(status=args.status, tenant_id=args.tenant)
+    elif args.cmd == 'dlq':
+        out = q.list_dlq(tenant_id=args.tenant)
+    else:
+        return 2
+    print(json.dumps(out))
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())
+EOF
+python3 -m unittest discover -s tests
+ℹ ▸ shell TMP=/private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/sessions/repo-20261212-7990b73e/tmp
+mkdir -p "$TMP"
+cat > "$TMP/check.py" << 'EOF'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, '.')
+from jobqueue import JobQueue, run_once
+from jobqueue.retry import next_delay
+
+# retry
+assert next_delay(1, 1.0) == 1.0
+assert next_delay(2, 1.0) == 2.0
+assert next_delay(3, 1.0) == 4.0
+assert next_delay(10, 1.0) == 60.0
+assert next_delay(1, 2.0, 5.0) == 2.0
+try:
+    next_delay(0); assert False
+except ValueError: pass
+
+path = Path('/private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/sessions/repo-20261212-7990b73e/tmp/state.json')
+path.unlink(missing_ok=True)
+q = JobQueue(path)
+
+# tenant isolation
+j1 = q.enqueue('j1', {'x': 1}, tenant_id='acme', now=1.0)
+j2 = q.enqueue('j1', {'x': 2}, tenant_id='other', now=1.0)
+assert j1['tenant_id'] == 'acme' and j2['tenant_id'] == 'other'
+assert q.get('j1', tenant_id='acme')['payload'] == {'x': 1}
+assert q.get('j1', tenant_id='other')['payload'] == {'x': 2}
+
+# duplicate active/dead rejected per tenant
+try:
+    q.enqueue('j1', {'x': 3}, tenant_id='acme'); assert False
+except ValueError: pass
+# done job can be re-enqueued
+c = q.claim(now=1.0, tenant_id='acme')
+assert c['job_id'] == 'j1' and c['attempts'] == 1 and c['status'] == 'running'
+q.complete('j1', tenant_id='acme')
+j3 = q.enqueue('j1', {'x': 4}, tenant_id='acme', now=2.0)
+assert j3['status'] == 'pending'
+
+# backoff + DLQ
+q2 = JobQueue(path)
+q2.enqueue('r1', {'n': 1}, tenant_id='acme', max_attempts=2, base_delay=1.0, now=0.0)
+cl = q2.claim(now=0.0, tenant_id='acme')
+assert cl['attempts'] == 1
+f1 = q2.fail('r1', 'boom', now=1.0, tenant_id='acme')
+assert f1['status'] == 'pending' and f1['next_run_at'] == 2.0 and f1['last_error'] == 'boom'
+# not eligible yet
+assert q2.claim(now=1.5, tenant_id='acme') is None
+cl2 = q2.claim(now=2.0, tenant_id='acme')
+assert cl2['attempts'] == 2
+f2 = q2.fail('r1', 'boom2', now=3.0, tenant_id='acme')
+assert f2['status'] == 'dead' and f2['next_run_at'] is None
+dlq = q2.list_dlq(tenant_id='acme')
+assert [j['job_id'] for j in dlq] == ['r1']
+assert q2.list_dlq(tenant_id='other') == []
+
+# legacy file without new fields
+legacy = Path('/private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/sessions/repo-20261212-7990b73e/tmp/legacy.json')
+legacy.write_text(json.dumps({'version': 1, 'jobs': [{'job_id': 'old', 'payload': {'a': 1}, 'status': 'pending', 'attempts': 0, 'created_at': 0.0, 'last_error': None}]}))
+ql = JobQueue(legacy)
+assert ql.get('old')['tenant_id'] == 'default'
+assert ql.get('old')['max_attempts'] == 3
+assert ql.get('old')['base_delay'] == 1.0
+assert ql.get('old')['next_run_at'] == 0.0
+cl = ql.claim(now=0.0)
+assert cl['job_id'] == 'old'
+
+# worker with tenant
+qw = JobQueue(path)
+qw.enqueue('w', {'v': 5}, tenant_id='acme', now=0.0)
+seen = []
+res = run_once(qw, lambda j: seen.append(j['payload']['v']), now=0.0, tenant_id='acme')
+assert seen == [5] and res['status'] == 'done'
+
+print('ALL CHECKS PASSED')
+EOF
+python3 "$TMP/check.py"
+ℹ ▸ shell TMP=/private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/sessions/repo-20261212-7990b73e/tmp
+S="$TMP/cli.json"; rm -f "$S"
+python3 cli.py --state "$S" --tenant acme enqueue j1 '{"x": 1}' --now 1.0 --max-attempts 2 --base-delay 0.5
+python3 cli.py --state "$S" --tenant acme claim --now 1.0
+python3 cli.py --state "$S" --tenant acme fail j1 'boom' --now 2.0
+python3 cli.py --state "$S" --tenant acme claim --now 3.0
+python3 cli.py --state "$S" --tenant acme fail j1 'boom2' --now 4.0
+python3 cli.py --state "$S" --tenant acme dlq
+python3 cli.py --state "$S" --tenant acme list --status dead
+python3 cli.py --state "$S" --tenant other list
+python3 cli.py --state "$S" --tenant acme enqueue j1 '{"x": 2}' --now 5.0
+python3 cli.py --state "$S" --tenant acme list
+python3 cli.py --state "$S" --tenant acme complete j1
+python3 cli.py --state "$S" --tenant acme dlq
+ℹ ▸ shell python3 -m unittest discover -s tests && TMP=/private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/jobqueue-dsh/config/sessions/repo-20261212-7990b73e/tmp && rm -f "$TMP/check.py" "$TMP/state.json" "$TMP/legacy.json" "$TMP/cli.json" && echo cleaned

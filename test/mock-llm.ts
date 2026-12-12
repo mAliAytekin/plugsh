@@ -13,6 +13,7 @@ export type MockTurnScenario =
       chunks: string[]
       reasoningChunks?: string[]
       delayMs?: number
+      finishReason?: string
       usage?: { prompt: number; completion: number }
     }
   | {
@@ -227,7 +228,7 @@ export async function startMockLlm(options: MockLlmOptions = {}): Promise<MockLl
         writeOllamaChunk(res, {
           message: { role: 'assistant', content: '' },
           done: true,
-          done_reason: 'stop',
+          done_reason: scenario.finishReason ?? 'stop',
           prompt_eval_count: scenario.usage?.prompt ?? 50,
           eval_count: scenario.usage?.completion ?? 20,
         })
@@ -351,7 +352,7 @@ export async function startMockLlm(options: MockLlmOptions = {}): Promise<MockLl
           })
         }
         writeSseData(res, {
-          choices: [{ delta: {}, finish_reason: 'stop' }],
+          choices: [{ delta: {}, finish_reason: scenario.finishReason ?? 'stop' }],
           usage: {
             prompt_tokens: scenario.usage?.prompt ?? 50,
             completion_tokens: scenario.usage?.completion ?? 20,

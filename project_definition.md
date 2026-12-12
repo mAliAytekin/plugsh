@@ -129,9 +129,12 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
   - `tool-start` is `fsync`ed to disk **before** `tool.execute()` runs; `tool-end` is `fsync`ed after `tool-result` processing.
   - `dsh --resume [id]` replays the log, repairs truncated trailing lines (copying corrupt tail to `log.tail-*.bad`), handles `/clear` and `compact-undo` entries, and injects "interrupted / unknown result" for unfinished tool calls.
 
-### 4.4 Agent Loop & Subagents (`D-08`, `D-14`, `D-30`, `D-62`)
+### 4.4 Agent Loop & Subagents (`D-08`, `D-14`, `D-30`, `D-62`, `D-75`–`D-84`)
 - Single `ctx.agent.runLoop(options)` serves both main session (`isMainSession: true`, `store = ctx.context`) and subagents (isolated in-memory `MessageStore`).
-- Tool calls execute sequentially by default; **contiguous `task` tool calls run in parallel via `Promise.all`**, and results append in original `tool_call` order.
+- Tool calls execute sequentially by default; **contiguous read-only calls, and separately contiguous `task` calls, run in parallel** (D-80); post-processing and results keep the original `tool_call` order.
+- Each turn keeps a ledger (`TurnState`: tool records, workspace fingerprint, changed files, stuck score). Plugins add turn hooks via `ctx.agent.registerTurnHook` (`beforeTool`, `afterTool`, `beforeFinish`). Harness-written user messages carry `origin: 'harness'` and never count as turn starts (D-76).
+- Built-in hook plugins: `loop-guard` notes proven identical repeats and does not run the third one (D-77, D-85); `completion-gate` nudges once when source files changed without a passing check (D-78); `task-state` appends a view-only `<task-state>` block when stuck, after compaction, or on long turns (`mode: 'stuck'` default to preserve KV cache, D-79, D-85). Optional, off by default: escalation to another model when stuck (D-83) and an automatic `reviewer` subagent pass (D-78, D-82).
+- Tool results sent to the model are English and actionable (corrected paths, closest lines, exit code first); the terminal shows a Turkish `display` line (D-75).
 - Subagent tools are limited by the profile, active primary mode, caller’s tool set and subagent policy (D-67).
 - Subagents can also be exposed as direct tools (`expose: 'tool' | 'both'`).
 

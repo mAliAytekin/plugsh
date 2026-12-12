@@ -1,0 +1,103 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,6 +1,20 @@
+ import json
+ import sys
++
+ from planner import plan
+ 
+-if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++
++def main(argv):
++    try:
++        graph = json.load(sys.stdin)
++        order = plan(graph, argv[1:])
++    except ValueError:
++        # Planning error: report failure without writing anything to stdout.
++        return 2
++    json.dump(order, sys.stdout)
++    sys.stdout.write("\n")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main(sys.argv))
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,67 @@
++import heapq
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
++    """Return requested targets and their transitive prerequisites.
++
++    Each node appears once, prerequisites before dependents.  Whenever several
++    nodes in the requested closure are ready, the lexicographically smallest is
++    chosen.  Graph entries that are not reachable from ``targets`` are ignored.
++    Reachable missing nodes or cycles raise ``ValueError``.
++    """
++    if not isinstance(graph, dict):
++        raise ValueError("graph must be a mapping of node to dependencies")
++
++    # Discover the closure reachable from the requested targets.  Invalid graph
++    # entries that are never reached are simply not inspected.
++    closure = set()
++    stack = []
++    for target in targets:
++        if not isinstance(target, str):
++            raise ValueError("target %r is not a string" % (target,))
++        if target not in graph:
++            raise ValueError("missing node: %r" % (target,))
++        if target not in closure:
++            closure.add(target)
++            stack.append(target)
++
++    while stack:
++        node = stack.pop()
++        deps = graph[node]
++        if not isinstance(deps, list):
++            raise ValueError("invalid dependencies for node: %r" % (node,))
++        for dep in deps:
++            if not isinstance(dep, str):
++                raise ValueError("invalid dependency %r for node %r"
++                                 % (dep, node))
++            if dep not in graph:
++                raise ValueError("missing node: %r" % (dep,))
++            if dep not in closure:
++                closure.add(dep)
++                stack.append(dep)
++
++    # Kahn's algorithm restricted to the closure, using a min-heap so that the
++    # lexicographically smallest ready node is always emitted first.
++    indegree = dict.fromkeys(closure, 0)
++    dependents = {node: [] for node in closure}
++    for node in closure:
+         for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++            indegree[node] += 1
++            dependents[dep].append(node)
++
++    ready = [node for node in closure if indegree[node] == 0]
++    heapq.heapify(ready)
++
++    order = []
++    while ready:
++        node = heapq.heappop(ready)
++        order.append(node)
++        for dependent in dependents[node]:
++            indegree[dependent] -= 1
++            if indegree[dependent] == 0:
++                heapq.heappush(ready, dependent)
++
++    if len(order) != len(closure):
++        raise ValueError("cycle detected")
++
++    return order

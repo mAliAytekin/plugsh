@@ -1,0 +1,27 @@
+Now I understand the current state. The dependency planner needs to be fixed with these requirements:
+
+1. Return only requested targets and their transitive prerequisites (each once, prerequisites first)
+2. When multiple nodes are ready, choose lexicographically smallest
+3. Ignore unrelated invalid graph entries
+4. Reachable missing nodes raise ValueError
+5. Reachable cycles raise ValueError
+6. Handle duplicate targets and edges
+7. CLI: accept JSON graph on stdin, targets on argv; print JSON plan or exit 2 with empty stdout on error
+
+Let me fix both files:
+Now let me test the implementation with a few cases:
+Let me test more edge cases including cycles and missing nodes:
+The shell command is stuck in a loop. Let me try a different approach with fresh arguments:
+The shell is stuck in a loop. Let me try with different arguments to test cycles and missing nodes:
+The cycle test shows an issue - when there's a cycle between a and b, and we request 'a', it should raise ValueError. Let me check the logic more carefully and fix it:
+I see the issue - the cycle detection isn't working correctly. The problem is that when we have a cycle like `a -> b -> a`, and we start from `a`, we should detect the cycle. Let me trace through:
+
+1. `reachable` starts with `{a}` (since `a` is in targets)
+2. We traverse from `a`: add `b` to reachable, then from `b` add `a` back... but `a` is already in reachable, so we stop
+3. Cycle detection: start with `visited = {}`, `rec_stack = {}`
+4. Call `has_cycle(a)`: add `a` to visited and rec_stack, check deps `[b]`, call `has_cycle(b)`
+5. `has_cycle(b)`: add `b` to visited and rec_stack, check deps `[a]`, call `has_cycle(a)`
+6. `has_cycle(a)`: `a` is in rec_stack, return True
+
+This should work! Let me debug by checking what's happening:
+The cycle detection isn't working. Let me debug further:

@@ -1,0 +1,78 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ write_file /tmp/test_cli.sh
+⚠ ↳ write_file: Araç hatası (write_file): EPERM: operation not permitted, open '/tmp/test_cli.sh'
+ℹ ▸ shell cat > /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/test_cli.sh << 'EOF'
+#!/bin/bash
+set -e
+
+cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo
+
+echo "Test 1: Version 1 with timeout_ms and tags"
+result=$(python cli.py <<< '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}')
+[ "$result" = "2000" ] || { echo "FAIL: expected 2000, got $result"; exit 1; }
+
+echo "Test 2: Version 1 with defaults"
+result=$(python cli.py <<< '{"version": 1}')
+[ "$result" = "1000" ] || { echo "FAIL: expected 1000, got $result"; exit 1; }
+
+echo "Test 3: Version 2 with limits.timeout_ms and labels"
+result=$(python cli.py <<< '{"version": 2, "limits": {"timeout_ms": 3000}, "labels": ["x", "y"]}')
+[ "$result" = "3000" ] || { echo "FAIL: expected 3000, got $result"; exit 1; }
+
+echo "Test 4: Version 2 with defaults"
+result=$(python cli.py <<< '{"version": 2}')
+[ "$result" = "1000" ] || { echo "FAIL: expected 1000, got $result"; exit 1; }
+
+echo "Test 5: Unknown version should fail"
+python cli.py <<< '{"version": 99}' > /dev/null 2>&1 && { echo "FAIL: should have exited"; exit 1; } || true
+
+echo "Test 6: Invalid JSON should fail with exit code 2"
+python cli.py <<< 'not json' > /dev/null 2>&1; ec=$?
+[ "$ec" = "2" ] || { echo "FAIL: expected exit code 2, got $ec"; exit 1; }
+
+echo "Test 7: --json flag with version 1"
+result=$(python cli.py --json <<< '{"version": 1, "timeout_ms": 500, "tags": ["z"]}')
+[ "$result" = '{"timeout_ms": 500, "labels": ["z"]}' ] || { echo "FAIL: expected JSON output, got $result"; exit 1; }
+
+echo "Test 8: --json flag with version 2"
+result=$(python cli.py --json <<< '{"version": 2, "limits": {"timeout_ms": 750}, "labels": ["p", "q"]}')
+[ "$result" = '{"timeout_ms": 750, "labels": ["p", "q"]}' ] || { echo "FAIL: expected JSON output, got $result"; exit 1; }
+
+echo "Test 9: --json with invalid JSON should fail"
+python cli.py --json <<< 'invalid' > /dev/null 2>&1; ec=$?
+[ "$ec" = "2" ] || { echo "FAIL: expected exit code 2, got $ec"; exit 1; }
+
+echo "All tests passed!"
+EOF
+ℹ ▸ shell chmod +x /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/test_cli.sh && bash /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/test_cli.sh
+⚠ ↳ shell: çıkış kodu 2: Test 1: Version 1 with timeout_ms and tags
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && python cli.py <<< '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}'
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && python cli.py <<< '{"version": 1}'
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && python cli.py <<< '{"version": 2, "limits": {"timeout_ms": 3000}, "labels": ["x", "y"]}'
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && python cli.py <<< '{"version": 2}'
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && python cli.py <<< 'not json'; echo "Exit code: $?"
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo && echo "=== Test 1 ===" && python cli.py <<< '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}' && echo "=== Test 2 ===" && python cli.py <<< '{"version": 1}' && echo "=== Test 3 ===" && python cli.py <<< '{"version": 2, "limits": {"timeout_ms": 3000}, "labels": ["x", "y"]}' && echo "=== Test 4 ===" && python cli.py <<< '{"version": 2}' && echo "=== Test 5 (unknown version) ===" && python cli.py <<< '{"version": 99}' 2>&1 || true && echo "=== Test 6 (invalid JSON) ===" && python cli.py <<< 'not json'; echo "Exit code: $?" && echo "=== Test 7 (--json v1) ===" && python cli.py --json <<< '{"version": 1, "timeout_ms": 500, "tags": ["z"]}' && echo "=== Test 8 (--json v2) ===" && python cli.py --json <<< '{"version": 2, "limits": {"timeout_ms": 750}, "labels": ["p", "q"]}' && echo "=== Test 9 (--json invalid JSON) ===" && python cli.py --json <<< 'invalid' 2>&1; echo "Exit code: $?"

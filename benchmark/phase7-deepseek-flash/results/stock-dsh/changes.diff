@@ -1,0 +1,98 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,78 @@
++_MISSING = object()
++
++
++def _sort_key(sku):
++    # A deterministic key that works for the JSON-compatible SKU types.
++    return (type(sku).__name__, repr(sku))
++
++
++def _canonical_lines(lines):
++    """Return grouped, order-independent (sku, quantity) pairs."""
++    grouped = {}
++    for sku, qty in lines:
++        if not isinstance(qty, int) or isinstance(qty, bool) or qty <= 0:
++            raise ValueError('quantity must be a positive integer')
++        grouped[sku] = grouped.get(sku, 0) + qty
++    return [[sku, grouped[sku]] for sku in sorted(grouped, key=_sort_key)]
++
++
++def _find_receipt(receipts, request_id):
++    if not receipts:
++        return _MISSING
++
++    if isinstance(receipts, dict):
++        if request_id in receipts:
++            return receipts[request_id]
++        # JSON object keys are always strings after a dump/load round trip.
++        for key, value in receipts.items():
++            if str(key) == str(request_id):
++                return value
++        return _MISSING
++
++    for receipt in receipts:
++        if receipt.get('id') == request_id:
++            return receipt.get('lines', [])
++    return _MISSING
++
++
++def _normalize_stored_lines(lines):
++    if isinstance(lines, dict):
++        lines = lines.items()
++    return _canonical_lines(lines)
++
++
++def _store_receipt(state, receipts, request_id, lines):
++    if receipts is None:
++        receipts = []
++        state['receipts'] = receipts
++
++    if isinstance(receipts, dict):
++        receipts[request_id] = lines
++    else:
++        receipts.append({'id': request_id, 'lines': lines})
++
++
+ def reserve(state, request_id, lines):
+-    for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++    stock = state['stock']
++    requested = _canonical_lines(lines)
++
++    # Check replay first: an identical request must succeed without deducting
++    # stock again, even if the remaining stock is now too small.
++    receipts = state.get('receipts')
++    existing = _find_receipt(receipts, request_id)
++    if existing is not _MISSING:
++        if _normalize_stored_lines(existing) == requested:
++            return False
++        raise ValueError('request id already used with different quantities')
++
++    # Validate the whole request before touching any part of state.
++    for sku, qty in requested:
++        if sku not in stock:
++            raise ValueError('unknown sku')
++        if stock[sku] < qty:
+             raise ValueError('insufficient stock')
+-        state['stock'][sku] -= qty
++
++    for sku, qty in requested:
++        stock[sku] -= qty
++    _store_receipt(state, receipts, request_id, requested)
+     return True
+--- before/storage.py
++++ after/storage.py
+@@ -1,7 +1,10 @@
+ import json
+ 
+ def dump(state):
+-    return json.dumps({'stock': state['stock']})
++    document = {'stock': state['stock']}
++    if 'receipts' in state:
++        document['receipts'] = state['receipts']
++    return json.dumps(document)
+ 
+ def load(text):
+     return json.loads(text)

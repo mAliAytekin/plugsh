@@ -1,0 +1,33 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo
+ℹ ▸ find_files /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo/config.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-deepseek-flash-run1/runs/migration-dsh/repo && \
+printf '{}' | python3 cli.py && \
+printf '{"timeout_ms":0,"tags":["b","a"]}' | python3 cli.py --json && \
+printf '{"version":2,"limits":{"timeout_ms":0},"labels":["b","a"]}' | python3 cli.py --json && \
+printf '{"version":3}' | python3 cli.py >out.txt; code=$?; echo "bad-version exit=$code stdout=$(cat out.txt)"; \
+printf 'not json' | python3 cli.py >out.txt; code=$?; echo "bad-json exit=$code stdout=$(cat out.txt)"; \
+rm out.txt; \
+python3 -c "from config import load; print(load({'timeout_ms':0,'tags':['x','y']})); print(load({'version':2,'limits':{'timeout_ms':5},'labels':['z']}))"

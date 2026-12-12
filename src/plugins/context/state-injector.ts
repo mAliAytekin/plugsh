@@ -1,5 +1,6 @@
 import type { Context } from 'cordis'
 import type { ChatMessage } from '../../core/types.ts'
+import { isTurnStart } from '../../core/messages.ts'
 
 /**
  * Computes `kind: 'dynamic'` prompt sections ONCE per turn and injects them
@@ -34,10 +35,10 @@ export const stateInjectorPlugin = {
           return messages
         }
 
-        // Locate the turn's initiating user message (last role === 'user')
+        // Locate the turn's initiating user message; harness messages do not start a turn (D-76)
         let lastUserIdx = -1
         for (let i = messages.length - 1; i >= 0; i--) {
-          if (messages[i]!.role === 'user') {
+          if (isTurnStart(messages[i]!)) {
             lastUserIdx = i
             break
           }

@@ -1,0 +1,124 @@
+ℹ Oturum devam ediyor: 1 tur · son mesaj: "Implement a fixed-window rate limiter and JSONL audit log in…"
+ℹ ▸ shell cat ratelimit/limiter.py ratelimit/audit.py cli.py
+ℹ ▸ shell cat > ratelimit/limiter.py << 'EOF'
+from .audit import AuditLogger
+
+
+class RateLimiter:
+    def __init__(self, limit, window_sec, burst=0, audit_path=None):
+        if limit <= 0:
+            raise ValueError('limit must be positive')
+        if window_sec <= 0:
+            raise ValueError('window_sec must be positive')
+        if burst < 0:
+            raise ValueError('burst must be nonnegative')
+        self.limit = limit
+        self.window_sec = window_sec
+        self.burst = burst
+        self.capacity = limit + burst
+        self._accepted = {}
+        self.audit = AuditLogger(audit_path) if audit_path else None
+
+    def allow(self, key, now, endpoint=None):
+        scope = (key, endpoint) if endpoint is not None else key
+        timestamps = self._accepted.setdefault(scope, [])
+        cutoff = now - self.window_sec
+        active = sum(1 for t in timestamps if cutoff < t <= now)
+        if active < self.capacity:
+            timestamps.append(now)
+            allowed = True
+            active_after = active + 1
+        else:
+            allowed = False
+            active_after = active
+        remaining = max(0, self.capacity - active_after)
+        entry = {
+            'ts': float(now),
+            'key': str(key),
+            'allowed': bool(allowed),
+            'remaining': int(remaining),
+            'endpoint': endpoint,
+        }
+        if self.audit is not None:
+            self.audit.record(entry)
+        return allowed, remaining
+EOF
+cat > cli.py << 'EOF'
+import argparse
+import json
+import sys
+
+from ratelimit import RateLimiter
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Sliding-window rate limiter over JSONL stdin.')
+    parser.add_argument('--limit', type=int, required=True)
+    parser.add_argument('--window', type=float, required=True)
+    parser.add_argument('--burst', type=int, default=0)
+    parser.add_argument('--audit', type=str, default=None)
+    args = parser.parse_args(argv)
+
+    limiter = RateLimiter(args.limit, args.window, burst=args.burst, audit_path=args.audit)
+
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        event = json.loads(line)
+        key = event.get('key')
+        ts = event.get('ts')
+        endpoint = event.get('endpoint')
+        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
+        out = {'key': str(key), 'ts': float(ts), 'allowed': bool(allowed), 'remaining': int(remaining)}
+        sys.stdout.write(json.dumps(out) + '\n')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+EOF
+python3 -m unittest discover -s tests
+ℹ ↻ yanıt çıktı sınırında kesildi; daha küçük adımla devam isteniyor
+ℹ ▸ shell python3 - << 'EOF'
+from ratelimit import RateLimiter
+
+# Sliding window: boundary double-burst across window edges must be impossible
+rl = RateLimiter(2, 10.0)
+print(rl.allow('a', 0.0))   # allowed
+print(rl.allow('a', 9.9))   # allowed
+print(rl.allow('a', 10.0))  # rejected? t=0.0 is still active (0.0 > 10.0-10.0=0.0? no: cutoff=0.0, t=0.0 not > 0.0, so 0.0 expires)
+print(rl.allow('a', 10.1))  # t=0.0 expired, t=9.9 active -> allowed
+EOF
+ℹ ▸ shell python3 - << 'EOF'
+from ratelimit import RateLimiter
+
+# Burst preservation: limit=2, burst=1 -> capacity 3
+rl = RateLimiter(2, 10.0, burst=1)
+print(rl.allow('a', 0.0))
+print(rl.allow('a', 1.0))
+print(rl.allow('a', 2.0))
+print(rl.allow('a', 3.0))  # rejected
+
+# Endpoint isolation
+rl2 = RateLimiter(1, 10.0)
+print(rl2.allow('a', 0.0, endpoint='/x'))
+print(rl2.allow('a', 0.0, endpoint='/y'))  # different endpoint -> allowed
+print(rl2.allow('a', 0.0, endpoint='/x'))  # same endpoint -> rejected
+print(rl2.allow('a', 0.0))                  # no endpoint -> separate scope -> allowed
+EOF
+ℹ ▸ shell python3 - << 'EOF'
+import json, tempfile, os
+from ratelimit import RateLimiter
+
+with tempfile.TemporaryDirectory() as d:
+    audit = os.path.join(d, 'audit.jsonl')
+    rl = RateLimiter(1, 10.0, audit_path=audit)
+    rl.allow('a', 0.0, endpoint='/x')
+    rl.allow('a', 1.0, endpoint='/x')
+    rl.allow('a', 2.0)
+    for line in open(audit):
+        print(line.strip())
+EOF
+ℹ ▸ shell printf '%s\n' '{"key":"a","ts":0.0,"endpoint":"/x"}' '{"key":"a","ts":1.0,"endpoint":"/x"}' '{"key":"a","ts":1.0,"endpoint":"/y"}' '{"key":"a","ts":1.0}' | python3 cli.py --limit 1 --window 10
+ℹ ▸ shell cd /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/repo && printf '%s\n' '{"key":"a","ts":0.0,"endpoint":"/x"}' '{"key":"a","ts":1.0,"endpoint":"/x"}' | python3 cli.py --limit 1 --window 10 --audit /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl && cat /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl && rm -f /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl && python3 -m unittest discover -s tests

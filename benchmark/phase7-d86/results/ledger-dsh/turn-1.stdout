@@ -1,0 +1,5 @@
+The error indicates that the amount field might contain non-numeric characters. Let me check what's happening with the CSV parsing more carefully. The issue is likely that `amount_str` contains something unexpected. Let me debug this:
+I see the issue - the first line is the header and it's being processed. The original code skipped the header with `[1:]`, but I removed that. Let me fix this:
+I see - the rounding is wrong. The amounts are being converted to cents incorrectly. Let me check: 100.50 * 100 = 10050, and 200.75 * 100 = 20075, so total should be 30125, not 301 or 30000. Let me debug:
+I see the issue - `quantize(Decimal('0.01'))` returns a Decimal with 2 decimal places (like 100.50), and then multiplying by 100 gives 10050, but I'm doing `int()` which truncates. Let me fix this:
+Now I understand - the result is a Decimal, not an int. The spec says "signed integer cents", so I need to convert to int properly. Let me fix this:

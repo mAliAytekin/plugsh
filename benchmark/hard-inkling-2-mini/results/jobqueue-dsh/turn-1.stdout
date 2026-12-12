@@ -1,0 +1,26 @@
+I'll inspect the remaining files, then refactor.
+Now I'll make the changes. Starting with `retry.py`, `models.py`, `storage.py`, `worker.py`:
+Existing tests pass. Now let me sanity-check the new behavior with a scratch script in the session tmp dir:
+Now the CLI:
+The traceback is the expected `ValueError` from the duplicate enqueue (dead job `j1`) — correct behavior. The subsequent `complete`/`dlq` outputs confirm the lifecycle. Let me run the final verification and clean up scratch files:
+All done. Existing tests pass and the new behavior is verified.
+
+## Changes
+
+**`jobqueue/retry.py`** — `next_delay(attempt, base_delay=1.0, max_delay=60.0)` now returns `min(base_delay * (2 ** (attempt - 1)), max_delay)` for `attempt >= 1` (raises `ValueError` otherwise).
+
+**`jobqueue/models.py`** — `make_job` now accepts `tenant_id`, `max_attempts`, `base_delay`, `next_run_at` and emits a job with `attempts=0`, `next_run_at=now`, `created_at=now`, `last_error=None`.
+
+**`jobqueue/storage.py`** — `load_state` normalizes legacy jobs on load: missing `tenant_id`→`'default'`, `max_attempts`→`3`, `base_delay`→`1.0`, `next_run_at`→`0.0` (plus defensive defaults for `created_at`/`attempts`/`status`/`last_error`/`payload`).
+
+**`jobqueue/queue.py`** — all methods take `tenant_id` (keyword-only except `claim`/`list_dlq`):
+- `enqueue(job_id, payload, *, tenant_id='default', max_attempts=3, base_delay=1.0, now=0.0)` — validates tenant, rejects duplicate active/dead `(tenant_id, job_id)` with `ValueError` (done jobs may be re-enqueued).
+- `claim(now=0.0, tenant_id='default')` — earliest pending job for the tenant with `next_run_at <= now`, ordered by `(created_at, job_id)`; increments `attempts`, sets `running`, persists.
+- `fail(job_id, error, *, now=0.0, tenant_id='default')` — sets `last_error=str(error)`; if `attempts >= max_attempts` → `dead` + `next_run_at=None`, else `pending` + `next_run_at = now + next_delay(attempts, base_delay)`.
+- `complete`, `get`, `list_jobs`, `list_dlq` — tenant-scoped; `list_dlq` returns dead jobs ordered by `(created_at, job_id)`.
+
+**`jobqueue/worker.py`** — `run_once(queue, handler, now=0.0, tenant_id='default')` passes tenant through claim/fail/complete.
+
+**`cli.py`** — top-level `--tenant` (default `'default'`) alongside `--state` before the subcommand, applied to all subcommands; `--now` on `enqueue`/`claim`/`fail`; `--max-attempts`/`--base-delay` on `enqueue`; new `dlq` subcommand printing a JSON list of dead jobs.
+
+Verified: `python3 -m unittest discover -s tests` (2/2 OK), plus a scratch script covering tenant isolation, per-tenant duplicate rejection, backoff timing, DLQ transition, legacy-file loading, and worker tenant scoping — all passed.

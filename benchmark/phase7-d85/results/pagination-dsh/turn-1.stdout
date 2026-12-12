@@ -1,0 +1,2 @@
+The test shows that `page` is returning 3 items instead of 2. Let me check the current state of the files and debug the issue.
+The issue is that when `cursor` is None, I'm returning all items instead of limiting to `limit`. Let me fix this:

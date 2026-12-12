@@ -455,6 +455,8 @@ export class LLMService extends Service {
       attempt += 1
       let receivedAnyEvent = false
       let text = ''
+      let reasoning = ''
+      let sawReasoning = false
       const toolCalls: ToolCall[] = []
       let usage: Usage | undefined
       let finishReason = 'stop'
@@ -490,7 +492,9 @@ export class LLMService extends Service {
             text += ev.delta
             req.onText?.(ev.delta)
           } else if (ev.type === 'reasoning') {
-            req.onReasoning?.(ev.delta)
+            sawReasoning = true
+            reasoning += ev.delta
+            if (ev.delta.length > 0) req.onReasoning?.(ev.delta)
           } else if (ev.type === 'tool_call') {
             toolCalls.push(ev.call)
           } else if (ev.type === 'usage') {
@@ -512,6 +516,7 @@ export class LLMService extends Service {
         const message: ChatMessage = {
           role: 'assistant',
           content: text.length > 0 ? text : toolCalls.length > 0 ? null : '',
+          ...(sawReasoning ? { reasoning_content: reasoning } : {}),
           ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}),
         }
 

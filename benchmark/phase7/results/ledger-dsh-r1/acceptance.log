@@ -1,0 +1,52 @@
+
+[utc]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-03|USD':100,'2025-04|EUR':200}
+           ~~~~~~~~~^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/report.py", line 10, in summarize
+    for timestamp, currency, amount, key in payments(csv_text):
+                                            ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/parser.py", line 35, in payments
+    yield timestamp, currency, Decimal(amount), key
+                               ~~~~~~~^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+[rounding]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert summarize(header+row('1.005','a')+row('1.005','b'))=={'2025-05|USD':202}
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/report.py", line 10, in summarize
+    for timestamp, currency, amount, key in payments(csv_text):
+                                            ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/parser.py", line 35, in payments
+    yield timestamp, currency, Decimal(amount), key
+                               ~~~~~~~^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+[csv_replay]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-05|USD':101}
+           ~~~~~~~~~^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/report.py", line 10, in summarize
+    for timestamp, currency, amount, key in payments(csv_text):
+                                            ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/parser.py", line 35, in payments
+    yield timestamp, currency, Decimal(amount), key
+                               ~~~~~~~^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    try: summarize(first+last)
+         ~~~~~~~~~^^^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/report.py", line 10, in summarize
+    for timestamp, currency, amount, key in payments(csv_text):
+                                            ~~~~~~~~^^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/ledger-dsh-r1/repo/parser.py", line 35, in payments
+    yield timestamp, currency, Decimal(amount), key
+                               ~~~~~~~^^^^^^^^
+decimal.InvalidOperation: [<class 'decimal.ConversionSyntax'>]

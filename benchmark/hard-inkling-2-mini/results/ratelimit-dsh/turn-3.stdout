@@ -1,0 +1,16 @@
+Done. Changes:
+
+**`ratelimit/limiter.py`** — added automatic eviction and stats:
+- Per-scope `deque` of accepted timestamps; each `allow()` prunes timestamps `<= now - window_sec` (rebuild-based, robust to out-of-order events) and removes the scope when it has zero active timestamps.
+- Amortized cleanup: every `window_sec` of time, scans all scopes, prunes each, and deletes empty scopes — so inactive keys don't accumulate unboundedly. No O(N²) full-dict scans per call.
+- `active_keys(now)`: count of scopes with at least one timestamp in `(now - window_sec, now]`.
+- `stats()`: `{"allowed": int, "denied": int, "active_keys": int}` using the latest `now` seen (`active_keys` = 0 if no events seen).
+
+**`cli.py`** — added `--stats` flag: when passed, processes all stdin events as usual (audit log still written if `--audit` set) but prints ONLY one JSON object at the end: `{"allowed": ..., "denied": ..., "active_keys": ...}`. Without `--stats`, per-event output is unchanged.
+
+Verified:
+- 50,000-key streaming test: 0.08s (well within 2s), internal dict size 19, `active_keys` bounded at 10.
+- 100,000-key stream: 0.14s, dict size 39, `active_keys` 20.
+- `--stats` CLI: prints only the final stats object; audit log still written; non-stats mode unchanged.
+- `stats()` with no events returns `{"allowed": 0, "denied": 0, "active_keys": 0}`.
+- `python3 -m unittest discover -s tests` passes.

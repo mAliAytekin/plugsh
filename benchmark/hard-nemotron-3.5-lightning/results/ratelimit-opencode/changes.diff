@@ -1,0 +1,166 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,42 @@
+ import sys
++import json
++import argparse
++
++from ratelimit.limiter import RateLimiter
++
+ 
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', type=str, default=None)
++    parser.add_argument('--stats', action='store_true')
++    args = parser.parse_args(argv)
++
++    limiter = RateLimiter(args.limit, args.window, args.burst, args.audit)
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event['key']
++        ts = event['ts']
++        endpoint = event.get('endpoint')  # may be absent or None
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        result = {"key": key, "ts": ts, "allowed": allowed, "remaining": remaining}
++        # Include endpoint in result if present in the original event
++        if 'endpoint' in event:
++            result['endpoint'] = event['endpoint']
++        print(json.dumps(result))
++
++    if args.stats:
++        s = limiter.stats()
++        print(json.dumps(s))
++
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,16 @@
+ # Implement JSONL audit logging here.
++import json
++
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if self.path is not None:
++            # Ensure endpoint is always included in the JSONL entry
++            entry_with_endpoint = dict(entry)
++            if "endpoint" not in entry_with_endpoint:
++                entry_with_endpoint["endpoint"] = None
++            with open(self.path, 'a') as f:
++                f.write(json.dumps(entry_with_endpoint) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,96 @@
+ # Implement RateLimiter here.
++import json
++from collections import defaultdict
++
++from .audit import AuditLogger
++
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError("limit must be positive")
++        if window_sec <= 0:
++            raise ValueError("window_sec must be positive")
++        if burst < 0:
++            raise ValueError("burst must be non-negative")
++
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        self.audit = AuditLogger(audit_path)
++        # Sliding window state: {key: [timestamps]}  timestamps are appended in increasing now order
++        self.windows = defaultdict(list)
++        self.allowed = 0
++        self.denied = 0
++        self.last_now = None
++
++    def _make_key(self, key, endpoint):
++        """Create a scoped key: (key, endpoint) if endpoint is not None, else key."""
++        if endpoint is not None:
++            return (key, endpoint)
++        return key
++
++    def _prune_key(self, key, now):
++        """Remove timestamps <= now - window_sec for the given key. Remove key if no timestamps left."""
++        cutoff = now - self.window_sec
++        timestamps = self.windows[key]
++        # Since timestamps are in increasing order, find the first timestamp > cutoff
++        # and slice the list. This is O(k) where k is the number of timestamps to remove.
++        # Because we only ever remove from the front and timestamps are ordered,
++        # each timestamp is removed at most once amortized over all calls.
++        i = 0
++        while i < len(timestamps) and timestamps[i] <= cutoff:
++            i += 1
++        remaining = timestamps[i:]
++        self.windows[key] = remaining
++        if not remaining:
++            del self.windows[key]
++
++    def allow(self, key, now, endpoint=None):
++        self.last_now = now
++        self.key = self._make_key(key, endpoint)
++
++        # Prune only the key being accessed (amortized O(1) per timestamp)
++        self._prune_key(self.key, now)
++
++        active_count = len(self.windows.get(self.key, []))
++
++        if active_count < self.capacity:
++            # Accept the request
++            self.windows[self.key].append(now)
++            self.allowed += 1
++            allowed = True
++            remaining = self.capacity - active_count - 1
++        else:
++            # Reject
++            self.denied += 1
++            allowed = False
++            remaining = self.capacity - active_count
++
++        # Record audit entry
++        self.audit.record({
++            "ts": now,
++            "key": key,
++            "allowed": allowed,
++            "remaining": remaining,
++            "endpoint": endpoint,
++        })
++
++        return (allowed, remaining)
++
++    def active_keys(self, now):
++        """Return count of keys currently having at least one active timestamp in (now - window_sec, now]."""
++        cutoff = now - self.window_sec
++        count = 0
++        for key, timestamps in self.windows.items():
++            if timestamps and timestamps[-1] > cutoff:
++                count += 1
++        return count
++
++    def stats(self, now=None):
++        """Return {"allowed": int, "denied": int, "active_keys": int} using the latest now seen."""
++        if now is None:
++            now = self.last_now if self.last_now is not None else 0
++        active = self.active_keys(now)
++        return {"allowed": self.allowed, "denied": self.denied, "active_keys": active}

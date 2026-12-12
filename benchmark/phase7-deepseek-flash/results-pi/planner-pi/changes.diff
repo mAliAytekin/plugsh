@@ -1,0 +1,101 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,6 +1,19 @@
+ import json
+ import sys
++
+ from planner import plan
+ 
+-if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++
++def main():
++    try:
++        graph = json.load(sys.stdin)
++        result = plan(graph, sys.argv[1:])
++    except (ValueError, TypeError):
++        sys.exit(2)
++
++    json.dump(result, sys.stdout)
++    sys.stdout.write("\n")
++
++
++if __name__ == "__main__":
++    main()
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,65 @@
++import heapq
++
++
++def _dependencies(graph, node):
++    """Return the dependencies of *node*, validating its graph entry."""
++    try:
++        deps = graph[node]
++    except KeyError:
++        raise ValueError("missing dependency: %r" % (node,))
++    except (TypeError, IndexError):
++        raise ValueError("invalid graph")
++
++    # Graph entries must be collections of dependency names.  Strings are
++    # iterable too, but treating one as a list of single characters is never
++    # what a dependency graph means.
++    if isinstance(deps, (str, bytes)) or not isinstance(
++        deps, (list, tuple, set, frozenset)
++    ):
++        raise ValueError("invalid dependencies for %r" % (node,))
++    return deps
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++    # Find the closure of the requested targets.  Invalid entries that are not
++    # reachable from a target are deliberately never inspected.
++    closure = set()
++    stack = list(targets)
++    while stack:
++        node = stack.pop()
++        if node in closure:
++            continue
++        if node not in graph:
++            raise ValueError("missing dependency: %r" % (node,))
++        closure.add(node)
++        for dep in _dependencies(graph, node):
++            if dep not in graph:
++                raise ValueError("missing dependency: %r" % (dep,))
++            if dep not in closure:
++                stack.append(dep)
++
++    # Build the induced dependency graph and count unique prerequisites.
++    indegree = {}
++    dependents = {node: set() for node in closure}
++    for node in closure:
++        deps = set(_dependencies(graph, node))
++        indegree[node] = len(deps)
++        for dep in deps:
++            dependents[dep].add(node)
++
++    ready = [node for node in closure if indegree[node] == 0]
++    heapq.heapify(ready)
++
++    order = []
++    while ready:
++        node = heapq.heappop(ready)
++        order.append(node)
++        for dependent in dependents[node]:
++            indegree[dependent] -= 1
++            if indegree[dependent] == 0:
++                heapq.heappush(ready, dependent)
++
++    if len(order) != len(closure):
++        raise ValueError("dependency cycle detected")
++
++    return order

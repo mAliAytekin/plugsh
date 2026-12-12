@@ -1,0 +1,40 @@
+
+[atomic]
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+    assert reserve(s,'k',[('a',1)]) is True and s['stock']['a']==3
+           ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py", line 22, in reserve
+    state['accepted_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'accepted_requests'
+
+[replay]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'k',[('b',1),('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py", line 22, in reserve
+    state['accepted_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'accepted_requests'
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    reserve(s,'k',[('a',1)]); old=deepcopy(s)
+    ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py", line 22, in reserve
+    state['accepted_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'accepted_requests'
+
+[persistence]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert reserve(s,'q',[('a',2)]) is True
+           ~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/stock-dsh/repo/inventory.py", line 22, in reserve
+    state['accepted_requests'][request_id] = {
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'accepted_requests'

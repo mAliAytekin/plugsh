@@ -1,0 +1,6 @@
+Let me verify the changes by running a test to ensure the implementation works correctly.
+The error indicates that the CSV parsing isn't handling quoted fields correctly. Let me check if there are any test files to understand the expected format better, and also look at how the CSV is structured.
+The error indicates that the CSV parsing isn't handling quoted fields correctly. The issue is that when a field contains commas (like in quoted CSV), `split(',')` breaks it apart incorrectly. Let me fix this by using proper CSV parsing logic.
+The issue is that the CSV parsing isn't handling quoted fields correctly. When a field contains commas (like in quoted CSV), `split(',')` breaks it apart incorrectly. Let me fix this by implementing proper CSV parsing logic.
+The error persists. Let me debug by printing what's being parsed to understand the issue better.
+The parsing looks correct. The issue must be with the Decimal conversion. Let me check what's happening with the amount field more carefully.

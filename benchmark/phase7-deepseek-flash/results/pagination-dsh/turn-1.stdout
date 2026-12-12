@@ -1,0 +1,13 @@
+Repaired both files.
+
+**feed.py**
+- Sorts stably by `(ts, id)` without mutating the input list.
+- Encodes the last key as an opaque, URL-safe base64 JSON cursor.
+- Filters strictly after the decoded key, so pagination survives deletion of the prior last record.
+- Returns `None` as `next_cursor` whenever no record remains past the page, including exact-last-page cases.
+- Raises `ValueError` for nonpositive limits and malformed cursors.
+
+**client.py**
+- Loops through `fetch(limit, cursor)` until `next_cursor` is `None`, extending rows in feed order and fetching each page once.
+
+Verified with randomized pagination, exact-last-page, deleted-record continuation, empty input, invalid limits, input-order preservation, and full `collect` traversal.

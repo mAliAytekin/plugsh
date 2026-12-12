@@ -1,0 +1,77 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo
+ℹ ▸ find_files /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo/storage.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/stock-dsh/repo/storage.py
+ℹ ▸ shell python3 - <<'PY'
+import copy, storage
+from inventory import reserve
+
+# basic + replay reordered/split
+s = {'stock': {'a': 5, 'b': 3}}
+assert reserve(s, 'r1', [('a', 2), ('b', 1)]) is True
+assert s['stock'] == {'a': 3, 'b': 2}
+assert reserve(s, 'r1', [('b', 1), ('a', 1), ('a', 1)]) is False
+assert s['stock'] == {'a': 3, 'b': 2}
+
+# different quantities, unknown, nonpositive, insufficient -> unchanged
+for req, lines in [
+    ('r1', [('a', 1)]),
+    ('r2', [('zzz', 1)]),
+    ('r2', [('a', 0)]),
+    ('r2', [('a', -1)]),
+    ('r2', [('a', 2), ('a', 2)]),
+    ('r2', [('a', 1.0)]),
+]:
+    before = copy.deepcopy(s)
+    try:
+        reserve(s, req, lines)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError((req, lines))
+    assert s == before, (req, lines, s, before)
+
+# rejected id can be retried
+assert reserve(s, 'r2', [('a', 1)]) is True
+
+# JSON round trip replay / different
+t = storage.load(storage.dump(s))
+assert t['stock'] == s['stock']
+assert reserve(t, 'r1', [('a', 2), ('b', 1)]) is False
+assert reserve(t, 'r2', [('a', 1)]) is False
+before = copy.deepcopy(t)
+try:
+    reserve(t, 'r2', [('a', 2)])
+except ValueError:
+    pass
+else:
+    raise AssertionError('expected reuse error')
+assert t == before
+
+# legacy stock-only document readable
+legacy = storage.load('{"stock": {"a": 4}}')
+assert legacy == {'stock': {'a': 4}}
+assert reserve(legacy, 'legacy', [('a', 1)]) is True
+assert legacy['stock'] == {'a': 3}
+print('all ok')
+PY

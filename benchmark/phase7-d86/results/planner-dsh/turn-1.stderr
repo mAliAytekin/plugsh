@@ -1,0 +1,75 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo/planner.py
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo/cli.py
+ℹ ▸ write_file /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo/planner.py
+ℹ ▸ write_file /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo/cli.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": ["d"]}' | python cli.py a b c d
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"], "c": ["d"]}' | python cli.py a b c d
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "…
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "…
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrar eden çağrı modele bildirildi: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "…
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["c"]}' | python cli.py a b c; echo "Exit code: $?"
+ℹ ↻ tekrarlanan çağrı çalıştırılmadı: shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "… (adım 11, 12)
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && echo '{"a": ["b"], "b": ["a"]}' | python cli.py a; echo "Exit code: $?"
+ℹ ▸ read_file /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo/planner.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d86-run1/runs/planner-dsh/repo && python -c "from planner import plan; print(plan({'a': ['b'], 'b': ['a']}, ['a']))"

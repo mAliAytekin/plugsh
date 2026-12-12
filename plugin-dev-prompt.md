@@ -77,11 +77,11 @@ Bu kuralların hiçbiri ihlal edilemez:
     - Kodda asla somut model adı (`gpt-4o`, `qwen2.5:7b` vb.) sabit yazma; `needs` / `prefer` / `require` bildir.
     - Kurumsal/hassas veriyi işliyorsan `require: ['local']` ekle.
 11. **Hata Yönetimi:**
-    - Araç (`tool.execute`) hataları döngüyü kırmamalı; `{ content: 'Açıklayıcı hata', isError: true }` döndür.
+    - Araç (`tool.execute`) hataları döngüyü kırmamalı; `{ content: '<English, actionable error>', display: '<Türkçe kısa metin>', isError: true }` döndür. `content` modele gider ve bir sonraki adımı söylemeli (doğru yol, beklenen biçim, denenecek araç); `display` terminalde görünür (D-75).
     - REST API hataları uygun HTTP kodu (`400`, `404`, `500`) + `{ error: '...' }` JSON dönmeli.
 12. **Çapraz Platform ve Dil:**
     - Tüm dosya yolları `node:path` ile işlenir.
-    - Kod yorumları kısa İngilizce; kullanıcıya görünen UI, komut çıktısı ve hata mesajları **Türkçe**; modele giden `tool.description` / prompt metinleri **İngilizce** yazılır.
+    - Kod yorumları kısa İngilizce; kullanıcıya görünen UI, komut çıktısı ve hata mesajları (`display`) **Türkçe**; modele giden `tool.description`, prompt metinleri ve araç sonucunun `content` alanı **İngilizce** yazılır.
 
 ---
 
@@ -103,7 +103,7 @@ ctx.tools.register({
   parameters: JSONSchema, // { type: 'object', properties: {...}, required?: [...] }
   tags: ('read' | 'write' | 'exec' | 'net' | 'agent' | 'memory')[],
   subject?(args): string, // shown in permission prompt & matched against allow/deny globs
-  execute(args, toolCtx): Promise<string | { content: string; isError?: boolean }> | string,
+  execute(args, toolCtx): Promise<string | { content: string; display?: string; isError?: boolean }> | string,
 }): () => void
 
 // ctx.commands (inject: 'commands')

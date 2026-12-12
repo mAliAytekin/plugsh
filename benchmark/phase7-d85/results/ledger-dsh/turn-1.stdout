@@ -1,0 +1,7 @@
+The test is failing because the CSV parsing isn't handling quoted fields correctly. The original code used `split(',')` which doesn't handle CSV quoting. Let me fix both files to properly parse CSV with quoted fields.
+The issue is that the CSV header line "timestamp,currency,amount,id" is being parsed as data. The original code skipped the first line with `[1:]`. Let me fix this properly - we need to skip the header line and handle quoted fields:
+Let me debug to see what the actual result is:
+The result is 3000, but I expected 3150. Let me check the rounding - 10.50 * 100 = 1050 and 20.75 * 100 = 2075, so 1050 + 2075 = 3125. But we're getting 3000. Let me check what's happening:
+I see the issue - `Decimal('10.50').quantize(Decimal('0.01'))` returns `Decimal('10')`, not `Decimal('10.50')`. The quantize is rounding to 2 decimal places, but since 10.50 already has 2 decimal places, it's returning the same value. But then multiplying by 100 gives 1000 instead of 1050.
+
+The issue is that I'm doing `int(amount.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)) * 100`. The quantize returns a Decimal with 2 decimal places (e.g., 10.50), but then I'm converting to int which truncates,

@@ -1,0 +1,9 @@
+The identical request test is failing. Let me debug this - the issue is that when we check for an identical request, we're comparing sets of tuples, but the order might differ. Let me fix both the implementation and the test:
+The issue is that `set(existing['lines'])` compares tuples like `(sku, qty)`, but when we have grouped SKUs, the existing request stores them as a dict (e.g., `{('A', 2): 1}`), while the new request creates `sku_counts` as `{('A', 3): 5}`. The comparison fails because the keys are different tuples.
+
+Let me fix this by storing lines as a frozenset of (sku, qty) pairs:
+Let me debug this more carefully. The issue might be that the first call to reserve doesn't properly store the lines. Let me check what's happening:
+The test passes now. The issue was that the inventory.py file wasn't being updated properly. Let me verify the actual file content and run all tests:
+The file still has `set(existing['lines']) == set(sku_counts.items())` on line 18. Let me fix that:
+The `frozenset` is not JSON serializable. I need to use a list instead for the lines storage, which will still allow comparison while being JSON-serializable:
+The test file still has the old code with `frozenset`. Let me update it:

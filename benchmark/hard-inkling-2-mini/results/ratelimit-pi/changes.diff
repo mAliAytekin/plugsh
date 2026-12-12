@@ -1,0 +1,151 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,40 @@
++import argparse
++import json
+ import sys
+ 
++from ratelimit import RateLimiter
++
++
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser(description='Sliding-window rate limiter over JSONL events on stdin.')
++    parser.add_argument('--limit', type=int, required=True, help='Max requests per window')
++    parser.add_argument('--window', type=float, required=True, help='Window size in seconds')
++    parser.add_argument('--burst', type=int, default=0, help='Extra capacity per window')
++    parser.add_argument('--audit', type=str, default=None, help='Path to JSONL audit log')
++    parser.add_argument('--stats', action='store_true', help='Print only a final stats JSON object')
++    args = parser.parse_args(argv)
++
++    limiter = RateLimiter(args.limit, args.window, args.burst, args.audit)
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event['key']
++        ts = event['ts']
++        endpoint = event.get('endpoint')
++        allowed, remaining = limiter.allow(key, ts, endpoint)
++        if not args.stats:
++            out = {'key': key, 'ts': ts, 'allowed': allowed, 'remaining': remaining}
++            if endpoint is not None:
++                out['endpoint'] = endpoint
++            print(json.dumps(out))
++
++    if args.stats:
++        print(json.dumps(limiter.stats()))
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,12 @@
+-# Implement JSONL audit logging here.
++import json
++
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if not self.path:
++            return
++        with open(self.path, 'a', encoding='utf-8') as f:
++            f.write(json.dumps(entry) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,85 @@
+-# Implement RateLimiter here.
++import bisect
++
++from .audit import AuditLogger
++
++_CLEANUP_INTERVAL = 128
++
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError('limit must be positive')
++        if window_sec <= 0:
++            raise ValueError('window_sec must be positive')
++        if burst < 0:
++            raise ValueError('burst must be nonnegative')
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.audit = AuditLogger(audit_path) if audit_path else None
++        self._hits = {}
++        self._allowed = 0
++        self._denied = 0
++        self._last_now = None
++        self._calls_since_cleanup = 0
++
++    def _prune(self, hits, now):
++        cutoff = now - self.window_sec
++        return [t for t in hits if t > cutoff]
++
++    def _cleanup(self, now):
++        cutoff = now - self.window_sec
++        for scope in list(self._hits):
++            hits = self._hits[scope]
++            hits = [t for t in hits if t > cutoff]
++            if hits:
++                self._hits[scope] = hits
++            else:
++                del self._hits[scope]
++
++    def allow(self, key, now, endpoint=None):
++        self._last_now = now
++        scope = (key, endpoint)
++        hits = self._prune(self._hits.get(scope, []), now)
++        capacity = self.limit + self.burst
++        if len(hits) < capacity:
++            if hits and now < hits[-1]:
++                bisect.insort(hits, now)
++            else:
++                hits.append(now)
++            allowed = True
++            remaining = capacity - len(hits)
++            self._allowed += 1
++        else:
++            allowed = False
++            remaining = 0
++            self._denied += 1
++        self._hits[scope] = hits
++
++        self._calls_since_cleanup += 1
++        if self._calls_since_cleanup >= _CLEANUP_INTERVAL:
++            self._calls_since_cleanup = 0
++            self._cleanup(now)
++
++        if self.audit is not None:
++            self.audit.record({
++                'ts': float(now),
++                'key': str(key),
++                'allowed': bool(allowed),
++                'remaining': int(remaining),
++                'endpoint': endpoint,
++            })
++        return allowed, remaining
++
++    def active_keys(self, now):
++        cutoff = now - self.window_sec
++        return sum(1 for hits in self._hits.values() if hits and hits[-1] > cutoff)
++
++    def stats(self):
++        if self._last_now is None:
++            return {'allowed': self._allowed, 'denied': self._denied, 'active_keys': 0}
++        return {
++            'allowed': self._allowed,
++            'denied': self._denied,
++            'active_keys': self.active_keys(self._last_now),
++        }

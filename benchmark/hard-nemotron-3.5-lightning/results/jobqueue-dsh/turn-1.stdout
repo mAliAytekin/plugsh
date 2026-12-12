@@ -1,0 +1,27 @@
+Now I have a complete picture of the codebase. Let me plan and implement the changes step by step.
+
+## Plan
+
+1. **`retry.py`** - Fix `next_delay` for exponential backoff
+2. **`models.py`** - Add `tenant_id`, `max_attempts`, `base_delay`, `next_run_at` to `make_job`
+3. **`storage.py`** - Ensure backward compatibility with old state files
+4. **`queue.py`** - Add `tenant_id` to all methods, per-(tenant_id, job_id) uniqueness, DLQ support
+5. **`worker.py`** - Add `tenant_id` to `run_once`
+6. **`cli.py`** - Add `--tenant`, `--now`, `--max-attempts`, `--base-delay`, `dlq` subcommand
+
+Let's start:
+Now the main `queue.py` refactor:
+I notice a syntax error in the `fail` method. Let me fix it:
+Now update `worker.py`:
+Now update the `cli.py`:
+Now let's run the existing tests to verify backward compatibility:
+Existing tests pass. Let me verify the new features work correctly:
+The test script has a logic issue - the third claim returns `None` because the jobs have `next_run_at` set. Let me fix the test:
+I see the issue - the `fail` method logic has a bug with the `attempts` check. Let me read the current queue.py and fix it:
+I see the bug - the `job['status'] = 'pending'` and `job['next_run_at'] = ...` lines are outside the if/else block, so they always execute even when status is 'dead'. Let me fix it:
+The DLQ test passes. Let me run the full test suite and also test the CLI:
+Now let me test the CLI properly:
+All core tests pass. Let me also verify the CLI works with `--tenant` and the new subcommands:
+I need to fix the CLI - the `claim` subparser needs `--now` argument, and I need to make sure all optional args are properly handled.
+I need to add `--now` to the `claim` subparser:
+The cli.py got corrupted. Let me rewrite it completely:

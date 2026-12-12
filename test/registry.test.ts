@@ -113,7 +113,7 @@ describe('Core registries & hot-unload', () => {
     }
     const writeDenied = await ctx.tools.invoke(writeCall, makeToolContext())
     expect(writeDenied.isError).toBe(true)
-    expect(writeDenied.content).toContain('İzin katmanı yüklü değil')
+    expect(writeDenied.content).toContain('Permission layer is not loaded')
 
     // Malformed JSON returns error ToolResult instead of throwing
     const badJsonCall: ToolCall = {
@@ -139,7 +139,7 @@ describe('Core registries & hot-unload', () => {
     expect(ctx.tools.list().map((t) => t.name)).toEqual(['read_item'])
     const blockedRes = await ctx.tools.invoke(writeCall, makeToolContext())
     expect(blockedRes.isError).toBe(true)
-    expect(blockedRes.content).toContain('Bilinmeyen araç')
+    expect(blockedRes.content).toContain('Unknown tool')
   })
 
   test('PluginManager rejects disabling a required plugin', async () => {

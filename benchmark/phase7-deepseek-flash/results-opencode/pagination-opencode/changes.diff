@@ -1,0 +1,73 @@
+--- before/client.py
++++ after/client.py
+@@ -1,3 +1,16 @@
+ def collect(fetch, limit):
+-    items, cursor = fetch(limit, None)
+-    return items
++    if limit <= 0:
++        raise ValueError('limit must be positive')
++
++    rows = []
++    cursor = None
++
++    while True:
++        items, next_cursor = fetch(limit, cursor)
++        rows.extend(items)
++
++        if next_cursor is None:
++            break
++        cursor = next_cursor
++
++    return rows
+--- before/feed.py
++++ after/feed.py
+@@ -1,6 +1,46 @@
++import base64
++import json
++
++
++def _encode_cursor(key):
++    """Encode a (ts, id) key as an opaque, URL-safe string token."""
++    payload = json.dumps([key[0], key[1]], separators=(',', ':')).encode('utf-8')
++    return base64.urlsafe_b64encode(payload).decode('ascii').rstrip('=')
++
++
++def _decode_cursor(cursor):
++    """Decode a token produced by _encode_cursor back into a (ts, id) key."""
++    try:
++        padded = cursor + '=' * (-len(cursor) % 4)
++        payload = base64.urlsafe_b64decode(padded.encode('ascii'))
++        ts, row_id = json.loads(payload.decode('utf-8'))
++    except (TypeError, ValueError, UnicodeError) as exc:
++        raise ValueError('invalid cursor') from exc
++
++    if not isinstance(ts, int) or isinstance(ts, bool) or not isinstance(row_id, str):
++        raise ValueError('invalid cursor')
++    return ts, row_id
++
++
+ def page(rows, limit, cursor=None):
+-    ordered = sorted(rows, key=lambda row: row['ts'])
++    if limit <= 0:
++        raise ValueError('limit must be positive')
++
++    ordered = sorted(rows, key=lambda row: (row['ts'], row['id']))
++
+     if cursor is not None:
+-        ordered = [row for row in ordered if row['ts'] > cursor]
++        after = _decode_cursor(cursor)
++        ordered = [
++            row for row in ordered
++            if (row['ts'], row['id']) > after
++        ]
++
+     items = ordered[:limit]
+-    return items, items[-1]['ts'] if len(items) == limit else None
++
++    if len(ordered) > len(items):
++        last = items[-1]
++        next_cursor = _encode_cursor((last['ts'], last['id']))
++    else:
++        next_cursor = None
++
++    return items, next_cursor

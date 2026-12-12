@@ -1,0 +1,18 @@
+
+[legacy]
+
+[isolation]
+
+[retry_dlq]
+Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+    assert f1['status'] == 'pending' and f1['next_run_at'] == 15.0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[cli_persistence]
+Traceback (most recent call last):
+  File "<string>", line 16, in <module>
+    assert c2['attempts'] == 2
+           ~~^^^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable

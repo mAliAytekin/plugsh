@@ -1,0 +1,41 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,37 @@
+ def reserve(state, request_id, lines):
++    # Group repeated SKUs and check for reordering/splitting (same request)
++    sku_counts = {}
++    total_qty = 0
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        sku_counts[sku] = sku_counts.get(sku, 0) + qty
++        total_qty += qty
++    
++    # Check for unknown SKUs and insufficient stock
++    for sku in sku_counts:
++        if state['stock'].get(sku, 0) < sku_counts[sku]:
+             raise ValueError('insufficient stock')
++    
++    # Check if this is an identical already accepted request (same id, same SKUs, same quantities)
++    # We need to track accepted requests by their canonical form
++    for key in state.get('_accepted_requests', {}):
++        if key == request_id:
++            # Check if the new lines match the previously accepted ones exactly
++            prev_sku_counts = state['_accepted_requests'][request_id]
++            if sku_counts == prev_sku_counts:
++                return False  # Identical already accepted request
++            else:
++                # Reuse of id for different quantities - raise ValueError
++                raise ValueError('reuse of id for different quantities')
++    
++    # Accept the request and update stock
++    for sku, qty in sku_counts.items():
+         state['stock'][sku] -= qty
++    
++    # Store the accepted request for future comparison (initialize if needed)
++    if '_accepted_requests' not in state:
++        state['_accepted_requests'] = {}
++    state['_accepted_requests'][request_id] = dict(sku_counts)
++    
+     return True

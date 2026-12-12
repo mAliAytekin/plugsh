@@ -1,0 +1,15 @@
+Updated to an exact sliding window with endpoint scoping.
+
+**Changes**
+- `ratelimit/limiter.py`
+  - Tracks accepted timestamps per scope (`key` or `(key, endpoint)`).
+  - Counts active requests where `now - window_sec < t <= now`; timestamps exactly at the lower boundary are excluded, preventing edge double-bursts.
+  - Capacity remains `limit + burst`; `remaining = capacity - active_count_after_decision` (`0` when rejected).
+  - `allow(key, now, endpoint=None)` isolates requests per endpoint when provided.
+  - Audit entries now include `endpoint` (value or `null`) alongside `ts`, `key`, `allowed`, `remaining`.
+- `cli.py`: reads optional `"endpoint"` from stdin events and passes it to `allow`.
+
+**Verification**
+- `python3 -m unittest discover -s tests` → passed.
+- Focused checks passed for: lower-boundary exclusion/sliding expiry, no double burst across edges, burst capacity (`limit + burst`), endpoint isolation, and `None` endpoint acting as key-only scope.
+- CLI/audit run confirmed JSONL output and audit entries include `endpoint` (including `null`).

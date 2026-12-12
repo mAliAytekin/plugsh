@@ -1,0 +1,85 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,35 @@
++from decimal import Decimal, ROUND_HALF_UP
++
++
++def parse_csv_line(line):
++    """Parse a CSV line handling quoted fields with commas."""
++    result = []
++    current = ''
++    in_quotes = False
++    
++    for char in line:
++        if char == '"':
++            in_quotes = not in_quotes
++        elif char == ',' and not in_quotes:
++            result.append(current)
++            current = ''
++        else:
++            current += char
++    result.append(current)
++    
++    # Handle trailing quote
++    if in_quotes:
++        result[-1] = result[-1][:-1]
++    
++    return result
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    for line in text.replace('\r\n', '\n').splitlines():
++        if not line.strip() or line.startswith('#'):
++            continue
++        parts = parse_csv_line(line)
++        if len(parts) < 4:
++            continue
++        timestamp, currency, amount, key = parts[0], parts[1], parts[2], parts[3]
++        yield timestamp, currency, Decimal(amount), key
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,38 @@
+ from parser import payments
++from decimal import Decimal, ROUND_HALF_UP
++
+ 
+ def summarize(csv_text):
++    # Track seen (timestamp, currency, rounded_cents) by id to detect duplicates
++    seen = {}
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++
++    for timestamp, currency, amount, key in payments(csv_text):
++        # Strip whitespace and uppercase currency
++        currency = currency.strip().upper()
++        
++        # Round to cents using HALF_UP
++        rounded_cents = int((amount * 100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
++        
++        # Parse timestamp to UTC for ISO month grouping
++        try:
++            ts = float(timestamp)
++            utc_ts = ts - (ts % 1)  # Remove fractional seconds if any
++        except ValueError:
++            continue
++        
++        # Group by UTC month (YYYY-MM)
++        year = int(utc_ts // 31536000)
++        month = int(((utc_ts % 31536000) // 2592000)) + 1
++        group_key = f"{year}-{month:02d}|{currency}"
++        
++        # Check for duplicate by id (key is the payment id)
++        if key in seen:
++            raise ValueError(f"Duplicate payment id '{key}'")
++        seen[key] = (utc_ts, currency, rounded_cents)
++        
++        # Add to totals
++        group_total = totals.get(group_key, 0)
++        totals[group_key] = group_total + rounded_cents
++    
+     return totals

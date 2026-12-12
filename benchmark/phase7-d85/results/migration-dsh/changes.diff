@@ -1,0 +1,76 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,5 +3,13 @@
+ from config import load
+ 
+ if __name__ == '__main__':
+-    timeout, tags = load(json.load(sys.stdin))
++    try:
++        data = json.load(sys.stdin)
++    except json.JSONDecodeError:
++        sys.exit(2)
++    
++    timeout, labels = load(data)
+     print(timeout)
++    
++    if '--json' in sys.argv:
++        print(json.dumps({'timeout_ms': timeout, 'labels': labels}))
+--- before/config.py
++++ after/config.py
+@@ -1,2 +1,11 @@
+ def load(raw):
+-    return raw.get('timeout_ms', 1000), raw.get('tags', [])
++    version = raw.get('version')
++    if version is None or version == 1:
++        timeout_ms = raw.get('timeout_ms', 1000)
++        labels = raw.get('tags', [])
++    elif version == 2:
++        timeout_ms = raw.get('limits', {}).get('timeout_ms', 1000)
++        labels = raw.get('labels', [])
++    else:
++        raise ValueError(f"Unknown version: {version}")
++    return timeout_ms, labels
+--- before/test_cli.sh
++++ after/test_cli.sh
+@@ -0,0 +1,41 @@
++#!/bin/bash
++set -e
++
++cd /private/tmp/dsh-bench-d85-run1/runs/migration-dsh/repo
++
++echo "Test 1: Version 1 with timeout_ms and tags"
++result=$(python cli.py <<< '{"version": 1, "timeout_ms": 2000, "tags": ["a", "b"]}')
++[ "$result" = "2000" ] || { echo "FAIL: expected 2000, got $result"; exit 1; }
++
++echo "Test 2: Version 1 with defaults"
++result=$(python cli.py <<< '{"version": 1}')
++[ "$result" = "1000" ] || { echo "FAIL: expected 1000, got $result"; exit 1; }
++
++echo "Test 3: Version 2 with limits.timeout_ms and labels"
++result=$(python cli.py <<< '{"version": 2, "limits": {"timeout_ms": 3000}, "labels": ["x", "y"]}')
++[ "$result" = "3000" ] || { echo "FAIL: expected 3000, got $result"; exit 1; }
++
++echo "Test 4: Version 2 with defaults"
++result=$(python cli.py <<< '{"version": 2}')
++[ "$result" = "1000" ] || { echo "FAIL: expected 1000, got $result"; exit 1; }
++
++echo "Test 5: Unknown version should fail"
++python cli.py <<< '{"version": 99}' > /dev/null 2>&1 && { echo "FAIL: should have exited"; exit 1; } || true
++
++echo "Test 6: Invalid JSON should fail with exit code 2"
++python cli.py <<< 'not json' > /dev/null 2>&1; ec=$?
++[ "$ec" = "2" ] || { echo "FAIL: expected exit code 2, got $ec"; exit 1; }
++
++echo "Test 7: --json flag with version 1"
++result=$(python cli.py --json <<< '{"version": 1, "timeout_ms": 500, "tags": ["z"]}')
++[ "$result" = '{"timeout_ms": 500, "labels": ["z"]}' ] || { echo "FAIL: expected JSON output, got $result"; exit 1; }
++
++echo "Test 8: --json flag with version 2"
++result=$(python cli.py --json <<< '{"version": 2, "limits": {"timeout_ms": 750}, "labels": ["p", "q"]}')
++[ "$result" = '{"timeout_ms": 750, "labels": ["p", "q"]}' ] || { echo "FAIL: expected JSON output, got $result"; exit 1; }
++
++echo "Test 9: --json with invalid JSON should fail"
++python cli.py --json <<< 'invalid' > /dev/null 2>&1; ec=$?
++[ "$ec" = "2" ] || { echo "FAIL: expected exit code 2, got $ec"; exit 1; }
++
++echo "All tests passed!"

@@ -1,0 +1,159 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,38 @@
++import argparse
++import json
+ import sys
+ 
++from ratelimit import RateLimiter
++
++
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser(description='Sliding-window rate limiter over JSONL stdin.')
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', type=str, default=None)
++    parser.add_argument('--stats', action='store_true', help='Print only a final stats JSON object.')
++    args = parser.parse_args(argv)
++
++    limiter = RateLimiter(args.limit, args.window, burst=args.burst, audit_path=args.audit)
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event.get('key')
++        ts = event.get('ts')
++        endpoint = event.get('endpoint')
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        if not args.stats:
++            out = {'key': str(key), 'ts': float(ts), 'allowed': bool(allowed), 'remaining': int(remaining)}
++            sys.stdout.write(json.dumps(out) + '\n')
++
++    if args.stats:
++        sys.stdout.write(json.dumps(limiter.stats()) + '\n')
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,12 @@
+-# Implement JSONL audit logging here.
++import json
++
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if not self.path:
++            return
++        with open(self.path, 'a', encoding='utf-8') as f:
++            f.write(json.dumps(entry) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,95 @@
+-# Implement RateLimiter here.
++from collections import deque
++
++from .audit import AuditLogger
++
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError('limit must be positive')
++        if window_sec <= 0:
++            raise ValueError('window_sec must be positive')
++        if burst < 0:
++            raise ValueError('burst must be nonnegative')
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        self._accepted = {}
++        self._allowed_count = 0
++        self._denied_count = 0
++        self._last_now = None
++        self._last_cleanup = None
++        self.audit = AuditLogger(audit_path) if audit_path else None
++
++    def _prune(self, timestamps, cutoff):
++        if not timestamps:
++            return
++        # timestamps are appended in nondecreasing order in the common case;
++        # rebuild to be robust to out-of-order events.
++        kept = deque(t for t in timestamps if t > cutoff)
++        timestamps.clear()
++        timestamps.extend(kept)
++
++    def _cleanup(self, now):
++        cutoff = now - self.window_sec
++        empty = []
++        for scope, timestamps in self._accepted.items():
++            self._prune(timestamps, cutoff)
++            if not timestamps:
++                empty.append(scope)
++        for scope in empty:
++            del self._accepted[scope]
++        self._last_cleanup = now
++
++    def allow(self, key, now, endpoint=None):
++        scope = (key, endpoint) if endpoint is not None else key
++        cutoff = now - self.window_sec
++        timestamps = self._accepted.get(scope)
++        if timestamps is None:
++            timestamps = deque()
++            self._accepted[scope] = timestamps
++        self._prune(timestamps, cutoff)
++        active = sum(1 for t in timestamps if t <= now)
++        if active < self.capacity:
++            timestamps.append(now)
++            allowed = True
++            active_after = active + 1
++            self._allowed_count += 1
++        else:
++            allowed = False
++            active_after = active
++            self._denied_count += 1
++        remaining = max(0, self.capacity - active_after)
++        self._last_now = now
++        if self._last_cleanup is None or now - self._last_cleanup >= self.window_sec:
++            self._cleanup(now)
++        if not timestamps:
++            del self._accepted[scope]
++        entry = {
++            'ts': float(now),
++            'key': str(key),
++            'allowed': bool(allowed),
++            'remaining': int(remaining),
++            'endpoint': endpoint,
++        }
++        if self.audit is not None:
++            self.audit.record(entry)
++        return allowed, remaining
++
++    def active_keys(self, now):
++        cutoff = now - self.window_sec
++        count = 0
++        for timestamps in self._accepted.values():
++            if any(cutoff < t <= now for t in timestamps):
++                count += 1
++        return count
++
++    def stats(self):
++        if self._last_now is None:
++            return {'allowed': self._allowed_count, 'denied': self._denied_count, 'active_keys': 0}
++        return {
++            'allowed': self._allowed_count,
++            'denied': self._denied_count,
++            'active_keys': self.active_keys(self._last_now),
++        }

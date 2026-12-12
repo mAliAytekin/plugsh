@@ -1,0 +1,279 @@
+
+[existing_green]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert p.returncode == 0, p.stdout + p.stderr
+           ^^^^^^^^^^^^^^^^^
+AssertionError: EEEEEEEEEEEEEEEEEEEE
+======================================================================
+ERROR: test_and_or_precedence (test_engine.MiniQueryTests.test_and_or_precedence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_cache_distinguishes_order_and_limit (test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_cache_hit_basic (test_engine.MiniQueryTests.test_cache_hit_basic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_cache_invalidation_on_reregister_and_copy (test_engine.MiniQueryTests.test_cache_invalidation_on_reregister_and_copy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_count_star (test_engine.MiniQueryTests.test_count_star)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_eq_filter (test_engine.MiniQueryTests.test_eq_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_group_by_preserves_null_and_sorts (test_engine.MiniQueryTests.test_group_by_preserves_null_and_sorts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_is_not_null (test_engine.MiniQueryTests.test_is_not_null)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_is_null (test_engine.MiniQueryTests.test_is_null)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_min_max (test_engine.MiniQueryTests.test_min_max)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_neq_filter (test_engine.MiniQueryTests.test_neq_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_not_precedence (test_engine.MiniQueryTests.test_not_precedence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_null_aggregates (test_engine.MiniQueryTests.test_null_aggregates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_numeric_gt (test_engine.MiniQueryTests.test_numeric_gt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_numeric_lte (test_engine.MiniQueryTests.test_numeric_lte)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_order_asc (test_engine.MiniQueryTests.test_order_asc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_select_all (test_engine.MiniQueryTests.test_select_all)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_select_projection (test_engine.MiniQueryTests.test_select_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_simple_and (test_engine.MiniQueryTests.test_simple_and)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+======================================================================
+ERROR: test_simple_or (test_engine.MiniQueryTests.test_simple_or)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 13, in setUp
+    self.eng = QueryEngine()
+               ~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.003s
+
+FAILED (errors=20)
+
+
+[parser_logic]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    eng = QueryEngine()
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+[cache_correctness]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    eng = QueryEngine()
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined
+
+[null_agg]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    eng = QueryEngine()
+  File "/private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 6, in __init__
+    self.cache = QueryCache()
+                 ^^^^^^^^^^
+NameError: name 'QueryCache' is not defined

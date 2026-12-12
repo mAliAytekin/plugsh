@@ -11,6 +11,9 @@ export function messageChars(msg: ChatMessage): number {
       else if (part.type === 'image' && part.description) total += part.description.length
     }
   }
+  if (msg.reasoning_content) {
+    total += msg.reasoning_content.length
+  }
   if (msg.tool_calls) {
     for (const tc of msg.tool_calls) {
       total += tc.function.name.length + tc.function.arguments.length

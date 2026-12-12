@@ -35,6 +35,10 @@ export interface ChatMessage {
   tool_calls?: ToolCall[]
   tool_call_id?: string
   name?: string
+  /** Preserved assistant reasoning text for thinking models that require it back on tool calls (D-87). */
+  reasoning_content?: string
+  /** Marks a user message written by the harness, not by the user (D-76). */
+  origin?: 'harness'
 }
 
 export interface Usage {
@@ -147,6 +151,87 @@ export interface RunResult {
   steps: number
   stopped: 'done' | 'max_steps' | 'aborted' | 'error'
   error?: string
+}
+
+// --- Turn ledger (D-76) ---
+
+export interface TurnToolRecord {
+  step: number
+  callId: string
+  tool: string
+  tags: readonly ToolTag[]
+  /** Arguments as canonical JSON (sorted keys). */
+  argsKey: string
+  subject: string
+  /** Hash of the result the model saw, before turn hooks added notes. */
+  resultKey: string
+  isError: boolean
+  /** A turn hook answered and the tool did not run. */
+  skipped: boolean
+  /** Workspace-relative paths this call changed (`/` separated). */
+  changed: readonly string[]
+  epochBefore: number
+  epochAfter: number
+  /** Head and tail of the result, for notes and task state. */
+  excerpt: string
+  truncated: boolean
+}
+
+export interface TurnNote {
+  step: number
+  kind: string
+  detail?: string
+}
+
+export interface TurnState {
+  readonly agent: string
+  readonly input: string
+  readonly isMainSession: boolean
+  readonly step: number
+  readonly maxSteps: number
+  readonly workspace: string
+  readonly toolNames: readonly string[]
+  readonly records: readonly TurnToolRecord[]
+  /** Workspace-relative path → step of its last change. */
+  readonly changedFiles: ReadonlyMap<string, number>
+  /** Increments whenever the workspace changes. */
+  readonly epoch: number
+  readonly compactions: number
+  /** Number of interventions marked as stuck. */
+  readonly stuck: number
+  readonly notes: readonly TurnNote[]
+  readonly signal: AbortSignal
+  /** Set when a turn hook requests stopping tool calls and producing a final answer (D-88). */
+  readonly finalAnswerReason?: string
+  note(kind: string, detail?: string, opts?: { stuck?: boolean }): void
+  /** Ask agent-loop to disable tools on the next step and produce a final answer (D-88). */
+  requestFinalAnswer(reason: string): void
+}
+
+export interface TurnToolCall {
+  callId: string
+  name: string
+  tool?: ToolDefinition
+  args?: Record<string, unknown>
+  argsKey: string
+}
+
+export interface FinishNudge {
+  /** Model-facing text, appended as a harness user message. */
+  message: string
+  /** Short user-facing line. */
+  display?: string
+}
+
+export interface TurnHook {
+  id: string
+  order?: number
+  /** Return a result to answer without running the tool. */
+  beforeTool?(call: TurnToolCall, turn: TurnState): Awaitable<ToolResult | void>
+  /** Runs after the tool-result pipeline; `turn.records` does not yet include `record`. */
+  afterTool?(record: TurnToolRecord, result: ToolResult, turn: TurnState): Awaitable<ToolResult | void>
+  /** The model answered without tool calls. Return a nudge to continue the turn. */
+  beforeFinish?(text: string, turn: TurnState): Awaitable<FinishNudge | void>
 }
 
 export interface CompactionInfo {

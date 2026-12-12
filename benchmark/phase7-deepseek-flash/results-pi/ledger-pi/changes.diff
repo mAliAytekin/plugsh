@@ -1,0 +1,84 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,28 @@
++import csv
++import io
++from decimal import Decimal
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Yield (timestamp, currency, amount, id) rows from a CSV document.
++
++    Columns are located by header name so their order may vary. CSV quoting
++    (including embedded newlines) and CRLF line endings are handled by the
++    csv module. Amounts are yielded as Decimal values without rounding.
++    """
++    reader = csv.reader(io.StringIO(text))
++    try:
++        header = next(reader)
++    except StopIteration:
++        return
++
++    names = [name.strip().lstrip('\ufeff').lower() for name in header]
++    index = {name: i for i, name in enumerate(names)}
++    required = ('timestamp', 'currency', 'amount', 'id')
++
++    for row in reader:
++        if not row or all(cell == '' for cell in row):
++            continue
++        values = [row[index[name]] for name in required]
++        timestamp, currency, amount, key = values
++        yield timestamp, currency, Decimal(amount.strip()), key
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,45 @@
++from datetime import datetime, timezone
++from decimal import Decimal, ROUND_HALF_UP
++
+ from parser import payments
++
++_CENT = Decimal('1')
++
++
++def _normalize(stamp):
++    """Return (UTC month, UTC instant) for an ISO timestamp with offset/Z."""
++    value = stamp.strip()
++    if value.endswith(('Z', 'z')):
++        value = value[:-1] + '+00:00'
++    instant = datetime.fromisoformat(value)
++    if instant.tzinfo is None:
++        raise ValueError('timestamp is missing a UTC offset: %r' % stamp)
++    instant = instant.astimezone(timezone.utc)
++    return instant.strftime('%Y-%m'), instant
++
++
++def _round_cents(amount):
++    cents = (amount * 100).quantize(_CENT, rounding=ROUND_HALF_UP)
++    return int(cents)
++
+ 
+ def summarize(csv_text):
+     totals = {}
++    seen = {}
++
+     for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++        month, instant = _normalize(stamp)
++        code = currency.strip().upper()
++        cents = _round_cents(amount)
++
++        record = (instant, code, cents)
++        if key in seen:
++            if seen[key] != record:
++                raise ValueError('conflicting duplicate id: %r' % key)
++            continue
++        seen[key] = record
++
++        group = month + '|' + code
++        totals[group] = totals.get(group, 0) + cents
++
+     return totals

@@ -48,7 +48,13 @@ export class SecretRegistry extends Service {
         }
       })
     }
-    const masked = { ...msg, content }
+    const masked = {
+      ...msg,
+      content,
+      ...(msg.reasoning_content !== undefined
+        ? { reasoning_content: this.mask(msg.reasoning_content) }
+        : {}),
+    }
     if (msg.tool_calls) {
       masked.tool_calls = msg.tool_calls.map((call) => ({
         ...call,

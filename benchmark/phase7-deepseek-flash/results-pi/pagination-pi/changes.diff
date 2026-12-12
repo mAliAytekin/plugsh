@@ -1,0 +1,53 @@
+--- before/client.py
++++ after/client.py
+@@ -1,3 +1,8 @@
+ def collect(fetch, limit):
+-    items, cursor = fetch(limit, None)
+-    return items
++    rows = []
++    cursor = None
++    while True:
++        items, cursor = fetch(limit, cursor)
++        rows.extend(items)
++        if cursor is None:
++            return rows
+--- before/feed.py
++++ after/feed.py
+@@ -1,6 +1,34 @@
++import base64
++import json
++
++
++def _encode_cursor(ts, record_id):
++    payload = json.dumps([ts, record_id], separators=(",", ":")).encode("utf-8")
++    return base64.urlsafe_b64encode(payload).decode("ascii")
++
++
++def _decode_cursor(cursor):
++    payload = base64.urlsafe_b64decode(cursor.encode("ascii"))
++    ts, record_id = json.loads(payload.decode("utf-8"))
++    return ts, record_id
++
++
+ def page(rows, limit, cursor=None):
+-    ordered = sorted(rows, key=lambda row: row['ts'])
++    if limit <= 0:
++        raise ValueError("limit must be positive")
++
++    ordered = sorted(rows, key=lambda row: (row["ts"], row["id"]))
++
+     if cursor is not None:
+-        ordered = [row for row in ordered if row['ts'] > cursor]
++        last_ts, last_id = _decode_cursor(cursor)
++        ordered = [
++            row for row in ordered if (row["ts"], row["id"]) > (last_ts, last_id)
++        ]
++
+     items = ordered[:limit]
+-    return items, items[-1]['ts'] if len(items) == limit else None
++    next_cursor = None
++    if items and len(ordered) > limit:
++        last = items[-1]
++        next_cursor = _encode_cursor(last["ts"], last["id"])
++
++    return items, next_cursor

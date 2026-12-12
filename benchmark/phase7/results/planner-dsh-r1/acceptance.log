@@ -1,0 +1,34 @@
+
+[stable]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from planner import plan
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/planner-dsh-r1/repo/planner.py", line 43
+    if has_cycle(None):
+                       ^
+IndentationError: expected an indented block after 'if' statement on line 43
+
+[closure]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from planner import plan
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/planner-dsh-r1/repo/planner.py", line 43
+    if has_cycle(None):
+                       ^
+IndentationError: expected an indented block after 'if' statement on line 43
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from planner import plan
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/planner-dsh-r1/repo/planner.py", line 43
+    if has_cycle(None):
+                       ^
+IndentationError: expected an indented block after 'if' statement on line 43
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    assert x.returncode==0 and json.loads(x.stdout)==['a','z']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

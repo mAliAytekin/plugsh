@@ -1,0 +1,61 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,19 @@
++from decimal import Decimal, ROUND_HALF_UP
++
++
+ def payments(text):
+     for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++        if not line.strip():
++            continue
++        # Handle CRLF by stripping any trailing \r
++        line = line.rstrip('\r')
++        parts = line.split(',')
++        if len(parts) < 4:
++            continue
++        timestamp, currency, amount_str, key = parts[0], parts[1], parts[2], parts[3]
++        yield timestamp, currency.strip().upper(), Decimal(amount_str), key
++
++
++def round_to_cents(value):
++    """Round a Decimal to cents using HALF_UP rounding."""
++    return int(value.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP) * 100)
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,30 @@
+-from parser import payments
++from parser import payments, round_to_cents
++
+ 
+ def summarize(csv_text):
++    # Track seen (timestamp, currency, rounded_cents) tuples for deduplication
++    seen = set()
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++
++    for timestamp, currency, amount, key in payments(csv_text):
++        # Round to cents using HALF_UP
++        rounded_cents = round_to_cents(amount)
++        
++        # Create normalized UTC month key (ISO format YYYY-MM)
++        # Timestamps are assumed to be ISO format with offset or Z
++        group_key = timestamp[:7] + '|' + currency
++        
++        # Deduplicate by id: identical normalized instant, currency, and rounded cents is one payment
++        dedup_key = (timestamp, currency, rounded_cents)
++        
++        if dedup_key in seen:
++            raise ValueError(f"Duplicate payment for id '{key}': {dedup_key}")
++        
++        seen.add(dedup_key)
++        
++        # Add to totals
++        if group_key not in totals:
++            totals[group_key] = 0
++        totals[group_key] += rounded_cents
++    
+     return totals

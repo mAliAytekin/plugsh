@@ -1,0 +1,51 @@
+ℹ Oturum devam ediyor: 2 tur · son mesaj: "Product requirement update (build on what we just implemente…"
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && python3 - <<'PY'
+import time
+from ratelimit import RateLimiter
+
+r = RateLimiter(1, 10.0, burst=0)
+start = time.perf_counter()
+for i in range(50000):
+    allowed, remaining = r.allow(f'key-{i}', float(i))
+    assert allowed and remaining == 0
+elapsed = time.perf_counter() - start
+
+st = r.stats()
+print('elapsed', round(elapsed, 3), 'stats', st)
+print('internal keys', len(r._accepted), 'heap', len(r._expiry_heap))
+assert elapsed < 2.0
+assert len(r._accepted) == 10
+assert len(r._expiry_heap) == 10
+assert st == {'allowed': 50000, 'denied': 0, 'active_keys': 10}
+assert r.active_keys(49999.0) == 10
+assert r.active_keys(50009.0) == 0
+assert len(r._accepted) == 0 and len(r._expiry_heap) == 0
+print('streaming ok')
+PY
+
+TMP=/private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-4be8fbce/tmp
+mkdir -p "$TMP"
+printf '{"key":"a","ts":0.0}\n{"key":"a","ts":0.0}\n{"key":"b","ts":1.0,"endpoint":"x"}\n' | python3 cli.py --limit 1 --window 10 --audit "$TMP/stats-audit.jsonl" --stats
+echo '--- audit lines ---'
+wc -l < "$TMP/stats-audit.jsonl"
+cat "$TMP/stats-audit.jsonl"
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ↻ doğrulama hatırlatması: değişiklikten sonra kontrol çalıştırılmadı
+ℹ ▸ shell python3 -m unittest discover -s tests && python3 - <<'PY'
+from ratelimit import RateLimiter
+
+r = RateLimiter(1, 10.0)
+for i in range(50000):
+    assert r.allow(f'key-{i}', float(i)) == (True, 0)
+assert r.stats() == {'allowed': 50000, 'denied': 0, 'active_keys': 10}
+assert len(r._accepted) == 10 and len(r._expiry_heap) == 10
+assert r.active_keys(50009.0) == 0
+assert len(r._accepted) == 0 and len(r._expiry_heap) == 0
+print('streaming eviction ok')
+PY
+TMP=/private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-4be8fbce/tmp
+printf '{"key":"a","ts":0.0}\n{"key":"a","ts":0.0}\n{"key":"b","ts":1.0,"endpoint":"x"}\n' | python3 cli.py --limit 1 --window 10 --stats

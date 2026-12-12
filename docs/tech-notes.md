@@ -112,4 +112,11 @@
   - Araç çağrıları `delta.tool_calls[{ index, id, function: { name, arguments } }]` olarak parça parça gelir; `index`'e göre biriktirilir.
   - Kullanım bilgisi son parçada `usage` alanında gelir.
 - **`index` göndermeyen sunucular (Ollama'nın OpenAI uyumlu ucu gibi):** `openai-wire` parçayı aynı `id`'li çağrıya ekler. `id` yoksa parça son çağrının devamıdır; yeni bir fonksiyon adı taşıyorsa yeni çağrı başlar. `id` hiç gelmezse `call_<rastgele>` üretilir. `stream_options` alanı yok sayılabilir. (Davranış `test/faz1b.test.ts`'te sahte SSE ile sınandı, 2026-12-11.)
-- **DeepSeek:** `delta.reasoning_content` alanında düşünce metni gelebilir. Bu metin geçmişe **yazılmaz**; yalnızca `ui.showReasoning` açıksa soluk renkte gösterilir.
+- **DeepSeek (`deepseek-flash` / `deepseek-v4-pro`, canlı API ile doğrulandı: 2026-12-12):** `https://api.deepseek.com/v1/models` `context_window` (1.048.576), üst düzey `input_modalities` (`["text","image"]`) ve `effort` (`low`/`high`/`max`) alanlarını döndürür. Çok turlu araç çağrısında düşünme modundaki asistan mesajı `reasoning_content` olmadan geri gönderilirse `HTTP 400` (`The reasoning_content in the thinking mode must be passed back to the API`) döner; `reasoning_content` geri gönderildiğinde `HTTP 200` ile çalışır (D-87). Akışlı yanıtlarda `stream_options: { include_usage: true }` ile `prompt_tokens_details.cached_tokens` ve `completion_tokens_details.reasoning_tokens` gelir.
+
+## Workspace parmak izi ve tur defteri (macOS'ta doğrulandı: 2026-12-11, `test/faz7.test.ts`)
+
+- `fs.statSync(...).mtimeMs` Bun 1.4.5'te macOS (APFS) üzerinde kesirli milisaniye döndürüyor. Aynı boyutla art arda yeniden yazılan bir dosyada 200 denemenin hepsinde `size:mtime` imzası değişti (scratchpad betiği, `writeFileSync` + `statSync` çiftleri). Linux ve Windows dosya sistemlerinde mtime çözünürlüğü denenmedi; kaba çözünürlüklü bir dosya sisteminde aynı boyutlu hızlı yeniden yazma kaçabilir. Bu yüzden yazma araçlarının hedef yolu parmak izinden bağımsız olarak değişiklik sayılır.
+- `snapshotWorkspace` testi: içerik değişikliği ve yeni dosya bulunur, `node_modules` içindeki değişiklik yok sayılır, dosya sınırı aşılınca parmak izi alınmaz.
+- Paralel salt-okunur çağrılar: iki `read` etiketli araç bir adımda `Promise.all` ile çalıştı; hızlı olan önce bitti, `tool-end` kayıtları ve geçmişe eklenme orijinal sırayla yapıldı.
+- Windows'ta (`\` ayraçlı yollar, büyük/küçük harf) parmak izi ve `notFoundHints` henüz denenmedi; yollar `/` ile normalize edilerek tutuluyor.

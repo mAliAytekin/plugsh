@@ -25,6 +25,7 @@ type OpenAiContentPart =
 interface OpenAiMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
   content: string | OpenAiContentPart[] | null
+  reasoning_content?: string
   tool_calls?: {
     id: string
     type: 'function'
@@ -172,6 +173,10 @@ export function toOpenAiMessages(messages: ChatMessage[]): OpenAiMessage[] {
       content: wireContent,
     }
 
+    if (msg.role === 'assistant' && msg.reasoning_content !== undefined) {
+      converted.reasoning_content = msg.reasoning_content
+    }
+
     if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
       converted.tool_calls = msg.tool_calls.map((tc) => ({
         id: tc.id,
@@ -312,7 +317,7 @@ export async function* streamOpenAiChat(
     if (payload.error) throw bodyError(opts.providerId, payload.error)
     const choice = payload.choices?.[0]
     const msg = choice?.message
-    if (msg?.reasoning_content) {
+    if (typeof msg?.reasoning_content === 'string') {
       yield { type: 'reasoning', delta: msg.reasoning_content }
     }
     if (msg?.content) {
@@ -435,9 +440,9 @@ export async function* streamOpenAiChat(
     const choice = chunk.choices?.[0]
     const delta = choice?.delta
 
-    if (delta?.reasoning_content) {
+    if (typeof delta?.reasoning_content === 'string') {
       events.push({ type: 'reasoning', delta: delta.reasoning_content })
-    } else if (delta?.reasoning) {
+    } else if (typeof delta?.reasoning === 'string') {
       events.push({ type: 'reasoning', delta: delta.reasoning })
     }
 
@@ -543,8 +548,11 @@ export async function* streamOpenAiChat(
 interface OpenAiModelItem {
   id?: string
   context_length?: number
+  context_window?: number
   capabilities?: string[]
   supported_parameters?: string[]
+  input_modalities?: string[]
+  effort?: { supported_levels?: string[] }
 }
 
 export async function fetchOpenAiModels(opts: {
@@ -584,12 +592,21 @@ export async function fetchOpenAiModels(opts: {
       } else if (opts.defaultCaps) {
         caps.push(...opts.defaultCaps)
       }
+      if (item.input_modalities?.includes('image') && !caps.includes('vision')) {
+        caps.push('vision')
+      }
+      if (item.effort?.supported_levels?.length && !caps.includes('reasoning')) {
+        caps.push('reasoning')
+      }
+      if (caps.length > 0 && !caps.includes('tools') && (item.context_window || item.effort)) {
+        caps.push('tools')
+      }
 
       return {
         id: `${opts.providerId}:${item.id}`,
         provider: opts.providerId,
         model: item.id,
-        context: item.context_length ?? opts.defaultContext ?? 128_000,
+        context: item.context_length ?? item.context_window ?? opts.defaultContext ?? 128_000,
         caps,
         local: localSet.has(item.id),
       }

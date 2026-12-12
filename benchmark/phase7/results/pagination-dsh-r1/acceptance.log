@@ -1,0 +1,26 @@
+
+[tie_order]
+
+[deleted_anchor]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    assert items==rows[2:] and end is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[boundaries]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert page([{'ts':0,'id':'a'}],1)[1] is None
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[client]
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    assert collect(fetch,1)==[{'id':x} for x in 'abc']
+           ~~~~~~~^^^^^^^^^
+  File "/private/tmp/dsh-phase7-bench.UylwLn/work/runs/pagination-dsh-r1/repo/client.py", line 6, in collect
+    items, cursor = fetch(None, limit, None)
+                    ~~~~~^^^^^^^^^^^^^^^^^^^
+TypeError: fetch() takes 2 positional arguments but 3 were given

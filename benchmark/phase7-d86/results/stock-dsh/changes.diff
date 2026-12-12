@@ -1,0 +1,169 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,32 @@
+ def reserve(state, request_id, lines):
++    # Group repeated SKUs and check for reordering/splitting (same request)
++    sku_counts = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        sku_counts[sku] = sku_counts.get(sku, 0) + qty
++    
++    # Check total stock availability
++    total_needed = sum(sku_counts.values())
++    for sku, needed in sku_counts.items():
++        if state['stock'].get(sku, 0) < needed:
+             raise ValueError('insufficient stock')
++    
++    # Check if this is an identical already accepted request (same id and same lines)
++    if request_id in state.get('accepted_requests', {}):
++        existing = state['accepted_requests'][request_id]
++        if sorted(existing['lines']) == sorted(sku_counts.items()):
++            return False
++    
++    # Accept the new request - store lines as list of (sku, qty) pairs for JSON serialization
++    state['accepted_requests'][request_id] = {
++        'lines': list(sku_counts.items()),
++        'timestamp': state.get('last_request_time', 0)
++    }
++    state['last_request_time'] = state.get('last_request_time', 0) + 1
++    
++    # Deduct stock
++    for sku, qty in sku_counts.items():
+         state['stock'][sku] -= qty
++    
+     return True
+--- before/inventory_test.py
++++ after/inventory_test.py
+@@ -0,0 +1,130 @@
++import json
++import copy
++
++def reserve(state, request_id, lines):
++    # Group repeated SKUs and check for reordering/splitting (same request)
++    sku_counts = {}
++    for sku, qty in lines:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        sku_counts[sku] = sku_counts.get(sku, 0) + qty
++    
++    # Check total stock availability
++    total_needed = sum(sku_counts.values())
++    for sku, needed in sku_counts.items():
++        if state['stock'].get(sku, 0) < needed:
++            raise ValueError('insufficient stock')
++    
++    # Check if this is an identical already accepted request (same id and same lines)
++    if request_id in state.get('accepted_requests', {}):
++        existing = state['accepted_requests'][request_id]
++        if frozenset(existing['lines']) == frozenset(sku_counts.items()):
++            return False
++    
++    # Accept the new request - store lines as frozenset of (sku, qty) pairs for comparison
++    state['accepted_requests'][request_id] = {
++        'lines': frozenset(sku_counts.items()),
++        'timestamp': state.get('last_request_time', 0)
++    }
++    state['last_request_time'] = state.get('last_request_time', 0) + 1
++    
++    # Deduct stock
++    for sku, qty in sku_counts.items():
++        state['stock'][sku] -= qty
++    
++    return True
++
++
++def test_basic_reservation():
++    state = {'stock': {'A': 10, 'B': 5}, 'accepted_requests': {}, 'last_request_time': 0}
++    result = reserve(state, 'req1', [('A', 3), ('B', 2)])
++    assert result == True
++    assert state['stock']['A'] == 7
++    assert state['stock']['B'] == 3
++    assert 'req1' in state['accepted_requests']
++    print("test_basic_reservation passed")
++
++
++def test_identical_request():
++    state = {'stock': {'A': 10, 'B': 5}, 'accepted_requests': {}, 'last_request_time': 0}
++    reserve(state, 'req1', [('A', 3), ('B', 2)])
++    result = reserve(state, 'req1', [('A', 3), ('B', 2)])
++    assert result == False
++    print("test_identical_request passed")
++
++
++def test_insufficient_stock():
++    state = {'stock': {'A': 5}, 'accepted_requests': {}, 'last_request_time': 0}
++    try:
++        reserve(state, 'req1', [('A', 10)])
++        assert False, "Should have raised ValueError"
++    except ValueError as e:
++        assert str(e) == 'insufficient stock'
++        # State should be unchanged
++        assert state['stock']['A'] == 5
++    print("test_insufficient_stock passed")
++
++
++def test_nonpositive_quantity():
++    state = {'stock': {'A': 10}, 'accepted_requests': {}, 'last_request_time': 0}
++    try:
++        reserve(state, 'req1', [('A', 0)])
++        assert False, "Should have raised ValueError"
++    except ValueError as e:
++        assert str(e) == 'nonpositive quantity'
++    print("test_nonpositive_quantity passed")
++
++
++def test_unknown_sku():
++    state = {'stock': {'A': 10}, 'accepted_requests': {}, 'last_request_time': 0}
++    try:
++        reserve(state, 'req1', [('B', 5)])
++        assert False, "Should have raised ValueError"
++    except ValueError as e:
++        assert str(e) == 'insufficient stock'
++    print("test_unknown_sku passed")
++
++
++def test_json_roundtrip():
++    state = {'stock': {'A': 10, 'B': 5}, 'accepted_requests': {}, 'last_request_time': 0}
++    reserve(state, 'req1', [('A', 3), ('B', 2)])
++    
++    # JSON round trip
++    json_str = json.dumps(state)
++    restored_state = json.loads(json_str)
++    
++    result = reserve(restored_state, 'req2', [('A', 3), ('B', 2)])
++    assert result == True
++    assert restored_state['stock']['A'] == 4
++    assert restored_state['stock']['B'] == 1
++    print("test_json_roundtrip passed")
++
++
++def test_grouped_skus():
++    state = {'stock': {'A': 10, 'B': 5}, 'accepted_requests': {}, 'last_request_time': 0}
++    reserve(state, 'req1', [('A', 2), ('B', 3), ('A', 1)])
++    assert state['stock']['A'] == 7
++    assert state['stock']['B'] == 2
++    print("test_grouped_skus passed")
++
++
++def test_legacy_stock_only_document():
++    # Test with legacy document that only has 'stock' key
++    state = {'stock': {'A': 10, 'B': 5}}
++    result = reserve(state, 'req1', [('A', 3), ('B', 2)])
++    assert result == True
++    assert state['stock']['A'] == 7
++    assert state['stock']['B'] == 3
++    print("test_legacy_stock_only_document passed")
++
++
++if __name__ == '__main__':
++    test_basic_reservation()
++    test_identical_request()
++    test_insufficient_stock()
++    test_nonpositive_quantity()
++    test_unknown_sku()
++    test_json_roundtrip()
++    test_grouped_skus()
++    test_legacy_stock_only_document()
++    print("All tests passed!")

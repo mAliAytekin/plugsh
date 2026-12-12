@@ -1,0 +1,68 @@
+ℹ Oturum devam ediyor: 1 tur · son mesaj: "Implement a fixed-window rate limiter and JSONL audit log in…"
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && TMP=/private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-4be8fbce/tmp && mkdir -p "$TMP" && rm -f "$TMP/sliding.jsonl" && python3 - <<'PY'
+from ratelimit import RateLimiter
+
+# Sliding boundary: 0 and 5 count; at 10 the 0 expires but 5 remains.
+r = RateLimiter(2, 10)
+assert r.allow('k', 0.0) == (True, 1)
+assert r.allow('k', 5.0) == (True, 0)
+assert r.allow('k', 9.999) == (False, 0)
+assert r.allow('k', 10.0) == (True, 0)   # t=0 is outside (10-10 < t)
+assert r.allow('k', 10.001) == (False, 0)  # t=5 and t=10 both active
+
+# No double burst: limit 1 across a boundary.
+r = RateLimiter(1, 10)
+assert r.allow('x', 9.0) == (True, 0)
+assert r.allow('x', 10.0) == (False, 0)
+assert r.allow('x', 19.0) == (False, 0)
+assert r.allow('x', 19.001) == (True, 0)
+
+# Burst capacity preserved.
+r = RateLimiter(2, 10, burst=2)
+assert [r.allow('b', 0.0)[0] for _ in range(5)] == [True, True, True, True, False]
+assert r.allow('b', 0.0) == (False, 0)
+
+# Endpoint isolation.
+r = RateLimiter(1, 10)
+assert r.allow('u', 0.0) == (True, 0)
+assert r.allow('u', 0.0, endpoint='a') == (True, 0)
+assert r.allow('u', 0.0, endpoint='b') == (True, 0)
+assert r.allow('u', 0.0, endpoint='a') == (False, 0)
+assert r.allow('u', 0.0) == (False, 0)
+print('unit checks ok')
+PY
+printf '{"key":"u","ts":0.0,"endpoint":"a"}\n{"key":"u","ts":0.0,"endpoint":"b"}\n{"key":"u","ts":0.0}\n{"key":"u","ts":0.0,"endpoint":"a"}\n' | python3 cli.py --limit 1 --window 10 --audit "$TMP/sliding.jsonl" && echo '--- audit ---' && cat "$TMP/sliding.jsonl"
+ℹ ▸ shell python3 - <<'PY'
+from ratelimit import RateLimiter
+
+# Sliding boundary: 0 and 5 count; at 10 the 0 expires but 5 remains.
+r = RateLimiter(2, 10)
+assert r.allow('k', 0.0) == (True, 1)
+assert r.allow('k', 5.0) == (True, 0)
+assert r.allow('k', 9.999) == (False, 0)
+assert r.allow('k', 10.0) == (True, 0)
+assert r.allow('k', 10.001) == (False, 0)
+
+# No double burst across an edge; t exactly now-window is excluded.
+r = RateLimiter(1, 10)
+assert r.allow('x', 9.0) == (True, 0)
+assert r.allow('x', 10.0) == (False, 0)
+assert r.allow('x', 18.999) == (False, 0)
+assert r.allow('x', 19.0) == (True, 0)
+
+# Burst capacity preserved.
+r = RateLimiter(2, 10, burst=2)
+assert [r.allow('b', 0.0)[0] for _ in range(5)] == [True, True, True, True, False]
+assert r.allow('b', 0.0) == (False, 0)
+
+# Endpoint isolation.
+r = RateLimiter(1, 10)
+assert r.allow('u', 0.0) == (True, 0)
+assert r.allow('u', 0.0, endpoint='a') == (True, 0)
+assert r.allow('u', 0.0, endpoint='b') == (True, 0)
+assert r.allow('u', 0.0, endpoint='a') == (False, 0)
+assert r.allow('u', 0.0) == (False, 0)
+print('all checks ok')
+PY

@@ -1,0 +1,47 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/config/plugins/skills.json
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | head -100
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -100
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | grep -E "FAIL|OK"
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/tests/test_engine.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/cache.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/executor.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/agg.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+⚠ ↳ edit_file: Aranan metin dosyada bulunamadı.
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+ℹ ▸ shell python3 -m unittest tests.test_engine.MiniQueryTests.test_and_or_precedence tests.test_engine.MiniQueryTests.test_not_precedence -v 2>&1
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/parser.py
+ℹ ▸ shell python3 -m unittest tests.test_engine.MiniQueryTests.test_and_or_precedence tests.test_engine.MiniQueryTests.test_not_precedence -v 2>&1
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/cache.py
+ℹ ▸ shell python3 -m unittest tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit tests.test_engine.MiniQueryTests.test_cache_invalidation_on_reregister_and_copy tests.test_engine.MiniQueryTests.test_cache_hit_basic -v 2>&1
+⚠ ↳ shell: çıkış kodu 1: test_cache_distinguishes_order_and_limit (tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit) ... ok
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/cache.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/executor.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/executor.py
+ℹ ▸ shell python3 -m unittest tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit tests.test_engine.MiniQueryTests.test_cache_invalidation_on_reregister_and_copy tests.test_engine.MiniQueryTests.test_cache_hit_basic -v 2>&1
+⚠ ↳ shell: çıkış kodu 1: test_cache_distinguishes_order_and_limit (tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit) ... ERROR
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/cache.py
+ℹ ▸ shell python3 -m unittest tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit tests.test_engine.MiniQueryTests.test_cache_invalidation_on_reregister_and_copy tests.test_engine.MiniQueryTests.test_cache_hit_basic -v 2>&1
+⚠ ↳ shell: çıkış kodu 1: test_cache_distinguishes_order_and_limit (tests.test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit) ... ok
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-nemotron-35-lightning-r1/runs/miniquery-dsh/repo/miniquery/executor.py

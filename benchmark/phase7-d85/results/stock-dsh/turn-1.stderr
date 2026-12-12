@@ -1,0 +1,246 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/config/plugins/skills.json
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ write_file /testbed/test_inventory.py
+⚠ ↳ write_file: Araç hatası (write_file): EPERM: operation not permitted, mkdir '/testbed'
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo && python3 -c "
+import json
+from inventory import reserve
+
+# Test basic reservation
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+assert state['stock']['A'] == 7
+assert state['stock']['B'] == 3
+print('test_basic_reservation: PASSED')
+
+# Test identical request
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+result2 = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result2 is False
+assert state['stock']['A'] == 10
+assert state['stock']['B'] == 5
+print('test_identical_request: PASSED')
+
+# Test nonpositive quantity
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 0)])
+    assert False
+except ValueError as e:
+    assert 'nonpositive' in str(e).lower() or 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_nonpositive_quantity: PASSED')
+
+# Test unknown SKU
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('Z', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_unknown_sku: PASSED')
+
+# Test insufficient stock
+state = {'stock': {'A': 3}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 3
+print('test_insufficient_stock: PASSED')
+
+# Test JSON roundtrip
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+reserve(state, 'req-1', [('A', 3), ('B', 2)])
+state_json = json.dumps(state)
+state_loaded = json.loads(state_json)
+result = reserve(state_loaded, 'req-2', [('A', 1), ('B', 1)])
+assert result is True
+assert state_loaded['stock']['A'] == 6
+assert state_loaded['stock']['B'] == 2
+print('test_json_roundtrip: PASSED')
+
+# Test public signatures
+import inspect
+sig = inspect.signature(reserve)
+params = list(sig.parameters.keys())
+assert params == ['state', 'request_id', 'lines']
+print('test_public_signatures: PASSED')
+
+print('\\nAll tests passed!')
+"
+
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation: PASSED
+ℹ ▸ read_file /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo/inventory.py
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo && python3 -c "
+import json
+from inventory import reserve
+
+# Test basic reservation
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+assert state['stock']['A'] == 7
+assert state['stock']['B'] == 3
+print('test_basic_reservation: PASSED')
+
+# Test identical request
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+result2 = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result2 is False
+assert state['stock']['A'] == 10
+assert state['stock']['B'] == 5
+print('test_identical_request: PASSED')
+
+# Test nonpositive quantity
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 0)])
+    assert False
+except ValueError as e:
+    assert 'nonpositive' in str(e).lower() or 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_nonpositive_quantity: PASSED')
+
+# Test unknown SKU
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('Z', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_unknown_sku: PASSED')
+
+# Test insufficient stock
+state = {'stock': {'A': 3}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 3
+print('test_insufficient_stock: PASSED')
+
+# Test JSON roundtrip
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+reserve(state, 'req-1', [('A', 3), ('B', 2)])
+state_json = json.dumps(state)
+state_loaded = json.loads(state_json)
+result = reserve(state_loaded, 'req-2', [('A', 1), ('B', 1)])
+assert result is True
+assert state_loaded['stock']['A'] == 6
+assert state_loaded['stock']['B'] == 2
+print('test_json_roundtrip: PASSED')
+
+# Test public signatures
+import inspect
+sig = inspect.signature(reserve)
+params = list(sig.parameters.keys())
+assert params == ['state', 'request_id', 'lines']
+print('test_public_signatures: PASSED')
+
+print('\\nAll tests passed!')
+"
+
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation: PASSED
+ℹ ▸ shell cd /private/tmp/dsh-bench-d85-run1/runs/stock-dsh/repo && python3 -c "
+import json
+from inventory import reserve
+
+# Test basic reservation
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+assert state['stock']['A'] == 7
+assert state['stock']['B'] == 3
+print('test_basic_reservation: PASSED')
+
+# Test identical request - need fresh state
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+result = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result is True
+result2 = reserve(state, 'req-1', [('A', 3), ('B', 2)])
+assert result2 is False
+assert state['stock']['A'] == 10
+assert state['stock']['B'] == 5
+print('test_identical_request: PASSED')
+
+# Test nonpositive quantity - need fresh state
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 0)])
+    assert False
+except ValueError as e:
+    assert 'nonpositive' in str(e).lower() or 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_nonpositive_quantity: PASSED')
+
+# Test unknown SKU - need fresh state
+state = {'stock': {'A': 10}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('Z', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 10
+print('test_unknown_sku: PASSED')
+
+# Test insufficient stock - need fresh state
+state = {'stock': {'A': 3}, 'requests': {}}
+try:
+    reserve(state, 'req-1', [('A', 5)])
+    assert False
+except ValueError as e:
+    assert 'insufficient' in str(e).lower()
+assert state['stock']['A'] == 3
+print('test_insufficient_stock: PASSED')
+
+# Test JSON roundtrip - need fresh state
+state = {'stock': {'A': 10, 'B': 5}, 'requests': {}}
+reserve(state, 'req-1', [('A', 3), ('B', 2)])
+state_json = json.dumps(state)
+state_loaded = json.loads(state_json)
+result = reserve(state_loaded, 'req-2', [('A', 1), ('B', 1)])
+assert result is True
+assert state_loaded['stock']['A'] == 6
+assert state_loaded['stock']['B'] == 2
+print('test_json_roundtrip: PASSED')
+
+# Test public signatures
+import inspect
+sig = inspect.signature(reserve)
+params = list(sig.parameters.keys())
+assert params == ['state', 'request_id', 'lines']
+print('test_public_signatures: PASSED')
+
+print('\\nAll tests passed!')
+"
+
+⚠ ↳ shell: çıkış kodu 1: test_basic_reservation: PASSED

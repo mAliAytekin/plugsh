@@ -1,0 +1,139 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/plugins/skills.json
+ℹ ▸ shell find . -type f -not -path './.git/*' | head -50 && echo --- && cat cli.py 2>/dev/null; ls ratelimit 2>/dev/null
+ℹ ▸ shell cat ratelimit/__init__.py ratelimit/limiter.py ratelimit/audit.py ratelimit/rules.py tests/test_basic.py
+ℹ ▸ shell for f in ratelimit/__init__.py ratelimit/limiter.py ratelimit/audit.py ratelimit/rules.py cli.py tests/test_basic.py; do echo "===== $f ====="; cat -A "$f" | head -5; echo "---"; cat "$f"; done
+ℹ ↻ yanıt çıktı sınırında kesildi; daha küçük adımla devam isteniyor
+ℹ ▸ shell cat ratelimit/audit.py ratelimit/limiter.py cli.py
+ℹ ▸ shell cat > ratelimit/audit.py << 'EOF'
+import json
+
+
+class AuditLogger:
+    def __init__(self, path=None):
+        self.path = path
+
+    def record(self, entry):
+        if not self.path:
+            return
+        with open(self.path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(entry) + '\n')
+EOF
+cat > ratelimit/limiter.py << 'EOF'
+from .audit import AuditLogger
+
+
+class RateLimiter:
+    def __init__(self, limit, window_sec, burst=0, audit_path=None):
+        if limit <= 0:
+            raise ValueError('limit must be positive')
+        if window_sec <= 0:
+            raise ValueError('window_sec must be positive')
+        if burst < 0:
+            raise ValueError('burst must be nonnegative')
+        self.limit = limit
+        self.window_sec = window_sec
+        self.burst = burst
+        self.capacity = limit + burst
+        self._counts = {}
+        self.audit = AuditLogger(audit_path) if audit_path else None
+
+    def allow(self, key, now):
+        window = int(now // self.window_sec)
+        bucket = (key, window)
+        used = self._counts.get(bucket, 0)
+        if used < self.capacity:
+            used += 1
+            self._counts[bucket] = used
+            allowed = True
+            remaining = max(0, self.capacity - used)
+        else:
+            allowed = False
+            remaining = 0
+        entry = {
+            'ts': float(now),
+            'key': str(key),
+            'allowed': bool(allowed),
+            'remaining': int(remaining),
+        }
+        if self.audit is not None:
+            self.audit.record(entry)
+        return allowed, remaining
+EOF
+cat > cli.py << 'EOF'
+import argparse
+import json
+import sys
+
+from ratelimit import RateLimiter
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description='Fixed-window rate limiter over JSONL stdin.')
+    parser.add_argument('--limit', type=int, required=True)
+    parser.add_argument('--window', type=float, required=True)
+    parser.add_argument('--burst', type=int, default=0)
+    parser.add_argument('--audit', type=str, default=None)
+    args = parser.parse_args(argv)
+
+    limiter = RateLimiter(args.limit, args.window, burst=args.burst, audit_path=args.audit)
+
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        event = json.loads(line)
+        key = event.get('key')
+        ts = event.get('ts')
+        allowed, remaining = limiter.allow(key, ts)
+        out = {'key': str(key), 'ts': float(ts), 'allowed': bool(allowed), 'remaining': int(remaining)}
+        sys.stdout.write(json.dumps(out) + '\n')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+EOF
+python3 -m unittest discover -s tests
+ℹ ▸ shell python3 - << 'EOF'
+import json, tempfile, os
+from ratelimit import RateLimiter
+
+# validation
+for bad in [dict(limit=0, window_sec=1), dict(limit=1, window_sec=0), dict(limit=1, window_sec=1, burst=-1)]:
+    try:
+        RateLimiter(**bad)
+        print('FAIL: no error for', bad)
+    except ValueError:
+        pass
+
+with tempfile.TemporaryDirectory() as d:
+    audit = os.path.join(d, 'audit.jsonl')
+    rl = RateLimiter(2, 10.0, burst=1, audit_path=audit)
+    print(rl.allow('a', 0.0))   # allowed, remaining 2
+    print(rl.allow('a', 1.0))   # allowed, remaining 1
+    print(rl.allow('a', 2.0))   # allowed, remaining 0
+    print(rl.allow('a', 3.0))   # rejected, remaining 0
+    print(rl.allow('a', 10.0))  # new window, allowed
+    print(rl.allow('b', 3.0))   # different key, allowed
+    print(open(audit).read())
+EOF
+ℹ ▸ shell printf '%s\n' '{"key":"a","ts":0.0}' '{"key":"a","ts":1.0}' '{"key":"a","ts":2.0}' '{"key":"b","ts":2.0}' | python3 cli.py --limit 2 --window 10 --burst 1
+ℹ ▸ shell cd /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/repo && printf '%s\n' '{"key":"a","ts":0.0}' '{"key":"a","ts":1.0}' | python3 cli.py --limit 1 --window 10 --audit /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl && cat /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl
+ℹ ▸ shell rm -f /private/tmp/dsh-bench-hard-inkling-2-mini-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-623ba10a/tmp/audit.jsonl && python3 -m unittest discover -s tests

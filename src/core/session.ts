@@ -24,6 +24,7 @@ export type LogEntryPayload =
       by: 'rule' | 'user' | 'yes'
     }
   | { t: 'clear' }
+  | { t: 'note'; kind: string; step: number; detail?: string }
   | { t: 'end'; reason: 'exit' | 'interrupt' | 'error' }
 
 export type LogEntryInput = LogEntryPayload & {

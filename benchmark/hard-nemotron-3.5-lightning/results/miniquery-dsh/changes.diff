@@ -1,0 +1,144 @@
+--- before/miniquery/cache.py
++++ after/miniquery/cache.py
+@@ -1,12 +1,37 @@
++import hashlib
++
++
+ class QueryCache:
+     def __init__(self):
+         self._store = {}
+         self.hits = 0
+         self.misses = 0
++        self._version = 0
+ 
+-    def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0):
+-        # BUG 2: ignores select, group_by, order_by, limit, offset!
+-        return (table_name, where)
++    @staticmethod
++    def _hash_value(val):
++        """Hash a value into a hex string; None → 'None', primitives → their str, others → deterministic hash."""
++        if val is None:
++            return 'N'
++        if isinstance(val, (str, int, float, bool)):
++            return f'{type(val).__name__}:{val}'
++        # For dicts/lists/tuples, use a deterministic hash
++        return hashlib.md5(str(val).encode()).hexdigest()[:8]
++
++    def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0, version=0):
++        # Distinguish every clause + table version so re-register invalidates
++        parts = [
++            str(table_name),
++            self._hash_value(where),
++            self._hash_value(select),
++            self._hash_value(group_by),
++            self._hash_value(order_by),
++            self._hash_value(limit),
++            self._hash_value(offset),
++            str(version),
++        ]
++        h = hashlib.md5('|'.join(parts).encode()).hexdigest()
++        return (table_name, h)
+ 
+     def get(self, key):
+         if key in self._store:
+--- before/miniquery/executor.py
++++ after/miniquery/executor.py
+@@ -1,6 +1,8 @@
++import copy
+ from .agg import apply_group_by, parse_agg_spec, compute_agg
+ from .cache import QueryCache
+ from .parser import eval_where, parse_where
++
+ 
+ class QueryEngine:
+     def __init__(self):
+@@ -13,6 +15,8 @@
+     def query(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0):
+         if table_name not in self._tables:
+             raise KeyError(table_name)
++        # Include a version-based data identifier so re-register invalidates
++        table_data_id = id(self._tables[table_name])
+         key = self.cache.make_key(
+             table_name,
+             where=where,
+@@ -21,10 +25,12 @@
+             order_by=order_by,
+             limit=limit,
+             offset=offset,
++            version=table_data_id,
+         )
+         cached = self.cache.get(key)
+         if cached is not None:
+-            return cached
++            # Return an isolated copy so callers mutating results do not corrupt the cache
++            return [dict(r) if isinstance(r, dict) else r for r in cached]
+ 
+         ast = parse_where(where)
+         rows = [dict(r) for r in self._tables[table_name] if eval_where(ast, r)]
+@@ -53,5 +59,5 @@
+         if limit is not None:
+             rows = rows[:limit]
+ 
+-        self.cache.put(key, rows)
++        self.cache.put(key, copy.deepcopy(rows))
+         return rows
+--- before/miniquery/parser.py
++++ after/miniquery/parser.py
+@@ -1,4 +1,5 @@
+ from .lexer import tokenize
++
+ 
+ class Parser:
+     def __init__(self, tokens):
+@@ -23,23 +24,32 @@
+             raise ValueError(f'Unexpected trailing token: {self.peek()}')
+         return node
+ 
+-    # BUG 1: flat left-to-right chain gives AND and OR identical precedence,
+-    # and NOT greedily swallows the entire remainder of the expression!
+     def parse_chain(self):
++        """Lowest precedence: OR chain."""
++        left = self.parse_and()
++        while self.peek() and self.peek()[0] == 'OR':
++            self.consume('OR')
++            right = self.parse_and()
++            left = ('OR', left, right)
++        return left
++
++    def parse_and(self):
++        """Higher precedence: AND chain."""
+         left = self.parse_term()
+-        while self.peek() and self.peek()[0] in ('AND', 'OR'):
+-            op = self.consume()[0]
++        while self.peek() and self.peek()[0] == 'AND':
++            self.consume('AND')
+             right = self.parse_term()
+-            left = (op, left, right)
++            left = ('AND', left, right)
+         return left
+ 
+     def parse_term(self):
++        """Highest precedence (besides parentheses): unary NOT."""
+         tok = self.peek()
+         if tok is None:
+             raise ValueError('Unexpected end of expression')
+         if tok[0] == 'NOT':
+             self.consume('NOT')
+-            return ('NOT', self.parse_chain())
++            return ('NOT', self.parse_term())
+         if tok[0] == 'LPAREN':
+             self.consume('LPAREN')
+             inner = self.parse_chain()
+@@ -65,10 +75,12 @@
+         val = None if val_tok[0] == 'NULL' else val_tok[1]
+         return ('CMP', col, op, val)
+ 
++
+ def parse_where(expr):
+     if not expr or not expr.strip():
+         return None
+     return Parser(tokenize(expr)).parse()
++
+ 
+ def eval_where(node, row):
+     if node is None:

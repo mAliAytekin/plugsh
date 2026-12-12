@@ -1,0 +1,22 @@
+
+[sliding_window]
+
+[burst_and_audit]
+
+[memory_eviction]
+Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+    assert max(dict_sizes, default=0) < 2000, f'internal dict leaked: {dict_sizes}'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: internal dict leaked: [50000]
+
+[cli_stats]
+Traceback (most recent call last):
+  File "<string>", line 17, in <module>
+    out = json.loads(p.stdout)
+  File "/Users/mytkn/miniconda3/lib/python3.13/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/mytkn/miniconda3/lib/python3.13/json/decoder.py", line 348, in decode
+    raise JSONDecodeError("Extra data", s, end)
+json.decoder.JSONDecodeError: Extra data: line 2 column 1 (char 76)

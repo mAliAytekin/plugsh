@@ -1,0 +1,68 @@
+--- before/cli.py
++++ after/cli.py
+@@ -3,4 +3,10 @@
+ from planner import plan
+ 
+ if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++    try:
++        graph = json.load(sys.stdin)
++        targets = sys.argv[1:]
++        result = plan(graph, targets)
++        print(json.dumps(result))
++    except Exception as e:
++        sys.exit(2)
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,43 @@
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
++    # Build a set of all reachable nodes from the requested targets
++    reachable = set()
++    def collect_reachable(start):
++        if start in reachable or start not in graph:
++            return
++        reachable.add(start)
++        for dep in graph.get(start, []):
++            collect_reachable(dep)
++    
+     for target in targets:
+-        visit(target)
+-    return done
++        collect_reachable(target)
++    
++    # Check for missing nodes (nodes that are referenced but don't exist in graph)
++    for node in reachable:
++        if node not in graph:
++            raise ValueError(f"Missing node: {node}")
++    
++    # Build a set of all nodes involved in cycles
++    def has_cycle(start):
++        visited = set()
++        rec_stack = set()
++        def dfs(node):
++            if node in rec_stack:
++                return True
++            if node in visited or node not in graph:
++                return False
++            visited.add(node)
++            rec_stack.add(node)
++            for dep in graph.get(node, []):
++                if has_cycle(dep):
++                    return True
++            rec_stack.remove(node)
++            return False
++        
++        for node in reachable:
++            if node not in visited:
++                if dfs(node):
++                    return True
++        return False
++    
++    # Check for cycles in the reachable subgraph
++    if has_cycle(None):

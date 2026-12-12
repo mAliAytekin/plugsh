@@ -1,0 +1,14 @@
+Now I have the full picture. Let me fix the three areas. First, the parser:
+Now the cache:
+Now the aggregates:
+Now the executor:
+All 20 tests pass. Let me run a few extra sanity checks on the required semantics:
+All 20 tests pass (`Ran 20 tests ... OK`). The fixes:
+
+1. **Parser** (`miniquery/parser.py`): replaced the flat left-to-right chain with proper precedence — `parse_or` → `parse_and` → `parse_not` → `parse_primary` (parentheses), so `(...)` > `NOT` > `AND` > `OR`. `a = 1 OR b = 2 AND c = 3` now parses as `a = 1 OR (b = 2 AND c = 3)` and `NOT a = 1 AND b = 2` as `(NOT (a = 1)) AND (b = 2)`.
+
+2. **Cache** (`miniquery/cache.py`, `miniquery/executor.py`): `make_key` now serializes a canonical JSON payload containing `table`, `where`, `select`, `group_by`, `order_by`, `limit`, `offset`, plus a fingerprint of the registered rows (`json.dumps(rows, sort_keys=True)`), so different clauses or mutated/reregistered datasets never collide. `get`/`put` deep-copy values, so callers mutating returned rows can't corrupt the cache, while repeated identical queries still hit (`engine.cache.hits` increments).
+
+3. **Aggregates/group-by** (`miniquery/agg.py`, `miniquery/executor.py`): `COUNT(*)` counts all rows; `COUNT(col)` counts only non-None values; `SUM`/`AVG` ignore None and return `None` for all-None groups (MIN/MAX already did). `apply_group_by` no longer drops rows with `None` group keys. Sorting (`_sort_rows`) keeps `None` values last in both ASC and DESC by sorting non-None values and appending None rows afterward.
+
+No tests were deleted or weakened; only the four source files were changed.

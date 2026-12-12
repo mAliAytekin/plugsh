@@ -1,0 +1,1189 @@
+{
+  "model": "deepseek-flash",
+  "context": 131072,
+  "max_output_tokens": 8192,
+  "started": "2026-12-12T04:51:07.998222+03:00",
+  "turn_limit_seconds": 94,
+  "runs": [
+    {
+      "case": "migration",
+      "agent": "pi",
+      "repeat": 1,
+      "status": "pass",
+      "seconds": 8.869,
+      "checks": {
+        "legacy": true,
+        "v2": true,
+        "cli": true,
+        "invalid": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 8.869,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1655,
+                "completion_tokens": 67,
+                "total_tokens": 1722,
+                "prompt_tokens_details": {
+                  "cached_tokens": 384
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 6
+                },
+                "prompt_cache_hit_tokens": 384,
+                "prompt_cache_miss_tokens": 1271
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 0.797
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1792,
+                "completion_tokens": 117,
+                "total_tokens": 1909,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1536
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 1536,
+                "prompt_cache_miss_tokens": 256
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 4,
+              "tool_calls": [
+                "read",
+                "read"
+              ],
+              "seconds": 1.009
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1988,
+                "completion_tokens": 702,
+                "total_tokens": 2690,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1664
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 318
+                },
+                "prompt_cache_hit_tokens": 1664,
+                "prompt_cache_miss_tokens": 324
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 7,
+              "tool_calls": [
+                "write",
+                "write"
+              ],
+              "seconds": 2.799
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2773,
+                "completion_tokens": 237,
+                "total_tokens": 3010,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2560
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 2
+                },
+                "prompt_cache_hit_tokens": 2560,
+                "prompt_cache_miss_tokens": 213
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 10,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.274
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 3264,
+                "completion_tokens": 152,
+                "total_tokens": 3416,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2944
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 9
+                },
+                "prompt_cache_hit_tokens": 2944,
+                "prompt_cache_miss_tokens": 320
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 12,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 0.932
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 3485,
+                "completion_tokens": 180,
+                "total_tokens": 3665,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3328
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 3328,
+                "prompt_cache_miss_tokens": 157
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 14,
+              "tool_calls": [],
+              "seconds": 1.253
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "config.py": "df046f16a7d24bcde7ade98be6597ae1aba228be5b7ee3ee5013246aa40a669e",
+        "cli.py": "e4f3a0b080019ef6f4de06de5df254f30c3848aa02cbafa78b80d08fd5ccc803"
+      }
+    },
+    {
+      "case": "pagination",
+      "agent": "pi",
+      "repeat": 1,
+      "status": "pass",
+      "seconds": 7.814,
+      "checks": {
+        "tie_order": true,
+        "deleted_anchor": true,
+        "boundaries": true,
+        "client": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 7.814,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1662,
+                "completion_tokens": 111,
+                "total_tokens": 1773,
+                "prompt_tokens_details": {
+                  "cached_tokens": 384
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 7
+                },
+                "prompt_cache_hit_tokens": 384,
+                "prompt_cache_miss_tokens": 1278
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.165
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2006,
+                "completion_tokens": 908,
+                "total_tokens": 2914,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1664
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 499
+                },
+                "prompt_cache_hit_tokens": 1664,
+                "prompt_cache_miss_tokens": 342
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 5,
+              "tool_calls": [
+                "write",
+                "write"
+              ],
+              "seconds": 3.776
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2946,
+                "completion_tokens": 298,
+                "total_tokens": 3244,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2688
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 3
+                },
+                "prompt_cache_hit_tokens": 2688,
+                "prompt_cache_miss_tokens": 258
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 8,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.404
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 3510,
+                "completion_tokens": 112,
+                "total_tokens": 3622,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3200
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 3200,
+                "prompt_cache_miss_tokens": 310
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 10,
+              "tool_calls": [],
+              "seconds": 1.081
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "client.py": "9f3a290aa58bb1655d1d940a051353ee5a7139325a8a1edbdb820684c4f8a021",
+        "feed.py": "3c1372ce80853d5b0722404fd60b6b4cf6cd8c59ac857eeb61ae4b63a3722a14"
+      }
+    },
+    {
+      "case": "stock",
+      "agent": "pi",
+      "repeat": 1,
+      "status": "timeout",
+      "seconds": 94.019,
+      "checks": {
+        "atomic": true,
+        "replay": true,
+        "conflict": true,
+        "persistence": true
+      },
+      "turns": [
+        {
+          "code": -9,
+          "timeout": true,
+          "seconds": 94.019,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1673,
+                "completion_tokens": 164,
+                "total_tokens": 1837,
+                "prompt_tokens_details": {
+                  "cached_tokens": 384
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 6
+                },
+                "prompt_cache_hit_tokens": 384,
+                "prompt_cache_miss_tokens": 1289
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.026
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2064,
+                "completion_tokens": 375,
+                "total_tokens": 2439,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1792
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 225
+                },
+                "prompt_cache_hit_tokens": 1792,
+                "prompt_cache_miss_tokens": 272
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 5,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.987
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 6943,
+                "completion_tokens": 1514,
+                "total_tokens": 8457,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2432
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 1322
+                },
+                "prompt_cache_hit_tokens": 2432,
+                "prompt_cache_miss_tokens": 4511
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 8,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 6.788
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9134,
+                "completion_tokens": 275,
+                "total_tokens": 9409,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8448
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 77
+                },
+                "prompt_cache_hit_tokens": 8448,
+                "prompt_cache_miss_tokens": 686
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 11,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.444
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 11179,
+                "completion_tokens": 300,
+                "total_tokens": 11479,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9344
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 29
+                },
+                "prompt_cache_hit_tokens": 9344,
+                "prompt_cache_miss_tokens": 1835
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 14,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.624
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 14785,
+                "completion_tokens": 297,
+                "total_tokens": 15082,
+                "prompt_tokens_details": {
+                  "cached_tokens": 11392
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 12
+                },
+                "prompt_cache_hit_tokens": 11392,
+                "prompt_cache_miss_tokens": 3393
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 17,
+              "tool_calls": [
+                "bash",
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.485
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 18264,
+                "completion_tokens": 201,
+                "total_tokens": 18465,
+                "prompt_tokens_details": {
+                  "cached_tokens": 14976
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 33
+                },
+                "prompt_cache_hit_tokens": 14976,
+                "prompt_cache_miss_tokens": 3288
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 21,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.543
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 20847,
+                "completion_tokens": 199,
+                "total_tokens": 21046,
+                "prompt_tokens_details": {
+                  "cached_tokens": 18432
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 13
+                },
+                "prompt_cache_hit_tokens": 18432,
+                "prompt_cache_miss_tokens": 2415
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 24,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.472
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 24197,
+                "completion_tokens": 252,
+                "total_tokens": 24449,
+                "prompt_tokens_details": {
+                  "cached_tokens": 20992
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 38
+                },
+                "prompt_cache_hit_tokens": 20992,
+                "prompt_cache_miss_tokens": 3205
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 27,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.668
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 26705,
+                "completion_tokens": 283,
+                "total_tokens": 26988,
+                "prompt_tokens_details": {
+                  "cached_tokens": 24448
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 53
+                },
+                "prompt_cache_hit_tokens": 24448,
+                "prompt_cache_miss_tokens": 2257
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 30,
+              "tool_calls": [
+                "bash",
+                "bash"
+              ],
+              "seconds": 1.965
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 28436,
+                "completion_tokens": 163,
+                "total_tokens": 28599,
+                "prompt_tokens_details": {
+                  "cached_tokens": 26880
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 37
+                },
+                "prompt_cache_hit_tokens": 26880,
+                "prompt_cache_miss_tokens": 1556
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 33,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 2.107
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 28742,
+                "completion_tokens": 1574,
+                "total_tokens": 30316,
+                "prompt_tokens_details": {
+                  "cached_tokens": 28544
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 1112
+                },
+                "prompt_cache_hit_tokens": 28544,
+                "prompt_cache_miss_tokens": 198
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 35,
+              "tool_calls": [
+                "write",
+                "write"
+              ],
+              "seconds": 8.165
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 30400,
+                "completion_tokens": 484,
+                "total_tokens": 30884,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30208
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 50
+                },
+                "prompt_cache_hit_tokens": 30208,
+                "prompt_cache_miss_tokens": 192
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 38,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 2.253
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 30929,
+                "completion_tokens": 205,
+                "total_tokens": 31134,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30720
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 66
+                },
+                "prompt_cache_hit_tokens": 30720,
+                "prompt_cache_miss_tokens": 209
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 40,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.591
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 31198,
+                "completion_tokens": 491,
+                "total_tokens": 31689,
+                "prompt_tokens_details": {
+                  "cached_tokens": 30976
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 48
+                },
+                "prompt_cache_hit_tokens": 30976,
+                "prompt_cache_miss_tokens": 222
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 42,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 2.517
+            },
+            {
+              "status": 200,
+              "usage": null,
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 44,
+              "tool_calls": [],
+              "relay_error": "[Errno 32] Broken pipe",
+              "seconds": 1.877
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "storage.py": "6104f98b5045dacb44150e691ff381dcfa83fe1bff3eb3f21f7249a71d9c504f",
+        "inventory.py": "5fa53ce81c2889e02a1959807eea473e116d88e99c2ab846a77d05260bcdd6cc"
+      }
+    },
+    {
+      "case": "planner",
+      "agent": "pi",
+      "repeat": 1,
+      "status": "pass",
+      "seconds": 15.107,
+      "checks": {
+        "stable": true,
+        "closure": true,
+        "invalid": true,
+        "cli": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 15.107,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1642,
+                "completion_tokens": 63,
+                "total_tokens": 1705,
+                "prompt_tokens_details": {
+                  "cached_tokens": 384
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 384,
+                "prompt_cache_miss_tokens": 1258
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 0.851
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1832,
+                "completion_tokens": 48,
+                "total_tokens": 1880,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1664
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 1664,
+                "prompt_cache_miss_tokens": 168
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 4,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 0.922
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1983,
+                "completion_tokens": 1806,
+                "total_tokens": 3789,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1792
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 1089
+                },
+                "prompt_cache_hit_tokens": 1792,
+                "prompt_cache_miss_tokens": 191
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "write",
+                "write"
+              ],
+              "seconds": 6.977
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 3876,
+                "completion_tokens": 438,
+                "total_tokens": 4314,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3712
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 46
+                },
+                "prompt_cache_hit_tokens": 3712,
+                "prompt_cache_miss_tokens": 164
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 9,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 2.335
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4415,
+                "completion_tokens": 531,
+                "total_tokens": 4946,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4224
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 416
+                },
+                "prompt_cache_hit_tokens": 4224,
+                "prompt_cache_miss_tokens": 191
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 11,
+              "tool_calls": [],
+              "seconds": 3.48
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "planner.py": "d41ccea31edbfe1e933c3d41f70a7a7501ebbba0672c529fe9818b178748e415",
+        "cli.py": "4bf7cd3f4b08331b6073ade01eaa8cfc85057a4a573783d2ad49145f164019b4"
+      }
+    },
+    {
+      "case": "ledger",
+      "agent": "pi",
+      "repeat": 1,
+      "status": "pass",
+      "seconds": 13.62,
+      "checks": {
+        "utc": true,
+        "rounding": true,
+        "csv_replay": true,
+        "conflict": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 13.62,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1671,
+                "completion_tokens": 68,
+                "total_tokens": 1739,
+                "prompt_tokens_details": {
+                  "cached_tokens": 384
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 384,
+                "prompt_cache_miss_tokens": 1287
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 0.769
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 1864,
+                "completion_tokens": 66,
+                "total_tokens": 1930,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1664
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 1664,
+                "prompt_cache_miss_tokens": 200
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 4,
+              "tool_calls": [
+                "read",
+                "read"
+              ],
+              "seconds": 0.687
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2059,
+                "completion_tokens": 2010,
+                "total_tokens": 4069,
+                "prompt_tokens_details": {
+                  "cached_tokens": 1920
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 1363
+                },
+                "prompt_cache_hit_tokens": 1920,
+                "prompt_cache_miss_tokens": 139
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 7,
+              "tool_calls": [
+                "write",
+                "write"
+              ],
+              "seconds": 7.29
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4101,
+                "completion_tokens": 280,
+                "total_tokens": 4381,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3840
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 3
+                },
+                "prompt_cache_hit_tokens": 3840,
+                "prompt_cache_miss_tokens": 261
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 10,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.531
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4599,
+                "completion_tokens": 147,
+                "total_tokens": 4746,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4352
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 60
+                },
+                "prompt_cache_hit_tokens": 4352,
+                "prompt_cache_miss_tokens": 247
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 12,
+              "tool_calls": [
+                "bash"
+              ],
+              "seconds": 1.521
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4769,
+                "completion_tokens": 156,
+                "total_tokens": 4925,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4608
+                },
+                "completion_tokens_details": {
+                  "reasoning_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 4608,
+                "prompt_cache_miss_tokens": 161
+              },
+              "tools_offered": [
+                "read",
+                "bash",
+                "edit",
+                "write"
+              ],
+              "messages": 14,
+              "tool_calls": [],
+              "seconds": 1.332
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "parser.py": "457edf5169f413b2d85883c119eb66bef356082b0aa1ea8a6c33ab0db88bc2e9",
+        "report.py": "e9cb63d20fc412dc2806c8f5cfb4e4e1f19d54c5a6829dab5ccae5c35000dd35"
+      }
+    }
+  ],
+  "upstream_url": "https://api.deepseek.com/v1",
+  "reasoning_effort": "low",
+  "repeats": 1,
+  "summary": {
+    "cases": {
+      "migration/pi": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4
+      },
+      "pagination/pi": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4
+      },
+      "stock/pi": {
+        "runs": 1,
+        "pass": 0,
+        "checks_passed": 4,
+        "checks_total": 4
+      },
+      "planner/pi": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4
+      },
+      "ledger/pi": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4
+      }
+    },
+    "agents": {
+      "pi": {
+        "runs": 5,
+        "pass": 4,
+        "checks_passed": 20,
+        "checks_total": 20,
+        "labels": {},
+        "pass_rate": 0.8,
+        "per_success": {
+          "requests": 5.2,
+          "prompt_tokens": 14473,
+          "seconds": 11.4
+        }
+      }
+    }
+  },
+  "updated": "2026-12-12T04:53:28.165435+03:00"
+}

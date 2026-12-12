@@ -1,5 +1,6 @@
 import type { Context } from 'cordis'
 import type { ChatMessage } from '../../core/types.ts'
+import { isTurnStart, messageText } from '../../core/messages.ts'
 
 export interface PruneConfig {
   keepRecentTurns: number
@@ -9,17 +10,6 @@ export interface PruneConfig {
 export const DEFAULT_PRUNE_CONFIG: PruneConfig = {
   keepRecentTurns: 3,
   minChars: 1500,
-}
-
-function textOfMessage(msg: ChatMessage): string {
-  if (typeof msg.content === 'string') return msg.content
-  if (Array.isArray(msg.content)) {
-    return msg.content
-      .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
-      .map((p) => p.text)
-      .join('\n')
-  }
-  return ''
 }
 
 function findSubjectHint(messages: ChatMessage[], toolCallId?: string): string {
@@ -43,24 +33,56 @@ function findSubjectHint(messages: ChatMessage[], toolCallId?: string): string {
   return ''
 }
 
+function firstLine(text: string): string {
+  const line = text.split('\n').find((l) => l.trim().length > 0) ?? ''
+  return line.length > 120 ? `${line.slice(0, 120)}…` : line
+}
+
+/** One-line stand-in for an old tool output (D-81). */
+export function pruneSummary(opts: {
+  tool: string
+  hint: string
+  lines: number
+  first: string
+  savedPath?: string
+}): string {
+  const parts = [`[old output pruned: ${opts.tool}${opts.hint}, ${opts.lines} lines`]
+  if (opts.first) parts.push(`first line: ${JSON.stringify(opts.first)}`)
+  if (opts.savedPath) parts.push(`full output: ${opts.savedPath}`)
+  return `${parts.join('; ')}]`
+}
+
 /**
  * View-only prepare step that shrinks large tool outputs from turns older than
- * `keepRecentTurns` into concise one-line summaries (D-10).
+ * `keepRecentTurns` into one-line summaries (D-10, D-81). The full output is
+ * written once to the session tmp folder so the model can open it again.
  * Disabling this plugin immediately restores full outputs in subsequent views.
  */
 export const prunePlugin = {
   name: 'prune',
-  inject: ['config', 'context'] as const,
+  inject: ['config', 'context', 'tmp'] as const,
   apply(ctx: Context) {
     const cfg = ctx.config.load('prune', DEFAULT_PRUNE_CONFIG)
+    // call id → saved path (or pending write)
+    const saved = new Map<string, Promise<string | undefined>>()
+
+    const saveOutput = (callId: string, text: string): Promise<string | undefined> => {
+      let pending = saved.get(callId)
+      if (!pending) {
+        const name = `${callId.replace(/[^a-zA-Z0-9._-]+/g, '_')}.txt`
+        pending = ctx.tmp.write(name, text, 'pruned').catch(() => undefined)
+        saved.set(callId, pending)
+      }
+      return pending
+    }
 
     ctx.context.use('prepare', {
       id: 'prune',
       order: 30,
-      run(messages) {
+      async run(messages) {
         const userTurnIndices: number[] = []
         for (let i = 0; i < messages.length; i++) {
-          if (messages[i]!.role === 'user') {
+          if (isTurnStart(messages[i]!)) {
             userTurnIndices.push(i)
           }
         }
@@ -72,31 +94,35 @@ export const prunePlugin = {
         const protectFromIdx =
           userTurnIndices[userTurnIndices.length - cfg.keepRecentTurns]!
 
-        return messages.map((msg, idx) => {
+        const out: ChatMessage[] = []
+        for (let idx = 0; idx < messages.length; idx++) {
+          const msg = messages[idx]!
           if (idx >= protectFromIdx || msg.role !== 'tool') {
-            return msg
+            out.push(msg)
+            continue
           }
-          const text = textOfMessage(msg)
+          const text = messageText(msg)
           if (text.length <= cfg.minChars) {
-            return msg
+            out.push(msg)
+            continue
           }
-          const lineCount = text.split('\n').length
-          const toolName = msg.name || 'tool'
-          const hint = findSubjectHint(messages, msg.tool_call_id)
-          const summary = `[eski çıktı: ${toolName}${hint}, ${lineCount} satır]`
+          const savedPath = msg.tool_call_id ? await saveOutput(msg.tool_call_id, text) : undefined
+          const summary = pruneSummary({
+            tool: msg.name || 'tool',
+            hint: findSubjectHint(messages, msg.tool_call_id),
+            lines: text.split('\n').length,
+            first: firstLine(text),
+            savedPath,
+          })
 
           if (Array.isArray(msg.content)) {
             const nonText = msg.content.filter((p) => p.type !== 'text')
-            return {
-              ...msg,
-              content: [{ type: 'text' as const, text: summary }, ...nonText],
-            }
+            out.push({ ...msg, content: [{ type: 'text' as const, text: summary }, ...nonText] })
+          } else {
+            out.push({ ...msg, content: summary })
           }
-          return {
-            ...msg,
-            content: summary,
-          }
-        })
+        }
+        return out
       },
     })
   },

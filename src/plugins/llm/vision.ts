@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from 'cordis'
 import type { ChatMessage, ContentPart } from '../../core/types.ts'
+import { isTurnStart } from '../../core/messages.ts'
 
 export interface VisionConfig {
   maxImageMB: number
@@ -224,7 +225,7 @@ export const visionPlugin = {
       async run(messages, meta) {
         const userIndices: number[] = []
         for (let i = 0; i < messages.length; i++) {
-          if (messages[i]!.role === 'user') userIndices.push(i)
+          if (isTurnStart(messages[i]!)) userIndices.push(i)
         }
 
         const keepTurns = Math.max(1, cfg.keepImageTurns)

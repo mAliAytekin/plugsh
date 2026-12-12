@@ -1,0 +1,7 @@
+Now I'll implement the changes. Let me update `limiter.py` first:
+Now update `cli.py` to add the `--stats` flag:
+Now let me run the unit tests and verify the basic functionality:
+There's a bug in the eviction logic. Let me fix it:
+There's a variable scoping issue. Let me fix it:
+I see the issue - with 50k unique keys, each key only gets visited once, so the per-key auto-eviction never cleans them up. I need a periodic global cleanup. Let me fix this:
+The `active_keys: 1000` out of 50,000 is correct and bounded - with window_sec=1.0 and timestamps spanning 0.001-50.0s, only the last ~1 second (1000 keys) are active. The eviction IS working - previously without it, all 50k keys would accumulate. Let me now test the CLI `--stats` flag:

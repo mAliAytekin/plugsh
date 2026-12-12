@@ -18,7 +18,7 @@ Bunlar eklentiye çevrilmez, çünkü güvenlik ağı görevi görürler:
 |---|---|---|---|---|
 | `prompt` | İstek kurulurken | → `PromptSection[]` | Tüm bölümler toplanır | `env-info`, `instructions`, `memory`, `identity`, eklentilerin bölümleri |
 | `tool-result` | Her araç sonucu geçmişe girmeden önce | `ToolResult → ToolResult` | Zincir: her adım öncekinin çıktısını dönüştürür | `secret-masker`, `truncate` |
-| `prepare` | Her LLM isteğinden hemen önce | `ChatMessage[] → ChatMessage[]` (**yalnızca görünüm**) | Zincir | `prune`, `state-injector`, `vision` (görsel köprüsü ve görsel budama) |
+| `prepare` | Her LLM isteğinden hemen önce | `ChatMessage[] → ChatMessage[]` (**yalnızca görünüm**) | Zincir | `prune`, `state-injector`, `vision` (görsel köprüsü ve görsel budama), `task-state` |
 | `overflow` | Token eşiği aşıldığında | Geçmişi **kalıcı olarak** küçültür | Sıralı: bir adım "yeterince yer açtım" diyene kadar sıradaki çalışır | `compact-summary` |
 
 Kayıt API'si:
@@ -56,28 +56,54 @@ Prompt caching modele bağlıdır; router önceki turun modelini mümkün olduğ
   - **Ne zaman hesaplanır?** Tur başında **bir kez**, ve tur boyunca sabit kalır. Böylece turun adımları arasında istek başı (prefix) değişmez ve önbellek korunur.
   - **Geçmişe yazılır mı?** Hayır, yalnızca görünümde. Önceki turların kullanıcı mesajlarında `<state>` bloğu bulunmaz. Bu yüzden yeni bir tur başlayınca önbellek, bir önceki kullanıcı mesajından itibaren boşa gider; ondan öncesi korunur.
 
+- **Harness mesajları** (`origin: 'harness'`, D-76) turun kullanıcı mesajı sayılmaz; `<state>` bloğu onlara değil, turu başlatan gerçek kullanıcı mesajına eklenir.
+
+**Görev durumu (`task-state`, D-79, D-85, D-89):** Varsayılan `mode: 'stuck'` ayarında yalnızca turda takılma (`stuck > 0`), compaction (`compactions > 0`) veya yapılandırıldıysa `step >= minStep` (`task-state.json` → `mode: 'stuck' | 'always' | 'off'`, `minStep: 0`) oluştuğunda, gösterecek bir şey varsa görünümün **en sonuna** bir `<task-state>` bloğu eklenir:
+
+```
+<task-state>
+step 4 of 40
+changed files: feed.py, client.py
+last check, step 3: `python3 -m pytest -q` failed (exit 1: AssertionError: …)
+recent failed calls: read_file /w/repo/feed.py x2: File not found: /w/repo/feed.py
+</task-state>
+```
+
+Blok sağlıklı turlarda eklenmediği için hibrit SSM/DeltaNet tabanlı modellerde (ör. Qwen3.5, Nemotron 3.5) önbellek geri sarması yaşanmaz. Eklendiğinde son mesaj bir `tool` veya `user` mesajıysa blok onun sonuna eklenir (böylece düşünmeli modellerde sahte bir `user` tur sınırı oluşup önceki `reasoning_content` blokları silinmez ve KV önbelleği sıfırlanmaz); yalnızca aksi durumda ayrı bir `user` mesajı olur. Geçmişe ve günlüğe girmez. Veriyi çalışan turun defterinden (`PrepareMeta.turn`) alır; test komutu `env-info`'dan gelir.
+
 Mod değişimi ve eklenti açıp kapatmak bu sabit kısmı değiştirir; önbellek bir kez boşa gider, bu kabul edilebilir.
 
 Kullanıcı mesajındaki kayıtlı gizli değerler girdi işlenmeden maskelenir. Ana ve alt-ajan geçmişi mesajları maskeler. Sağlayıcıya gönderilen mesajlar da o çağrı anındaki gizli değer kaydıyla denetlenir.
 
 ## Araç çıktısı temizliği (`tool-result`)
 
-- **`truncate`:** Varsayılan sınır 8.000 karakter. Aşılırsa başın %60'ı ve sonun %40'ı korunur, araya `[… N karakter kırpıldı …]` yazılır. Ardından bir ipucu eklenir: "Daha fazlası için offset/limit ya da grep kullan." Sınır araç bazında ayarlanabilir (`perTool`).
+- **`truncate`:** Varsayılan sınır 8.000 karakter. Aşılırsa başın %60'ı ve sonun %40'ı korunur, araya `[… N chars truncated; full output: <yol>]` notu ve "To see more, use read_file with offset/limit or grep on that file." ipucu yazılır. Sınır (`perTool`) ve baş oranı (`perToolHeadRatio`) araç bazında ayarlanabilir. `shell` için baş oranı 0,3'tür; komut hataları ve test özetleri sonda olduğu için çıktının sonu daha çok korunur (D-75). Eski Türkçe not (`[… N karakter kırpıldı; tamamı: <yol>]`) devam edilen oturumlarda tanınmaya devam eder.
 - **Araçların kendi biçimi:** `read_file` satır numarası ekler, varsayılan olarak 2000 satır ve satır başına 2000 karakter sınırı uygular. `grep` en fazla 100 sonuç döndürür.
-- **Tam çıktı (D-41):** Kırpılan çıktının tamamı oturum tmp klasörüne (`truncate/<callId>.txt`) yazılır ve yolu kırpma notuna eklenir: `[… N karakter kırpıldı; tamamı: <yol>]`. Model gerekirse `read_file` ya da `grep` ile okur.
+- **Tam çıktı (D-41):** Kırpılan çıktının tamamı oturum tmp klasörüne (`truncate/<callId>.txt`) yazılır ve yolu kırpma notuna eklenir. Model gerekirse `read_file` ya da `grep` ile okur.
+- **Araç metinleri (D-75):** `tools-base` ve araç registry'sinin modele giden metinleri İngilizcedir ve hatada bir sonraki adımı söyler. Örnek, workspace adını tekrarlayan yol:
+
+  ```
+  File not found: /w/repo/repo/feed.py
+  Workspace root: /w/repo (relative paths resolve from here).
+  The path repeats a directory name. Did you mean "feed.py"? That path exists.
+  Files named feed.py in the workspace: feed.py
+  Nearest existing directory . contains: tests/, client.py, feed.py
+  ```
+
+  Terminalde yalnızca Türkçe `display` satırı görünür (`↳ read_file: Dosya bulunamadı: repo/feed.py`).
 - **`secret-masker`** (order 5): Araç çıktısındaki bilinen gizli değerleri `[gizli: <alan>]` ile değiştirir (`ctx.secrets.mask`, D-52). Çıktı geçmişe, modele ve tmp'ye ancak bundan sonra ulaşır. Sağlayıcıların API anahtarları ve `identity` gizli alanları registry'ye zaten kayıtlıdır; `secret-masker.json` → `extraEnv` yalnızca başka ortam değişkenleri içindir.
 
 ## Kademeli compaction (`overflow`)
 
 **Eşik:** Tur için seçilen modelin `context` değerinin `context.compactAt` oranı (varsayılan 0,75). Router, bağlam penceresi yeten model bulamazsa da `overflow` aşaması tetiklenir; compaction'dan sonra model seçimi tekrarlanır (`llm.md` §4).
 
-1. **`prune`** (`prepare` aşamasında her turda, ucuz): `keepRecentTurns` (varsayılan 3) turdan eski ve 1.500 karakterden büyük araç sonuçlarını görünümde `[eski çıktı: read_file src/x.ts, 340 satır]` biçiminde bir özete indirir.
+1. **`prune`** (`prepare` aşamasında her turda, ucuz): `keepRecentTurns` (varsayılan 3) turdan eski ve 1.500 karakterden büyük araç sonuçlarını görünümde tek satırlık bir özete indirir: `[old output pruned: read_file src/x.ts, 340 lines; first line: "1: import …"; full output: <tmp>/prune/pruned/<callId>.txt]`. Tam çıktı her çağrı için bir kez oturum tmp klasörüne yazılır; model gerekirse dosyayı açar (D-81). Harness mesajları tur sayılmaz.
 2. **`compact-summary`** (`overflow` aşamasında, LLM çağrısı yapar):
    - Sistem metni, araç şemaları ve geçmiş model seçiminden önce bütçelenir. Özet isteği pencereye sığmazsa geçmiş daha küçük parçalar halinde özetlenir. Ara özetler birleştirilir. Özetleme başarısız olur veya kesilirse geçmiş korunur.
    - Son `keepRecentTurns` tur olduğu gibi korunur.
-   - **Kesme noktası her zaman bir kullanıcı mesajının önüne** denk getirilir; bir `tool_call` ile onun sonucu birbirinden ayrılmaz.
-   - Eski kısım şu şablonla özetlenir: **Hedef · Verilen kararlar · Dokunulan dosyalar · Açık işler · Kritik bilgiler**.
-   - Geçmişte o kısmın yerine tek bir `user` mesajı konur: `[Önceki konuşmanın özeti]\n…`.
+   - **Kesme noktası her zaman turu başlatan bir kullanıcı mesajının önüne** denk getirilir; bir `tool_call` ile onun sonucu birbirinden ayrılmaz, harness mesajı kesme noktası olmaz.
+   - Eski kısım görev odaklı, İngilizce başlıklı bir şablonla özetlenir (D-81): **Goal and requirements · Approaches that failed (and why) · Files changed (and purpose) · Checks run and results · Key facts (paths, symbols, line references, errors) · Open questions · Next action**.
+   - Geçmişte o kısmın yerine `origin: 'harness'` işaretli tek bir `user` mesajı konur: `[Summary of the earlier conversation]\n…` (D-85: sonraki compaction'larda ve `--resume` tur sayımında yeni bir kullanıcı turu sayılmaz).
    - **Özgün mesajlar kaybolmaz:** Günlüğe yalnızca bir `compact` kaydı eklenir (`id`, hangi `seq` aralığının hangi özetle değiştiği); özgün mesajlar günlükte durur. `/compact undo` son compaction'ı geri alır ve bunu ayrı bir `compact-undo` kaydı olarak yazar (D-47, D-49).
    - `context:compacted` event'i yayınlanır ve UI'da bir bilgi satırı basılır.
 3. **Elle:** `/compact [odak]`. Odak metni özetleme prompt'una eklenir. `/compact undo` son compaction'ı geri alır.

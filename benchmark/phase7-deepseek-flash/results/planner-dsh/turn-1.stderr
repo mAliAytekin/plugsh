@@ -1,0 +1,73 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/repo/planner.py
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/repo/cli.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/repo/planner.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/planner-dsh/repo/cli.py
+ℹ ▸ shell python3 - <<'EOF'
+from planner import plan
+
+# prerequisites first, lexicographic smallest ready
+g = {"app": ["lib", "core"], "lib": ["core"], "core": [], "unrelated": 123}
+assert plan(g, ["app"]) == ["core", "lib", "app"], plan(g, ["app"])
+
+# duplicate targets and edges, only closure included
+g2 = {"a": ["b", "b"], "b": [], "c": []}
+assert plan(g2, ["a", "a", "a"]) == ["b", "a"], plan(g2, ["a", "a"])
+
+# unrelated invalid entry ignored (here bad list type on unreachable node)
+g3 = {"t": ["x"], "x": [], "bad": "notalist", "cyc": ["cyc"]}
+assert plan(g3, ["t"]) == ["x", "t"]
+
+# missing reachable dep
+for bad, t in [({"a": ["m"]}, ["a"]), ({}, ["a"])]:
+    try:
+        plan(bad, t)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected ValueError")
+
+# cycle reachable
+for bad in [{"a": ["b"], "b": ["a"]}, {"a": ["a"]}]:
+    try:
+        plan(bad, ["a"])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("expected cycle ValueError")
+
+# unreachable cycle ignored
+assert plan({"a": [], "c": ["c"]}, ["a"]) == ["a"]
+
+# diamond ordering
+g4 = {"d": ["b", "c"], "b": ["a"], "c": ["a"], "a": []}
+assert plan(g4, ["d"]) == ["a", "b", "c", "d"], plan(g4, ["d"])
+print("planner OK")
+EOF
+ℹ ▸ shell cd "$(dirname "$0")" 2>/dev/null; 
+printf '{"app":["lib","core"],"lib":["core"],"core":[]}' | python3 cli.py app; echo "exit=$?"
+printf '{"a":["b"],"b":["a"]}' | python3 cli.py a; echo "exit=$?"
+printf '{"a":["m"]}' | python3 cli.py a; echo "exit=$?"
+printf '{"a":[]}' | python3 cli.py; echo "exit=$?"
+ℹ ▸ shell printf '{"app":["lib","core"],"lib":["core"],"core":[]}' | python3 cli.py app; echo "exit=$?"
+printf '{"a":["b"],"b":["a"]}' | python3 cli.py a; echo "exit=$?"
+printf '{"a":["m"]}' | python3 cli.py a; echo "exit=$?"
+printf '{"a":[],"z":["z"]}' | python3 cli.py; echo "exit=$?"

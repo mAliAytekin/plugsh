@@ -1,0 +1,115 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,6 +1,19 @@
+ import json
+ import sys
++
+ from planner import plan
+ 
+-if __name__ == '__main__':
+-    print(' '.join(plan(json.load(sys.stdin), sys.argv[1:])))
++
++def main():
++    try:
++        graph = json.load(sys.stdin)
++        result = plan(graph, sys.argv[1:])
++    except ValueError:
++        return 2
++
++    print(json.dumps(result))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+--- before/planner.py
++++ after/planner.py
+@@ -1,10 +1,79 @@
++"""Dependency planning.
++
++``graph`` maps a node name to an iterable of the names of its prerequisites.
++"""
++
++import heapq
++
++
+ def plan(graph, targets):
+-    done = []
+-    def visit(node):
+-        for dep in graph[node]:
+-            visit(dep)
+-        if node not in done:
+-            done.append(node)
+-    for target in targets:
+-        visit(target)
+-    return done
++    """Return the requested targets and their prerequisites, dependencies first.
++
++    Only nodes reachable from ``targets`` are considered, so invalid entries
++    elsewhere in ``graph`` are ignored.  Reachable nodes that are absent from
++    the graph, and reachable dependency cycles, raise ``ValueError``.
++    """
++    targets = list(targets)
++
++    # Discover the requested closure.  Invalid entries are only inspected
++    # when they are reachable from a target.
++    closure = set()
++    deps_of = {}
++    stack = list(targets)
++    while stack:
++        node = stack.pop()
++        if node in closure:
++            continue
++
++        try:
++            entry = graph[node]
++        except (KeyError, TypeError):
++            raise ValueError("missing node: %r" % (node,)) from None
++
++        closure.add(node)
++
++        if not isinstance(entry, (list, tuple)):
++            raise ValueError("invalid dependencies for node: %r" % (node,))
++
++        deps = []
++        for dep in entry:
++            try:
++                present = dep in graph
++            except TypeError:
++                raise ValueError("invalid dependency: %r" % (dep,)) from None
++            if not present:
++                raise ValueError("missing node: %r" % (dep,))
++            deps.append(dep)
++            if dep not in closure:
++                stack.append(dep)
++        deps_of[node] = deps
++
++    # Kahn's algorithm, using a heap so that the smallest ready node is always
++    # chosen next.  Directions go from a prerequisite to its dependents.
++    indegree = {node: 0 for node in closure}
++    dependents = {node: [] for node in closure}
++    for node in closure:
++        seen = set()
++        for dep in deps_of[node]:
++            if dep in seen:
++                continue
++            seen.add(dep)
++            indegree[node] += 1
++            dependents[dep].append(node)
++
++    ready = [node for node in closure if indegree[node] == 0]
++    heapq.heapify(ready)
++
++    result = []
++    while ready:
++        node = heapq.heappop(ready)
++        result.append(node)
++        for dependent in dependents[node]:
++            indegree[dependent] -= 1
++            if indegree[dependent] == 0:
++                heapq.heappush(ready, dependent)
++
++    if len(result) != len(closure):
++        raise ValueError("dependency cycle detected")
++
++    return result

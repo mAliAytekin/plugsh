@@ -1,0 +1,27 @@
+
+[stable]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['z','b'])==['a','b','c','z']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[closure]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert plan(g,['out','out'])==['a','l','r','out']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[invalid]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    raise AssertionError((g,t))
+AssertionError: ({'a': ['b'], 'b': ['a']}, ['a'])
+
+[cli]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    assert x.returncode==0 and json.loads(x.stdout)==['a','z']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

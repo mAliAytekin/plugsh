@@ -23,7 +23,7 @@ Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çe
 
 ## Mevcut durum
 
-- Faz 0–6 uygulandı. Açık kalan elle doğrulamalar (gerçek Bifrost, macOS x64 ve Windows duman testleri, işletim sistemi bildirimleri) ve sonraki işler roadmap'te.
+- Faz 0–6 uygulandı. Faz 7'nin (ajan döngüsü verimliliği, D-75–D-84) kodu ve testleri tamam; gerçek yerel modelle tekrarlı ölçüm bekliyor. Açık kalan elle doğrulamalar (gerçek Bifrost, macOS x64 ve Windows duman testleri, işletim sistemi bildirimleri) ve sonraki işler roadmap'te.
 - İlerleme yalnızca `docs/roadmap.md`'de takip edilir.
 
 ## Çalışma kuralları
@@ -51,12 +51,13 @@ Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çe
   - İzin desenleri karşılaştırılırken yollar `/` ile normalize edilir.
 - **Cordis:** `ctx.plugin` yerine `ctx.use` kullanılır. Cordis'in private alanlarına (`_state` gibi) dokunulmaz; durum takibi için `internal/status` event'i kullanılır.
 - **Geçmiş yalnızca `ctx.context`'in metotlarıyla değişir** (`history` salt-okunurdur) ve her değişiklik oturum günlüğüne yazılır (D-47). Araç çağrısının başlangıcı, araç çalışmadan önce günlüğe girer.
-- **Hatalar modele döner.** Araç hataları exception olarak döngüyü kırmaz; `isError: true` işaretli bir araç sonucu olarak modele gider.
+- **Hatalar modele döner.** Araç hataları exception olarak döngüyü kırmaz; `isError: true` işaretli bir araç sonucu olarak modele gider. Hata metni bir sonraki adımı söyler (D-75).
+- **Harness mesajları işaretlidir.** Harness'in modele yazdığı `user` mesajları `origin: 'harness'` taşır. Geçmişte tur başlangıcı arayan kod `isTurnStart` (`src/core/messages.ts`) kullanır (D-76). Ajan döngüsüne davranış ekleyen eklentiler döngüyü değiştirmez, `ctx.agent.registerTurnHook` kullanır.
 
 ## Kod stili
 
 - TypeScript `strict`, ES modülleri. `any` yalnızca cordis tiplerinin yetmediği sınırlarda kullanılır, ve nedeni bir yorumla açıklanır.
-- **Dil:** Kod içindeki yorumlar İngilizce ve kısa. Kullanıcıya görünen metinler (UI, hata mesajları) Türkçe. Modele giden system prompt metinleri İngilizce, ama modele "kullanıcının dilinde cevap ver" talimatı verilir.
+- **Dil:** Kod içindeki yorumlar İngilizce ve kısa. Kullanıcıya görünen metinler (UI, hata mesajları, araç sonucunun `display` alanı) Türkçe. Modele giden metinler (system prompt, araç açıklamaları, araç sonucunun `content` alanı, harness mesajları) İngilizce, ama modele "kullanıcının dilinde cevap ver" talimatı verilir (D-75).
 - Bağımlılık eklemeden önce düşün: her paket tek dosyalık binary'ye girer. Native modül eklenmez.
 - Dosya ve eklenti adları kebab-case, araç adları snake_case.
 

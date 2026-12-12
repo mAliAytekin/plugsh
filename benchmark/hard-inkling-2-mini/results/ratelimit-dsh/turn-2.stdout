@@ -1,0 +1,17 @@
+Now I'll rewrite the limiter for sliding-window semantics with per-endpoint scoping.
+Done. Changes:
+
+**`ratelimit/limiter.py`** — switched from fixed-window to exact sliding window:
+- Per-scope list of accepted timestamps; at decision time, counts accepted `t` with `now - window_sec < t <= now`.
+- `allow(key, now, endpoint=None)`: scope is `(key, endpoint)` when `endpoint` is not `None`, else `key` (unchanged behavior).
+- Capacity is `limit + burst`; accepted calls append `now` and `remaining = capacity - active_after_decision`; rejected calls return `remaining = 0`.
+- Audit entry now includes `"endpoint"` (value or `None`) alongside the existing `ts`, `key`, `allowed`, `remaining`.
+
+**`cli.py`** — reads optional `"endpoint"` from each input event and passes it to `allow`. Output format unchanged.
+
+Verified:
+- Sliding window: boundary double-burst across window edges is impossible (e.g. `now=10.0` with `t=0.0` expiring exactly at the boundary, `t=9.9` still active → rejected at `now=10.1`).
+- Burst: `limit=2, burst=1` → capacity 3, remaining 2→1→0 then rejected.
+- Endpoint isolation: `/x` and `/y` independent; no-endpoint scope separate from both.
+- Audit JSONL: one line per `allow()` call with `ts`, `key`, `allowed`, `remaining`, `endpoint` (value or `null`).
+- `python3 -m unittest discover -s tests` passes.

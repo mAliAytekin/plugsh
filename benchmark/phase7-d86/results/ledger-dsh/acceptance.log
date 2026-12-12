@@ -1,0 +1,31 @@
+
+[utc]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-03|USD':100,'2025-04|EUR':200}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[rounding]
+Traceback (most recent call last):
+  File "<string>", line 4, in <module>
+    assert summarize(header+row('1.005','a')+row('1.005','b'))=={'2025-05|USD':202}
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/ledger-dsh/repo/report.py", line 21, in summarize
+    raise ValueError(f"Duplicate payment for id '{key}': {dedup_key}")
+ValueError: Duplicate payment for id 'b': ('2025-05-01T00:00:00Z', 'USD', 101)
+
+[csv_replay]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert summarize(s)=={'2025-05|USD':101}
+           ~~~~~~~~~^^^
+  File "/private/tmp/dsh-bench-d86-run1/runs/ledger-dsh/repo/report.py", line 21, in summarize
+    raise ValueError(f"Duplicate payment for id '{key}': {dedup_key}")
+ValueError: Duplicate payment for id ' USD ': ('"one', 'TWO"', 101)
+
+[conflict]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    raise AssertionError('conflicting id')
+AssertionError: conflicting id

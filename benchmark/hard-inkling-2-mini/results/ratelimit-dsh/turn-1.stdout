@@ -1,0 +1,14 @@
+I'll implement the three files now.
+Tests pass. Let me do a quick functional check of the limiter, audit log, and CLI.
+Done. Implementation summary:
+
+**`ratelimit/audit.py`** — `AuditLogger(path)` appends one JSON line per `record(entry)` call (no-op when `path` is falsy).
+
+**`ratelimit/limiter.py`** — `RateLimiter(limit, window_sec, burst=0, audit_path=None)`:
+- Raises `ValueError` for nonpositive `limit`/`window_sec` or negative `burst`.
+- `allow(key, now)` computes the fixed window `int(now // window_sec)`, tracks per-`(key, window)` usage, and allows while `used < limit + burst`. Accepted calls decrement remaining (floored at 0); rejected calls return `remaining=0`.
+- Writes one audit line per `allow()` call (`ts` float, `key` str, `allowed` bool, `remaining` int) when `audit_path` is provided.
+
+**`cli.py`** — `--limit` (int, required), `--window` (float, required), `--burst` (int, default 0), `--audit` (path, optional). Reads JSONL events from stdin, prints one JSON line per event with `key`, `ts`, `allowed`, `remaining`.
+
+Verified: `python3 -m unittest discover -s tests` passes, plus functional checks of validation errors, window rollover, per-key isolation, audit log contents, and CLI stdin/stdout behavior.

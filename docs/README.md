@@ -31,5 +31,5 @@ Bu klasör, projeyi vibecoding ile geliştirirken insan ve kodlama ajanı için 
 
 ## Mevcut durum (2026-12-11)
 
-- Faz 0–6 uygulandı. Açık kalan elle doğrulamalar ve sonraki işler `roadmap.md`'de.
+- Faz 0–6 uygulandı. Faz 7'nin (ajan döngüsü verimliliği) kodu ve testleri tamam; gerçek modelle tekrarlı ölçüm bekliyor. Açık kalan elle doğrulamalar ve sonraki işler `roadmap.md`'de.
 - İlerleme yalnızca `roadmap.md`'de takip edilir.

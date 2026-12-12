@@ -4,12 +4,30 @@ export interface TruncateConfig {
   maxChars: number
   headRatio: number
   perTool: Record<string, number>
+  /** Share of the kept text taken from the start, per tool (D-75). */
+  perToolHeadRatio: Record<string, number>
 }
 
 export const DEFAULT_TRUNCATE_CONFIG: TruncateConfig = {
   maxChars: 8000,
   headRatio: 0.6,
   perTool: {},
+  // Command errors and test summaries come last
+  perToolHeadRatio: { shell: 0.3 },
+}
+
+/**
+ * Matches the truncation note in both the current English and the older
+ * Turkish wording, so resumed sessions keep working (D-75).
+ * Groups: 1 = omitted count, 2 = saved path.
+ */
+export const TRUNCATE_NOTE_RE =
+  /\[… (\d+) (?:chars truncated; full output|karakter kırpıldı; tamamı): ([^\]]+)\]/
+
+export const TRUNCATE_NOTE_RE_GLOBAL = new RegExp(TRUNCATE_NOTE_RE.source, 'g')
+
+export function truncationNote(omitted: number, savedPath: string): string {
+  return `[… ${omitted} chars truncated; full output: ${savedPath}]`
 }
 
 export function truncateText(
@@ -26,11 +44,12 @@ export function truncateText(
   const head = text.slice(0, headLen)
   const tail = tailLen > 0 ? text.slice(text.length - tailLen) : ''
 
-  const note = savedPath
-    ? `[… ${omitted} karakter kırpıldı; tamamı: ${savedPath}]`
-    : `[… ${omitted} karakter kırpıldı …]`
+  const note = savedPath ? truncationNote(omitted, savedPath) : `[… ${omitted} chars truncated …]`
+  const hint = savedPath
+    ? 'To see more, use read_file with offset/limit or grep on that file.'
+    : 'To see more, narrow the request (offset/limit, a more specific pattern or command).'
 
-  return `${head}\n${note}\nDaha fazlası için offset/limit ya da grep kullan.\n${tail}`
+  return `${head}\n${note}\n${hint}\n${tail}`
 }
 
 export const truncatePlugin = {
@@ -49,9 +68,10 @@ export const truncatePlugin = {
         }
         const safeCallId = meta.callId.replace(/[^a-zA-Z0-9._-]+/g, '_')
         const savedPath = await ctx.tmp.write(`${safeCallId}.txt`, result.content)
+        const headRatio = cfg.perToolHeadRatio[meta.tool.name] ?? cfg.headRatio
         return {
           ...result,
-          content: truncateText(result.content, limit, cfg.headRatio, savedPath),
+          content: truncateText(result.content, limit, headRatio, savedPath),
         }
       },
     })

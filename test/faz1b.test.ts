@@ -8,7 +8,7 @@ import { ProviderError } from '../src/core/llm.ts'
 import type { ModelInfo, StreamEvent } from '../src/core/llm.ts'
 import { bootstrap, parseArgs } from '../src/index.ts'
 import type { BootstrapResult } from '../src/index.ts'
-import { streamOpenAiChat } from '../src/plugins/llm/lib/openai-wire.ts'
+import { fetchOpenAiModels, streamOpenAiChat, toOpenAiMessages } from '../src/plugins/llm/lib/openai-wire.ts'
 import { startMockLlm } from './mock-llm.ts'
 import type { MockLlmServer } from './mock-llm.ts'
 
@@ -109,6 +109,8 @@ describe('Faz 1b: Bifrost, openai-wire, openai-compat & router', () => {
 
     const target = path.join(workspaceDir, 'app.ts')
     fs.writeFileSync(target, 'const greeting = "hello"\n', 'utf8')
+    // This test covers the wire format; the completion gate has its own tests (faz7)
+    writeGlobalPluginConfig(globalDir, 'completion-gate', { maxNudges: 0 })
 
     mockBifrost.enqueue(
       {
@@ -495,6 +497,47 @@ describe('openai-wire: response edge cases', () => {
       body = { error: { message: "This model's maximum context length is 8192 tokens" } }
       const ctxErr = await collect(srv.baseUrl, false).catch((e: unknown) => e)
       expect((ctxErr as ProviderError).kind).toBe('context_length')
+    } finally {
+      srv.close()
+    }
+  })
+
+  test('reasoning_content round-trips on assistant messages and fetchOpenAiModels reads context_window (D-87)', async () => {
+    const wire = toOpenAiMessages([
+      { role: 'user', content: 'hi' },
+      {
+        role: 'assistant',
+        content: null,
+        reasoning_content: 'Need to call echo.',
+        tool_calls: [{ id: 'c1', type: 'function', function: { name: 'echo', arguments: '{}' } }],
+      },
+      { role: 'tool', tool_call_id: 'c1', content: 'ok' },
+      { role: 'assistant', content: 'done' },
+    ])
+    expect(wire[1]?.reasoning_content).toBe('Need to call echo.')
+    expect(wire[3]?.reasoning_content).toBeUndefined()
+
+    const srv = await serve((res) => {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          object: 'list',
+          data: [
+            {
+              id: 'deepseek-flash',
+              context_window: 1048576,
+              input_modalities: ['text', 'image'],
+              effort: { supported_levels: ['low', 'high', 'max'] },
+            },
+          ],
+        }),
+      )
+    })
+    try {
+      const models = await fetchOpenAiModels({ providerId: 'openai-compat:ds', baseUrl: srv.baseUrl })
+      expect(models).toHaveLength(1)
+      expect(models[0]?.context).toBe(1048576)
+      expect(models[0]?.caps).toEqual(['vision', 'reasoning', 'tools'])
     } finally {
       srv.close()
     }

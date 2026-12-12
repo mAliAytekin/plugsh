@@ -1,0 +1,11 @@
+Implemented the fixed-window limiter, JSONL audit logger, and CLI.
+
+**Changes**
+- `ratelimit/limiter.py`: `RateLimiter` validates inputs (`ValueError` for nonpositive `limit`/`window_sec`, negative `burst`), uses `int(now // window_sec)` windows with capacity `limit + burst`, and returns `(allowed, remaining)`.
+- `ratelimit/audit.py`: `AuditLogger` appends one sorted-key JSON line per call when `path` is set.
+- `cli.py`: argparse CLI reading JSONL events from stdin and printing `key`, `ts`, `allowed`, `remaining`.
+
+**Verification**
+- `python3 -m unittest discover -s tests` → 1 test passed.
+- CLI run against 3 events produced correct remaining values and audit lines.
+- Focused checks confirmed validation errors, burst capacity, rejection, and window reset.

@@ -1,0 +1,70 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/config/plugins/skills.json
+ℹ ▸ find_files /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo/report.py
+ℹ ▸ find_files /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo/parser.py
+ℹ ▸ write_file /private/tmp/dsh-bench-deepseek-flash-run1/runs/ledger-dsh/repo/report.py
+ℹ ▸ shell python3 - <<'PY'
+from report import summarize
+
+csv_text = (
+    'id,currency,amount,timestamp\r\n'
+    '1, usd ,"1.005",2026-01-31T23:30:00-05:00\r\n'   # 2026-02-01 UTC, 101 cents
+    '2,EUR,-1.005,2026-01-15T00:00:00Z\r\n'            # -101 cents, Jan
+    '3,USD,1.00,2026-01-10T00:00:00+00:00\r\n'         # +100 Jan usd
+    '3,USD,1.00,2026-01-10T01:00:00+01:00\r\n'         # duplicate, same instant/cents -> skip
+    '4,EUR,0,2026-03-01T00:00:00Z\r\n'                 # zero group preserved
+    '5,EUR,2,2026-02-02T00:00:00Z\r\n'
+    '6,EUR,-2,2026-02-03T00:00:00Z\r\n'                # EUR Feb sums to 0, preserved
+    '"7,x",GBP,10,2026-02-02T00:00:00Z\r\n'            # quoted id with comma
+)
+result = summarize(csv_text)
+assert result == {
+    '2026-02|USD': 101,
+    '2026-01|EUR': -101,
+    '2026-01|USD': 100,
+    '2026-03|EUR': 0,
+    '2026-02|EUR': 0,
+    '2026-02|GBP': 1000,
+}, result
+
+# Reordered header names
+assert summarize('amount,timestamp,id,currency\n1,2026-01-01T00:00:00Z,a,usd\n') == {'2026-01|USD': 100}
+
+# Same id with different cents -> conflict
+try:
+    summarize('timestamp,currency,amount,id\n2026-01-01T00:00:00Z,USD,1,a\n2026-01-01T00:00:00Z,USD,2,a\n')
+except ValueError:
+    pass
+else:
+    raise AssertionError('expected ValueError for conflicting id')
+
+# Same id, different currency -> conflict
+try:
+    summarize('timestamp,currency,amount,id\n2026-01-01T00:00:00Z,USD,1,a\n2026-01-01T00:00:00Z,EUR,1,a\n')
+except ValueError:
+    pass
+else:
+    raise AssertionError('expected ValueError for conflicting currency')
+
+print('all checks passed:', result)
+PY

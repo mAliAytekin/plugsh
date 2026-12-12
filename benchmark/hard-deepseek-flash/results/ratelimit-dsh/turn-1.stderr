@@ -1,0 +1,45 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/plugins/skills.json
+ℹ ▸ shell find . -type f -not -path './.git/*' | sort && echo '---' && ls -la
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/audit.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/rules.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/tests/test_basic.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/ratelimit/audit.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && TMP=/private/tmp/dsh-bench-hard-deepseek-flash-r1/runs/ratelimit-dsh/config/sessions/repo-20261212-4be8fbce/tmp && mkdir -p "$TMP" && printf '{"key":"a","ts":1.0}\n{"key":"a","ts":2.0}\n{"key":"a","ts":61.0}\n' | python3 cli.py --limit 2 --window 60 --burst 0 --audit "$TMP/audit.jsonl" && echo '--- audit ---' && cat "$TMP/audit.jsonl"
+ℹ ▸ shell python3 - <<'PY'
+from ratelimit import RateLimiter
+for args in [(0,60),(-1,60),(1,0),(1,-1),(1,60,-1)]:
+    try:
+        RateLimiter(*args)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(args)
+r = RateLimiter(1, 60, burst=1)
+assert r.allow('k', 0.0) == (True, 1)
+assert r.allow('k', 1.0) == (True, 0)
+assert r.allow('k', 2.0) == (False, 0)
+assert r.allow('k', 60.0) == (True, 1)
+print('ok')
+PY

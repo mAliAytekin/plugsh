@@ -102,12 +102,14 @@ type LogEntry = { ts: number; seq: number; agent?: string } & (
   | { t: 'mode'; mode: string } | { t: 'model'; model: string; pinned: boolean }
   | { t: 'permission'; callId: string; decision: 'allow' | 'deny'; by: 'rule' | 'user' | 'yes' }
   | { t: 'clear' }                                            // /clear: replay o ana kadarki geçmişi sıfırlar (D-59)
+  | { t: 'note'; kind: string; step: number; detail?: string }   // tur kancası müdahalesi; replay yok sayar (D-76)
   | { t: 'end'; reason: 'exit' | 'interrupt' | 'error' })
 ```
 
 - Yazıcı tektir; `append` çağrıları sıraya girer, `seq` oturum boyunca artar.
 - Her kayıt diske yazılmadan önce `ctx.secrets.mask()` ile maskelenir. Görsellerin base64 verisi yazılmaz, yalnızca yol.
 - Alt-ajanların mesajları da `agent` alanıyla yazılır (hata ayıklama için), ama `--resume` yalnızca ana geçmişi kurar.
+- `origin: 'harness'` taşıyan `user` mesajları (tur kancalarının hatırlatmaları) diğer mesajlar gibi yazılır ve `--resume`'da geri gelir (D-76).
 - Eklentiler günlüğe doğrudan mesaj yazmaz; mesajlar `ctx.context` üzerinden geçmişe girerken yazılır. Eklentiler yalnızca kendi olaylarını ekleyebilir (ileride telemetri gibi okuyucular için).
 
 ### `ctx.tools`
@@ -124,7 +126,8 @@ interface ToolDefinition<A = any> {
 }
 interface ToolContext { signal: AbortSignal; cwd: string; agent: string; callId: string; allowedTools?: readonly string[] }
 interface ToolResult { content: string; isError?: boolean; display?: string; data?: unknown; images?: ToolImage[] }
-// content: modele gider. display: yalnızca UI'da gösterilir (renkli diff vb.)
+// content: modele gider; İngilizce ve bir sonraki adımı söyleyen metin (D-75)
+// display: yalnızca UI'da gösterilir; hata satırı (↳) display ?? content basar
 // images: araç sonucundaki görseller (D-38), örneğin tarayıcı ekran görüntüsü
 type ToolImage =
   | { path: string; mediaType: string; label?: string }    // diskteki dosya
@@ -262,7 +265,8 @@ registerPromptSection(s: { id: string; kind: 'static' | 'dynamic'; order?: numbe
 readonly history: readonly ChatMessage[]          // salt-okunur görünüm (D-59)
 append(msg: ChatMessage): void                    // geçmişe ekler ve günlüğe yazar
 clear(): void                                     // /clear: geçmişi boşaltır, günlüğe 'clear' kaydı yazar
-buildRequest(agent: string, messages: readonly ChatMessage[], systemOverride?: string, meta?: { model?: ModelInfo; isSubagent?: boolean; signal?: AbortSignal }): Promise<{ system: string; messages: ChatMessage[] }>
+buildRequest(agent: string, messages: readonly ChatMessage[], systemOverride?: string, meta?: { model?: ModelInfo; isSubagent?: boolean; signal?: AbortSignal; turn?: TurnState }): Promise<{ system: string; messages: ChatMessage[] }>
+// prepare adımları meta.turn ile çalışan turun defterini okur (task-state, D-79); agent döngüsü dışında yoktur
 processToolResult(r: ToolResult, meta: ToolEvent): Promise<ToolResult>
 compact(opts?: { force?: boolean; focus?: string; signal?: AbortSignal }): Promise<boolean>
 undoCompact(): Promise<boolean>                   // son compaction'ı günlükteki özgün mesajlarla geri alır (D-47)
@@ -277,7 +281,48 @@ runLoop(opts: RunOptions): Promise<RunResult>      // bkz. harness.md
 runSubAgent(name: string, prompt: string, opts: { signal: AbortSignal; allowedTools?: readonly string[] }): Promise<RunResult>
 send(input: string): Promise<RunResult>            // ana oturuma kullanıcı mesajı
 interrupt(): boolean
+registerTurnHook(hook: TurnHook): Disposable       // D-76; ctx.effect ile, eklenti kapanınca düşer
+
+interface TurnHook {
+  id: string
+  order?: number                                   // küçük önce; loop-guard 20, completion-gate 50
+  beforeTool?(call: TurnToolCall, turn: TurnState): Awaitable<ToolResult | void>      // sonuç dönerse araç çalışmaz
+  afterTool?(record: TurnToolRecord, result: ToolResult, turn: TurnState): Awaitable<ToolResult | void>   // sonucu değiştirir
+  beforeFinish?(text: string, turn: TurnState): Awaitable<{ message: string; display?: string } | void>   // tur sürer
+}
+interface TurnToolCall { callId: string; name: string; tool?: ToolDefinition; args?: Record<string, unknown>; argsKey: string }
+interface TurnToolRecord {
+  step: number; callId: string; tool: string; tags: readonly ToolTag[]
+  argsKey: string        // argümanların anahtarları sıralı JSON'u
+  subject: string
+  resultKey: string      // modelin gördüğü sonucun hash'i, kancaların notlarından önce
+  isError: boolean
+  skipped: boolean       // bir kanca cevapladı, araç çalışmadı
+  changed: readonly string[]   // bu çağrının değiştirdiği workspace yolları ('/' ile)
+  epochBefore: number; epochAfter: number
+  excerpt: string        // sonucun başı ve sonu
+  truncated: boolean
+}
+interface TurnState {
+  readonly agent: string; readonly input: string; readonly isMainSession: boolean
+  readonly step: number; readonly maxSteps: number; readonly workspace: string
+  readonly toolNames: readonly string[]            // bu turda modele sunulan araçlar
+  readonly records: readonly TurnToolRecord[]      // afterTool'da o anki kayıt henüz yok
+  readonly changedFiles: ReadonlyMap<string, number>   // yol → son değiştiği adım
+  readonly epoch: number                           // workspace her değiştiğinde artar
+  readonly compactions: number; readonly stuck: number
+  readonly notes: readonly { step: number; kind: string; detail?: string }[]
+  readonly signal: AbortSignal
+  readonly finalAnswerReason?: string              // bir kanca araçları kapatıp final yanıt istediyse (D-88)
+  note(kind: string, detail?: string, opts?: { stuck?: boolean }): void   // günlüğe 'note' yazar; stuck puanı artırır
+  requestFinalAnswer(reason: string): void         // bir sonraki adımda araçsız final yanıt ister (D-88)
+}
 ```
+
+- Kancalar her turda (alt-ajan turları dahil) çağrılır. Yalnızca ana oturumda çalışması gereken kanca `turn.isMainSession`'a bakar.
+- `beforeFinish` bir mesaj dönerse mesaj `origin: 'harness'` ile geçmişe eklenir ve tur sürer; `maxSteps` dolduysa kancalar çağrılmaz. Kancanın kendi sınırını (kaç kez hatırlatacağı) kendisi tutması gerekir; tur başına durum için `WeakMap<TurnState, …>` yeterlidir.
+- Kancanın hata fırlatması loglanır, tur sürer.
+- Harness mesajları tur başlangıcı değildir. Geçmişte "tur" arayan eklentiler `isTurnStart(msg)` (`src/core/messages.ts`) kullanır.
 
 ### `ctx.identity` (D-40)
 

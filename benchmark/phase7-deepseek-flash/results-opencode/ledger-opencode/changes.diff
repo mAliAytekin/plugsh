@@ -1,0 +1,102 @@
+--- before/parser.py
++++ after/parser.py
+@@ -1,4 +1,64 @@
++"""CSV payment parsing and normalization.
++
++Rows are normalized to ``(utc_datetime, currency, cents, id)`` tuples.  Amounts
++are rounded once, per row, using decimal HALF_UP so that floating point values
++never enter the accounting path.
++"""
++
++import csv
++import io
++from datetime import datetime, timezone
++from decimal import Decimal, ROUND_HALF_UP
++
++_CENT = Decimal("1")
++
++
++def _parse_timestamp(value):
++    stamp = value.strip()
++    # datetime.fromisoformat only gained support for a trailing "Z" in newer
++    # Python versions, so normalize it explicitly.
++    if stamp.endswith(("Z", "z")):
++        stamp = stamp[:-1] + "+00:00"
++    parsed = datetime.fromisoformat(stamp)
++    if parsed.tzinfo is None:
++        # The input contract says timestamps include an offset; treating a
++        # missing offset as UTC keeps the result deterministic if one slips in.
++        parsed = parsed.replace(tzinfo=timezone.utc)
++    return parsed.astimezone(timezone.utc)
++
++
++def _round_cents(value):
++    amount = Decimal(value.strip()) * 100
++    return int(amount.quantize(_CENT, rounding=ROUND_HALF_UP))
++
++
+ def payments(text):
+-    for line in text.splitlines()[1:]:
+-        timestamp, currency, amount, key = line.split(',')
+-        yield timestamp, currency, float(amount), key
++    """Yield normalized payments from CSV text, keyed by header names."""
++    stream = io.StringIO(text, newline="")
++    reader = csv.DictReader(stream)
++    if reader.fieldnames is not None:
++        reader.fieldnames = [
++            name.strip().lstrip("\ufeff") if isinstance(name, str) else name
++            for name in reader.fieldnames
++        ]
++
++    for row in reader:
++        if not row or all(value is None for value in row.values()):
++            continue
++        try:
++            stamp = row["timestamp"]
++            currency = row["currency"]
++            amount = row["amount"]
++            key = row["id"]
++        except (KeyError, TypeError) as exc:
++            raise ValueError("missing required CSV header") from exc
++
++        if stamp is None or currency is None or amount is None or key is None:
++            continue
++
++        yield (
++            _parse_timestamp(stamp),
++            currency.strip().upper(),
++            _round_cents(amount),
++            key,
++        )
+--- before/report.py
++++ after/report.py
+@@ -1,8 +1,26 @@
+ from parser import payments
+ 
++
+ def summarize(csv_text):
++    """Aggregate payments into ``'YYYY-MM|CURRENCY'`` signed cent totals.
++
++    Duplicate ids are collapsed when their normalized instant, currency and
++    rounded amount match.  Reusing an id for different payment data is an
++    error.  Groups are created even when their total is zero.
++    """
+     totals = {}
+-    for stamp, currency, amount, key in payments(csv_text):
+-        group = stamp[:7] + '|' + currency
+-        totals[group] = totals.get(group, 0) + round(amount * 100)
++    seen = {}
++
++    for stamp, currency, cents, key in payments(csv_text):
++        payment = (stamp, currency, cents)
++        previous = seen.get(key)
++        if previous is not None:
++            if previous != payment:
++                raise ValueError("conflicting reuse of payment id: %r" % (key,))
++            continue
++        seen[key] = payment
++
++        group = "%04d-%02d|%s" % (stamp.year, stamp.month, currency)
++        totals[group] = totals.get(group, 0) + cents
++
+     return totals

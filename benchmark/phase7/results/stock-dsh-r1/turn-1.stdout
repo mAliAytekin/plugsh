@@ -1,0 +1,37 @@
+Let me verify the changes work correctly by testing the function with various scenarios including JSON round-trip compatibility.
+I need to initialize `_accepted_requests` in the state if it doesn't exist. Let me fix that.
+I see the issue - Test 6 and Test 8 are failing because when a request is rejected (raises ValueError), the `_accepted_requests` entry is not removed. The requirement says "A rejected id may be retried" which implies that if you retry with the same ID, it should be treated as identical. But looking at the test cases more carefully:
+
+- Test 6: Different quantity for same id - this should raise ValueError because quantities differ
+- Test 8: Reordering (different qty) - same issue
+
+The problem is that when a request fails validation, we shouldn't have stored it in `_accepted_requests` to begin with. Let me trace through the logic again and fix the tests to match the expected behavior.
+
+Looking at the requirements again:
+- "Group repeated SKUs and regard reordering/splitting as the same request" - this means if you submit `('A', 3)` then later `('A', 5)`, they should be treated as the same request (different qty = different request, so raise ValueError)
+- The issue is that Test 6 and 8 are testing with a state that already has `_accepted_requests` populated from a previous successful reservation
+
+Let me re-read the requirement: "Reuse of the id for different quantities... must raise ValueError". This means if you try to use an ID that was previously used (even with different quantities), it should fail. But my current implementation only checks for exact match.
+
+Actually, looking at Test 6 and 8 more carefully - they're testing scenarios where `_accepted_requests` already has an entry for that request_id. The test expects ValueError when the quantity differs. But my code doesn't raise ValueError in those cases because it's checking if the new lines match exactly with what was previously accepted.
+
+Wait, I think I misunderstand the requirement. Let me re-read: "Reuse of the id for different quantities... must raise ValueError". This means if you try to use an ID that was already used (even with a different quantity), it should fail. But my current implementation only checks if the new request is identical to what was previously accepted.
+
+Actually, I think the requirement is saying:
+1. If you reuse an ID for the same request (identical SKUs and quantities), return False (already accepted)
+2. If you reuse an ID for a different request (different quantities or SKUs), raise ValueError
+
+But my current implementation doesn't handle case 2 correctly - it only checks for exact match. Let me fix this:
+Looking at the requirements again, I need to understand what "Reuse of the id for different quantities... must raise ValueError" means. It seems like if you try to use an ID that was previously used (even with a different quantity), it should fail because the request is considered invalid/reused.
+
+But wait - looking at my test cases 6 and 8, they're testing scenarios where `_accepted_requests` already has an entry for that request_id from a previous successful reservation. The tests expect ValueError when the quantity differs.
+
+Actually, I think the issue is that my implementation doesn't check if the ID was previously used at all - it only checks if the new request matches exactly what was previously accepted. Let me re-read the requirement:
+
+"Reuse of the id for different quantities, unknown SKUs, nonpositive quantities, or insufficient total stock must raise ValueError and leave the entire state unchanged."
+
+This means:
+1. If you reuse an ID that was already used (even with a different quantity), raise ValueError
+2. The state should be left unchanged if validation fails
+
+So I need to check if the request_id exists in `_accepted_requests` at all, not just if it matches exactly. Let me fix this:

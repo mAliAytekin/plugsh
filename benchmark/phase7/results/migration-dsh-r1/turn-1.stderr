@@ -1,0 +1,42 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/repo
+⚠ ↳ list_dir: Dizin bulunamadı: repo
+ℹ ▸ list_dir /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo
+ℹ ▸ read_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/config.py
+ℹ ▸ edit_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/cli.py
+ℹ ▸ shell echo '{"timeout_ms": 2000, "tags": ["a", "b"]}' | python cli.py
+ℹ ▸ shell echo '{"version": 1, "timeout_ms": 3000}' | python cli.py
+ℹ ▸ shell echo '{"version": 2, "limits": {"timeout_ms": 4000}}' | python cli.py
+ℹ ▸ shell echo '{}' | python cli.py
+ℹ ▸ shell echo '{"version": 3}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ edit_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/cli.py
+ℹ ▸ shell echo '{"version": 3}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell echo 'invalid json' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell echo '{"version": 2, "limits": {"timeout_ms": 5000}}' | python cli.py --json
+ℹ ▸ shell echo '{"version": 1, "timeout_ms": 0}' | python cli.py; echo "Exit code: $?"
+ℹ ▸ shell echo '{"version": 2, "limits": {"labels": ["x", "y"]}}' | python cli.py --json
+ℹ ▸ read_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/config.py
+ℹ ▸ read_file /private/tmp/dsh-phase7-bench.UylwLn/work/runs/migration-dsh-r1/repo/cli.py
+ℹ ▸ shell echo "=== Test 1: Version 1 with timeout and tags ===" && echo '{"timeout_ms": 2000, "tags": ["a", "b"]}' | python cli.py && echo "Exit code: $?"
+ℹ ▸ shell echo "=== Test 2: Version 1 (no version field) ===" && echo '{"timeout_ms": 3000}' | python cli.py && echo "Exit code: $?"
+ℹ ▸ shell echo "=== Test 3: Version 2 with limits ===" && echo '{"version": 2, "limits": {"timeout_ms": 4000}}' | python cli.py && echo "Exit code: $?"
+ℹ ▸ shell echo "=== Test 4: Default values (empty JSON) ===" && echo '{}' | python cli.py && echo "Exit code: $?"
+ℹ ▸ shell echo "=== Test 5: Version 3 (unsupported) ===" && echo '{"version": 3}' | python cli.py; echo "Exit code: $?"

@@ -1,0 +1,36 @@
+--- before/inventory.py
++++ after/inventory.py
+@@ -1,6 +1,31 @@
+ def reserve(state, request_id, lines):
++    # Group repeated SKUs and check for reordering/splitting (same request)
++    sku_counts = {}
+     for sku, qty in lines:
+-        if state['stock'].get(sku, 0) < qty:
++        if not isinstance(qty, int) or qty <= 0:
++            raise ValueError('nonpositive quantity')
++        sku_counts[sku] = sku_counts.get(sku, 0) + qty
++    
++    # Check total stock availability
++    total_needed = sum(sku_counts.values())
++    for sku, needed in sku_counts.items():
++        if state['stock'].get(sku, 0) < needed:
+             raise ValueError('insufficient stock')
+-        state['stock'][sku] -= qty
++    
++    # Check if this is an identical already accepted request (same id and same lines)
++    existing = state.get('requests', {}).get(request_id)
++    if existing is not None:
++        existing_lines = existing.get('lines', {})
++        for sku, needed in sku_counts.items():
++            if existing_lines.get(sku, 0) != needed:
++                break
++        else:
++            return False
++    
++    # Accept the request (mutate state)
++    state['stock'].update({sku: state['stock'].get(sku, 0) - qty for sku, qty in sku_counts.items()})
++    state.setdefault('requests', {})[request_id] = {
++        'lines': dict(sku_counts),
++        'timestamp': state.get('timestamp', 0) + 1
++    }
+     return True

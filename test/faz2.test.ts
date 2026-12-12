@@ -215,7 +215,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     // In Turn 3 request view, Turn 1's tool result must be pruned
     const reqTurn3 = mockBifrost.chatRequests[3]!.body.messages as Record<string, unknown>[]
     const prunedTool = reqTurn3.find((m) => m.role === 'tool')
-    expect(String(prunedTool?.content)).toContain('[eski çıktı: read_file')
+    expect(String(prunedTool?.content)).toContain('[old output pruned: read_file')
 
     // Disable prune plugin -> Turn 4 request view shows FULL original output while state-injector still works!
     await ctx.plugins.disable('prune')
@@ -224,7 +224,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     const reqTurn4 = mockBifrost.chatRequests[4]!.body.messages as Record<string, unknown>[]
     const restoredTool = reqTurn4.find((m) => m.role === 'tool')
     expect(String(restoredTool?.content)).toContain('1: line-0-')
-    expect(String(restoredTool?.content)).not.toContain('[eski çıktı:')
+    expect(String(restoredTool?.content)).not.toContain('[old output pruned:')
 
     const lastUser = [...reqTurn4].reverse().find((m) => m.role === 'user')
     expect(String(lastUser?.content)).toContain('<state>\nbranch=main\n</state>')
@@ -297,7 +297,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     expect(toolContent).not.toContain('bf-super-secret-value-42')
     expect(toolContent).toContain('[gizli: BIFROST_API_KEY]')
 
-    const pathMatch = toolContent.match(/tamamı: ([^\]]+)\]/)
+    const pathMatch = toolContent.match(/full output: ([^\]]+)\]/)
     expect(pathMatch).not.toBeNull()
     const savedFile = pathMatch![1]!
     expect(fs.existsSync(savedFile)).toBe(true)
@@ -365,7 +365,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     const didCompact = await ctx.context.compact({ force: true })
     expect(didCompact).toBe(true)
     expect(validateMessages(ctx.context.history)).toBeNull()
-    expect(String(ctx.context.history[0]?.content)).toContain('[Önceki konuşmanın özeti]')
+    expect(String(ctx.context.history[0]?.content)).toContain('[Summary of the earlier conversation]')
     expect(String(ctx.context.history[0]?.content)).toContain('f.txt incelendi.')
 
     // Undo compaction -> restores exact original messages and appends compact-undo without mutating prior lines
@@ -382,6 +382,58 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     // Resuming the session must NOT apply the undone compaction
     const resumed = await boot(['--yes', '--resume', sessionId])
     expect(resumed.ctx.context.history).toEqual(originalHistorySnapshot)
+  })
+
+  test('second compaction treats prior summary as harness message, avoiding empty re-summarization and turn over-counting (D-85)', async () => {
+    const { ctx } = await boot(['--yes'])
+    const sessionId = ctx.session.id
+
+    // keepRecentTurns default is 2: after 3 turns, Turn 1 compacts into a summary
+    mockBifrost.enqueue(
+      { type: 'text', chunks: ['Yanıt 1'] },
+      { type: 'text', chunks: ['Yanıt 2'] },
+      { type: 'text', chunks: ['Yanıt 3'] },
+      { type: 'text', chunks: ['## Hedef\nTur 1 özeti.'] },
+    )
+    await ctx.agent.send('tur 1')
+    await ctx.agent.send('tur 2')
+    await ctx.agent.send('tur 3')
+
+    const firstCompact = await ctx.context.compact({ force: true })
+    expect(firstCompact).toBe(true)
+    expect(ctx.context.history[0]?.origin).toBe('harness')
+    expect(String(ctx.context.history[0]?.content)).toContain('Tur 1 özeti.')
+
+    // Immediately compacting again with only [Summary, Turn 2, Turn 3] must be a no-op (not re-summarize Summary alone)
+    const noopCompact = await ctx.context.compact({ force: true })
+    expect(noopCompact).toBe(false)
+
+    // Resuming must report 2 real user turns (excluding the harness summary) and preserve origin: 'harness'
+    const resumedAfterFirst = await boot(['--yes', '--resume', sessionId])
+    expect(resumedAfterFirst.resumeReport?.turns).toBe(2)
+    expect(resumedAfterFirst.ctx.context.history[0]?.origin).toBe('harness')
+
+    // Adding Turn 4 allows a second compaction that folds [Summary, Turn 2] and keeps [Turn 3, Turn 4]
+    mockBifrost.enqueue(
+      { type: 'text', chunks: ['Yanıt 4'] },
+      { type: 'text', chunks: ['## Hedef\nTur 1 ve 2 birleşik özeti.'] },
+    )
+    await resumedAfterFirst.ctx.agent.send('tur 4')
+    const secondCompact = await resumedAfterFirst.ctx.context.compact({ force: true })
+    expect(secondCompact).toBe(true)
+    expect(resumedAfterFirst.ctx.context.history[0]?.origin).toBe('harness')
+    expect(String(resumedAfterFirst.ctx.context.history[0]?.content)).toContain('Tur 1 ve 2 birleşik özeti.')
+    expect(resumedAfterFirst.ctx.context.history.map((m) => String(m.content))).toEqual([
+      '[Summary of the earlier conversation]\n## Hedef\nTur 1 ve 2 birleşik özeti.',
+      'tur 3',
+      'Yanıt 3',
+      'tur 4',
+      'Yanıt 4',
+    ])
+
+    const resumedAfterSecond = await boot(['--yes', '--resume', sessionId])
+    expect(resumedAfterSecond.resumeReport?.turns).toBe(2)
+    expect(resumedAfterSecond.ctx.context.history[0]?.origin).toBe('harness')
   })
 
   test('--resume: interrupted tool_call, tail repair (.bad), interrupted assistant message, /clear after compaction, and deleted tmp file', async () => {
@@ -423,7 +475,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     const syntheticTool = resumed1.ctx.context.history.find(
       (m) => m.role === 'tool' && m.tool_call_id === 'killed_edit_1',
     )
-    expect(String(syntheticTool?.content)).toContain('sonucu bilinmiyor')
+    expect(String(syntheticTool?.content)).toContain('result is unknown')
 
     // First LLM request after --resume must succeed!
     mockBifrost.enqueue({ type: 'text', chunks: ['Kesintiden sonra kontrol ettim.'] })
@@ -469,7 +521,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
 
     const resumed3 = await boot(['--yes', '--resume', sid3])
     const trMsg = resumed3.ctx.context.history.find((m) => m.role === 'tool' && m.tool_call_id === 'tr_3')
-    expect(String(trMsg?.content)).toContain('dosya artık mevcut değil')
+    expect(String(trMsg?.content)).toContain('file no longer exists')
     const lastAst = resumed3.ctx.context.history[resumed3.ctx.context.history.length - 1]
     expect(String(lastAst?.content)).toContain('[kullanıcı tarafından kesildi]')
     expect(validateMessages(resumed3.ctx.context.history)).toBeNull()
@@ -520,7 +572,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     const r3 = await ctx.agent.send('tur 3')
     expect(r3.stopped).toBe('done')
     expect(r3.text).toBe('Compaction sonrası cevap!')
-    expect(String(ctx.context.history[0]?.content)).toContain('[Önceki konuşmanın özeti]')
+    expect(String(ctx.context.history[0]?.content)).toContain('[Summary of the earlier conversation]')
 
     const r4 = await ctx.agent.send('tur 4')
     expect(r4.stopped).toBe('done')
@@ -594,7 +646,7 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     await ctx.agent.send('m1')
     await ctx.agent.send('m2')
     await ctx.agent.send('m3')
-    expect(ctx.context.history.some((m) => String(m.content).includes('[Önceki konuşmanın özeti]'))).toBe(false)
+    expect(ctx.context.history.some((m) => String(m.content).includes('[Summary of the earlier conversation]'))).toBe(false)
 
     // Switch pin to small-win (threshold 3000 tokens) -> next turn MUST compact!
     ctx.llm.pin('small-win')
@@ -604,6 +656,6 @@ describe('Faz 2: Context engineering, tmp, secret-masker, compaction & --resume'
     )
     const r4 = await ctx.agent.send('m4')
     expect(r4.stopped).toBe('done')
-    expect(String(ctx.context.history[0]?.content)).toContain('[Önceki konuşmanın özeti]')
+    expect(String(ctx.context.history[0]?.content)).toContain('[Summary of the earlier conversation]')
   })
 })

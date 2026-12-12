@@ -1,0 +1,8 @@
+All 20 tests now pass.
+
+Changes made:
+
+- **`miniquery/parser.py`**: Replaced the flat chain with precedence-aware parsing: `parse_or` → `parse_and` → `parse_not` → `parse_primary` (parentheses/comparisons). `NOT` now binds only to the following operand, and `AND` binds tighter than `OR`.
+- **`miniquery/cache.py`**: Cache keys now include normalized `where`, `select`, `group_by`, `order_by`, `limit`, `offset`, and dataset version/content. Added recursion-safe hashability normalization.
+- **`miniquery/executor.py`**: Dataset identity/content is part of the key; cached results are copied on read, and stored results are copied on write, so callers cannot corrupt the cache. Sorting places `None` values last for both ASC and DESC.
+- **`miniquery/agg.py`**: `COUNT(*)` counts all rows, `COUNT(col)` skips `None`; `SUM`/`AVG` ignore `None` and return `None` for all-`None`/empty groups; `GROUP BY` now preserves `None` group keys.

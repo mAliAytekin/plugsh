@@ -8,6 +8,9 @@ import { ToolRegistry } from './core/registry.ts'
 import { SecretRegistry } from './core/secrets.ts'
 import type { HarnessConfig } from './core/types.ts'
 import { AgentService } from './plugins/agent-loop.ts'
+import { completionGatePlugin } from './plugins/agent/completion-gate.ts'
+import { loopGuardPlugin } from './plugins/agent/loop-guard.ts'
+import { subagentsPlugin } from './plugins/agent/subagents.ts'
 import { ConfigFsService, SessionFsService, TmpFsService } from './plugins/config-fs.ts'
 import type { TrustPromptHandlers } from './plugins/config-fs.ts'
 import { ContextService } from './plugins/context-manager.ts'
@@ -19,6 +22,7 @@ import { instructionsPlugin } from './plugins/context/instructions.ts'
 import { prunePlugin } from './plugins/context/prune.ts'
 import { secretMaskerPlugin } from './plugins/context/secret-masker.ts'
 import { stateInjectorPlugin } from './plugins/context/state-injector.ts'
+import { taskStatePlugin } from './plugins/context/task-state.ts'
 import { truncatePlugin } from './plugins/context/truncate.ts'
 import { IdentityService } from './plugins/identity.ts'
 import { bifrostPlugin } from './plugins/llm/bifrost.ts'
@@ -61,13 +65,17 @@ const DEFAULT_PROFILE_PLUGINS = [
   'truncate',
   'prune',
   'state-injector',
+  'task-state',
   'compact-summary',
   'permissions',
   'tools-base',
   'agent-loop',
+  'loop-guard',
+  'completion-gate',
   'memory',
   'vision',
   'md-agents',
+  'subagents',
   'md-commands',
   'skills',
   'mcp',
@@ -317,6 +325,7 @@ export function buildBuiltinCatalog(args: CliArgs): PluginCatalogEntry[] {
     { name: 'truncate', component: truncatePlugin, source: 'builtin' },
     { name: 'prune', component: prunePlugin, source: 'builtin' },
     { name: 'state-injector', component: stateInjectorPlugin, source: 'builtin' },
+    { name: 'task-state', component: taskStatePlugin, source: 'builtin' },
     { name: 'compact-summary', component: compactSummaryPlugin, source: 'builtin' },
     {
       name: 'permissions',
@@ -326,9 +335,12 @@ export function buildBuiltinCatalog(args: CliArgs): PluginCatalogEntry[] {
     },
     { name: 'tools-base', component: toolsBasePlugin, source: 'builtin' },
     { name: 'agent-loop', component: AgentService, required: true, source: 'builtin' },
+    { name: 'loop-guard', component: loopGuardPlugin, source: 'builtin' },
+    { name: 'completion-gate', component: completionGatePlugin, source: 'builtin' },
     { name: 'memory', component: memoryPlugin, source: 'builtin' },
     { name: 'vision', component: visionPlugin, source: 'builtin' },
     { name: 'md-agents', component: mdAgentsPlugin, source: 'builtin' },
+    { name: 'subagents', component: subagentsPlugin, source: 'builtin' },
     { name: 'md-commands', component: mdCommandsPlugin, source: 'builtin' },
     { name: 'skills', component: skillsPlugin, source: 'builtin' },
     { name: 'mcp', component: mcpLoaderPlugin, source: 'builtin' },

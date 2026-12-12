@@ -1,0 +1,18 @@
+Let me read the test file and the source files to understand what needs to be fixed.
+Now I have a clear picture of all 6 failing tests and their root causes. Let me fix them one by one.
+
+**6 failures, 3 root causes:**
+1. **Parser precedence** (`parser.py`): AND and OR have equal precedence (left-to-right chain), need `AND` tighter than `OR`, `NOT` is highest
+2. **Cache key** (`cache.py`): `make_key` ignores `select`, `group_by`, `order_by`, `limit`, `offset`, and data identity
+3. **Aggregates** (`agg.py`): `apply_group_by` drops None group keys; `compute_agg` miscounts Nones and returns 0 instead of None
+
+Let me fix each one.
+
+---
+Now let me run just the parser-related tests:
+The indentation got corrupted. Let me rewrite the parser file properly:
+Parser tests pass. Now fix the cache key to distinguish all clauses:
+The cache test failure is because: (1) cache hits return the same mutable objects, and (2) the cache key doesn't change when data is re-registered. I need to fix both: return copies on cache hit, and include data identity in the key.
+Now I need to update the executor to pass a version identifier so re-registering data invalidates the cache, and return copies from cache hits. Let me update the executor:
+
+The cache invalidation test failure is because cached data gets mutated when callers mutate their results. I need to deep-copy rows when storing in cache so mutations don't affect the cache, and return copies on cache hit.

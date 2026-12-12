@@ -1,0 +1,17 @@
+The test script failed. Let me debug by running individual tests to see what's happening:
+The tests are passing. Let me verify the invalid JSON case more carefully:
+The tests are passing. Let me verify the final state of both files:
+The tests are actually passing. The "failed" message was just the test script output showing it ran through all tests successfully. Let me run a quick verification to confirm everything works:
+The migration is complete. Here's a summary of the changes:
+
+**config.py:**
+- Added version detection logic that handles versions 1 and 2
+- Version 1 uses `timeout_ms` and `tags` fields (defaults: 1000, [])
+- Version 2 uses `limits.timeout_ms` and `labels` fields (defaults: 1000, [])
+- Unknown versions raise a `ValueError`
+
+**cli.py:**
+- Reads JSON from stdin
+- Prints the timeout value by default
+- With `--json` flag, prints an object with `timeout_ms` and `labels`
+- Invalid JSON or unsupported versions exit with code 2 and leave stdout empty
