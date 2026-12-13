@@ -159,5 +159,5 @@ Official **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 tasks, `p
 ## Development Credits
 
 - **Architecture & Design:** Mehmet Ali Aytekin + Claude Opus 5.5
-- **Code & Architecture Review:** Kimi 3.1 Pro
+- **Code & Architecture Review:** Mehmet Ali Aytekin + Kimi 3.1 Pro
 - **Development, Debugging, Benchmarking & Documentation:** Gemini 4 Neon

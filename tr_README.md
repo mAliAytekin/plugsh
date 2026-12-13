@@ -159,5 +159,5 @@ Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pas
 ## Geliştirme Süreci
 
 - **Mimari & Tasarım:** Mehmet Ali Aytekin + Claude Opus 5.5
-- **Kod & Mimari İnceleme (Review):** Kimi 3.1 Pro
+- **Kod & Mimari İnceleme (Review):** Mehmet Ali Aytekin + Kimi 3.1 Pro
 - **Geliştirme, Hata Ayıklama, Benchmark & Dokümantasyon:** Gemini 4 Neon
