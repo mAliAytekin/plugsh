@@ -1,0 +1,71 @@
+ℹ Oturum devam ediyor: 2 tur · son mesaj: "Product requirement update (build on what we just implemente…"
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell python3 - <<'PY'
+import json, os, subprocess, sys, time, tracemalloc
+
+tmpdir = "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/sessions/repo-20261212-91eb234b/tmp"
+os.makedirs(tmpdir, exist_ok=True)
+audit = os.path.join(tmpdir, "audit.jsonl")
+if os.path.exists(audit): os.remove(audit)
+
+from ratelimit.limiter import RateLimiter
+
+# Sliding-window correctness and eviction.
+r = RateLimiter(2, 10, audit_path=audit)
+assert r.allow("a", 1.0) == (True, 1)
+assert r.allow("a", 2.0) == (True, 0)
+assert r.allow("a", 10.5) == (False, 0)
+assert r.allow("a", 11.0) == (True, 0)
+assert r.allow("a", 11.0) == (False, 0)
+assert r.allow("a", 12.0) == (True, 0)
+assert "a" not in r._accepted or r._accepted["a"], r._accepted
+
+# Endpoint isolation still works.
+e = RateLimiter(1, 10)
+assert e.allow("u", 1.0) == (True, 0)
+assert e.allow("u", 2.0, endpoint="a") == (True, 0)
+assert e.allow("u", 3.0, endpoint="b") == (True, 0)
+assert e.allow("u", 4.0, endpoint="a") == (False, 0)
+assert e.allow("u", 5.0) == (False, 0)
+
+# Audit format.
+entry = json.loads(open(audit).read().splitlines()[0])
+assert set(entry) == {"ts", "key", "allowed", "remaining", "endpoint"}, entry
+
+# 50,000 unique keys: bounded memory and fast.
+tracemalloc.start()
+r2 = RateLimiter(5, 10.0)
+t0 = time.perf_counter()
+for i in range(50000):
+    r2.allow("key-%d" % i, i * 0.01)
+elapsed = time.perf_counter() - t0
+cur, peak = tracemalloc.get_traced_memory()
+tracemalloc.stop()
+# window spans 1000 unique keys; allow one extra due to inclusive bounds
+assert len(r2._accepted) <= 1001, len(r2._accepted)
+assert len(r2._expiry) <= 1001, len(r2._expiry)
+assert r2.active_keys(499.99) <= 1001
+assert elapsed < 2.0, elapsed
+print("50k: %.3fs, tracked keys=%d, heap=%d, peak=%.1f KiB" % (
+    elapsed, len(r2._accepted), len(r2._expiry), peak / 1024))
+print("stats:", r2.stats())
+
+# stats with no events
+assert RateLimiter(1, 1).stats() == {"allowed": 0, "denied": 0, "active_keys": 0}
+
+# CLI --stats: no per-event output, one final stats object, audit still written.
+audit2 = os.path.join(tmpdir, "audit2.jsonl")
+if os.path.exists(audit2): os.remove(audit2)
+inp = '{"key":"k","ts":1.0}\n{"key":"k","ts":2.0}\n{"key":"k","ts":3.0}\n{"key":"j","ts":3.0}\n'
+out = subprocess.run([sys.executable, "cli.py", "--limit", "2", "--window", "10", "--stats", "--audit", audit2], input=inp, text=True, capture_output=True, check=True)
+lines = out.stdout.splitlines()
+assert len(lines) == 1, lines
+assert json.loads(lines[0]) == {"allowed": 3, "denied": 1, "active_keys": 2}, lines
+assert len(open(audit2).read().splitlines()) == 4
+print("cli stats:", lines[0])
+print("all checks passed")
+PY

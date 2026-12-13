@@ -1,0 +1,693 @@
+{
+  "model": "gemma4:26b-mlx",
+  "context": 32768,
+  "max_output_tokens": 4096,
+  "started": "2026-12-13T07:47:33.571540+03:00",
+  "turn_limit_seconds": 350,
+  "runs": [
+    {
+      "case": "jobqueue",
+      "agent": "dsh",
+      "repeat": 1,
+      "status": "pass",
+      "seconds": 287.273,
+      "checks": {
+        "legacy": true,
+        "isolation": true,
+        "retry_dlq": true,
+        "cli_persistence": true
+      },
+      "turns": [
+        {
+          "code": 0,
+          "timeout": false,
+          "seconds": 287.273,
+          "requests": [
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2516,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6
+                },
+                "completion_tokens": 92,
+                "total_tokens": 2608
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 2,
+              "tool_calls": [
+                "list_dir"
+              ],
+              "seconds": 4.782
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2563,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2512
+                },
+                "completion_tokens": 71,
+                "total_tokens": 2634
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 4,
+              "tool_calls": [
+                "list_dir"
+              ],
+              "seconds": 1.411
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2681,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2559
+                },
+                "completion_tokens": 330,
+                "total_tokens": 3011
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 6,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 4.934
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2826,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2677
+                },
+                "completion_tokens": 134,
+                "total_tokens": 2960
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 8,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 2.372
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 2965,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2822
+                },
+                "completion_tokens": 288,
+                "total_tokens": 3253
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 10,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 4.142
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 3241,
+                "prompt_tokens_details": {
+                  "cached_tokens": 2961
+                },
+                "completion_tokens": 80,
+                "total_tokens": 3321
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 12,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 1.865
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4107,
+                "prompt_tokens_details": {
+                  "cached_tokens": 3237
+                },
+                "completion_tokens": 447,
+                "total_tokens": 4554
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 14,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 7.179
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4454,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4103
+                },
+                "completion_tokens": 93,
+                "total_tokens": 4547
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 16,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 2.077
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4659,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4450
+                },
+                "completion_tokens": 4096,
+                "total_tokens": 8755
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 18,
+              "tool_calls": [],
+              "seconds": 61.6
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4703,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4655
+                },
+                "completion_tokens": 211,
+                "total_tokens": 4914
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 20,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 3.59
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 4850,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4699
+                },
+                "completion_tokens": 2036,
+                "total_tokens": 6886
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 22,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 25.607
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 6641,
+                "prompt_tokens_details": {
+                  "cached_tokens": 4846
+                },
+                "completion_tokens": 283,
+                "total_tokens": 6924
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 24,
+              "tool_calls": [
+                "edit_file"
+              ],
+              "seconds": 6.156
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 6942,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6637
+                },
+                "completion_tokens": 58,
+                "total_tokens": 7000
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 26,
+              "tool_calls": [
+                "read_file"
+              ],
+              "seconds": 1.54
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 7525,
+                "prompt_tokens_details": {
+                  "cached_tokens": 6938
+                },
+                "completion_tokens": 599,
+                "total_tokens": 8124
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 28,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 9.268
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 7582,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7521
+                },
+                "completion_tokens": 2508,
+                "total_tokens": 10090
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 30,
+              "tool_calls": [
+                "write_file"
+              ],
+              "seconds": 34.555
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 8362,
+                "prompt_tokens_details": {
+                  "cached_tokens": 7578
+                },
+                "completion_tokens": 1263,
+                "total_tokens": 9625
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 32,
+              "tool_calls": [
+                "write_file"
+              ],
+              "seconds": 20.656
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9631,
+                "prompt_tokens_details": {
+                  "cached_tokens": 8358
+                },
+                "completion_tokens": 56,
+                "total_tokens": 9687
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 34,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 3.045
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9688,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9627
+                },
+                "completion_tokens": 38,
+                "total_tokens": 9726
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 36,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 1.05
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 9745,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9684
+                },
+                "completion_tokens": 4096,
+                "total_tokens": 13841
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 38,
+              "tool_calls": [],
+              "seconds": 73.438
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 13884,
+                "prompt_tokens_details": {
+                  "cached_tokens": 9741
+                },
+                "completion_tokens": 24,
+                "total_tokens": 13908
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 40,
+              "tool_calls": [
+                "shell"
+              ],
+              "seconds": 6.669
+            },
+            {
+              "status": 200,
+              "usage": {
+                "prompt_tokens": 14062,
+                "prompt_tokens_details": {
+                  "cached_tokens": 13880
+                },
+                "completion_tokens": 563,
+                "total_tokens": 14625
+              },
+              "tools_offered": [
+                "edit_file",
+                "find_files",
+                "grep",
+                "list_dir",
+                "look_at_image",
+                "memory_forget",
+                "memory_read",
+                "memory_save",
+                "read_file",
+                "shell",
+                "write_file"
+              ],
+              "messages": 42,
+              "tool_calls": [],
+              "seconds": 10.824
+            }
+          ]
+        }
+      ],
+      "final_files_sha256": {
+        "cli.py": "4cf4ebf775f98f16c372ccaf18a178a75c785422034c398794dd916c058404c1",
+        "tests/test_new_features.py": "292df3eec24cf50d030a64e12f037b7bca1e1010982474fb51c38cb37ad6aa8e",
+        "tests/test_legacy.py": "661a2d97d504179b4e1948b441ea62b93842b22d8f37fcb5d611d9c01b9f86af",
+        "jobqueue/queue.py": "d1e46ecc5f266d63da43d160f9ace5b1ab2814192e862c91f6b72a6446573d27",
+        "jobqueue/worker.py": "5eabd168c3c0299df8a282484922de9fbaf43a5ae5b3e220acdfb1cfa990c5e3",
+        "jobqueue/metrics.py": "5db3947437de68972d477d3f2cef3d38795415d53ed826b7f42c380f6785b20a",
+        "jobqueue/config.py": "2e593eefe20e471dd070b78b6c4184db66bfaba4eae86ce5aabc5275bcc274f1",
+        "jobqueue/models.py": "facdb66fdebe09a37843268fa058afef5e09ab0796b1113b4fb4dbdc03cb5c7f",
+        "jobqueue/validators.py": "a75380a436bc492b104647f41bb94a61317ce6885177b6b4d36f3a6c7aec4654",
+        "jobqueue/__init__.py": "2ccc7a81a81f0f5e8a6b32bc5d052e5a517649312c9ae1aef42b51ad828de7ac",
+        "jobqueue/retry.py": "b45df318535c948412bd7ddcca12e1dd360ec17a8117e5a8d6cfdad42b5e1d18",
+        "jobqueue/storage.py": "898e97cc61f8874baf804c91bc6ac8c16ce52f6d50bd9b2d11b40687a5e55a99"
+      },
+      "labels": {
+        "output-truncated": 2,
+        "repeat": 1
+      }
+    }
+  ],
+  "model_manifest_sha256": "f0fc7e0ae4947d382989b1f57db3d098a86b87c5b6e9523b9561ba81a2a64879",
+  "repeats": 1,
+  "dsh_sha256": "b5bef5eeac8dcdb80d24f79a86f2b050ea4a59b8090991d52b22cc5bc5fa04c3",
+  "summary": {
+    "cases": {
+      "jobqueue/dsh": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4
+      }
+    },
+    "agents": {
+      "dsh": {
+        "runs": 1,
+        "pass": 1,
+        "checks_passed": 4,
+        "checks_total": 4,
+        "labels": {
+          "output-truncated": 2,
+          "repeat": 1
+        },
+        "prompt_tokens": 133627,
+        "cached_tokens": 119491,
+        "cache_resets": 0,
+        "output_tokens": 17366,
+        "total_seconds": 287.273,
+        "total_requests": 21,
+        "pass_rate": 1.0,
+        "pass_all_repeats": 1.0,
+        "uncached_prompt_tokens": 14136,
+        "cache_hit_rate_2plus": 91.1,
+        "per_success": {
+          "requests": 21.0,
+          "prompt_tokens": 133627,
+          "seconds": 287.3
+        }
+      }
+    }
+  },
+  "updated": "2026-12-13T07:52:21.417800+03:00"
+}

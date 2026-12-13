@@ -1,0 +1,28 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit/audit.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit/audit.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests

@@ -1,0 +1,190 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,86 @@
++import argparse
++import json
+ import sys
++from ratelimit.limiter import RateLimiter
+ 
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser(description="Rate Limiter CLI.")
++    parser.add_argument("--limit", type=int, required=True, help="Rate limit (max requests).")
++    parser.add_argument("--window", type=float, required=True, help="Time window in seconds.")
++    parser.add_argument("--burst", type=int, default=0, help="Burst capacity (optional).")
++    parser.add_argument("--audit", type=str, default=None, help="Path to the audit log file.")
++    
++    args = parser.parse_args(argv)
++
++    try:
++        limiter = RateLimiter(
++            limit=args.limit, 
++            window_sec=args.window, 
++            burst=args.burst, 
++            audit_path=args.audit
++        )
++    except ValueError as e:
++        print(f"Error initializing rate limiter: {e}", file=sys.stderr)
++        sys.exit(1)
++
++    # Process JSONL events from stdin
++    for line in sys.stdin:
++        try:
++import argparse
++import json
++import sys
++from ratelimit.limiter import RateLimiter
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description="Rate Limiter CLI.")
++    parser.add_argument("--limit", type=int, required=True, help="Rate limit (max requests).")
++    parser.add_argument("--window", type=float, required=True, help="Time window in seconds.")
++    parser.add_argument("--burst", type=int, default=0, help="Burst capacity (optional).")
++    parser.add_argument("--audit", type=str, default=None, help="Path to the audit log file.")
++    
++    args = parser.parse_args(argv)
++
++    try:
++        limiter = RateLimiter(
++            limit=args.limit, 
++            window_sec=args.window, 
++            burst=args.burst, 
++            audit_path=args.audit
++        )
++    except ValueError as e:
++        print(f"Error initializing rate limiter: {e}", file=sys.stderr)
++        sys.exit(1)
++
++    # Process JSONL events from stdin
++    for line in sys.stdin:
++        try:
++            event = json.loads(line.strip())
++            key = event.get("key")
++            ts = event.get("ts")
++            endpoint = event.get("endpoint") # Get optional endpoint
++            
++            if key is None or ts is None:
++                continue
++
++            # Pass endpoint to the rate limiter
++            allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++            
++            output_event = {
++                "key": key,
++                "ts": ts,
++                "allowed": allowed,
++                "remaining": remaining,
++                "endpoint": endpoint
++            }
++            print(json.dumps(output_event))
++
++        except json.JSONDecodeError:
++            # Skip malformed lines
++            continue
+ 
+ if __name__ == '__main__':
+-    sys.exit(main())
++    main()
++
++
++if __name__ == '__main__':
++    main()
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,16 @@
+-# Implement JSONL audit logging here.
++import json
++import datetime
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if self.path:
++            try:
++                with open(self.path, 'a') as f:
++                    json_line = json.dumps(entry)
++                    f.write(json_line + '\n')
++            except IOError as e:
++                # In a real application, we might log this error
++                pass
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,73 @@
+-# Implement RateLimiter here.
++import time
++from .audit import AuditLogger
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError("Limit must be positive.")
++        if window_sec <= 0:
++            raise ValueError("Window seconds must be positive.")
++        if burst < 0:
++            raise ValueError("Burst cannot be negative.")
++
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        
++        self.audit_logger = AuditLogger(audit_path)
++        
++        # State storage: {scope_key: [timestamp1, timestamp2, ...]}
++        # scope_key is key or (key, endpoint)
++        self.usage = {}
++
++    def _get_scope_key(self, key, endpoint):
++        """Determines the unique scope key for rate limiting."""
++        if endpoint is None:
++            return key
++        return (key, endpoint)
++
++    def allow(self, key, now, endpoint=None):
++        """
++        Checks if the key is allowed within the sliding window.
++        Returns (allowed: bool, remaining: int).
++        """
++        scope_key = self._get_scope_key(key, endpoint)
++        
++        if scope_key not in self.usage:
++            self.usage[scope_key] = []
++
++        timestamps = self.usage[scope_key]
++        
++        # 1. Clean up old timestamps (Sliding Window logic)
++        # Keep only timestamps t such that now - window_sec < t <= now
++        cutoff = now - self.window_sec
++        timestamps[:] = [t for t in timestamps if t > cutoff]
++        
++        current_count = len(timestamps)
++        
++        # 2. Check limit
++        allowed = current_count < self.capacity
++        
++        # 3. Calculate remaining
++        remaining = self.capacity - current_count - (0 if allowed else 1)
++        remaining = max(0, remaining)
++
++        if allowed:
++            # Record the current timestamp
++            timestamps.append(now)
++            # Recalculate remaining after adding the current request
++            remaining = self.capacity - len(timestamps)
++        
++        # 4. Audit logging
++        audit_entry = {
++            "ts": now,
++            "key": key,
++            "allowed": allowed,
++            "remaining": remaining,
++            "endpoint": endpoint
++        }
++        self.audit_logger.record(audit_entry)
++        
++        return (allowed, remaining)
++

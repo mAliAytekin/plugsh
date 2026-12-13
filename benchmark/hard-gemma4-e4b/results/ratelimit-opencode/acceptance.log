@@ -1,0 +1,49 @@
+
+[sliding_window]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from ratelimit import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/__init__.py", line 1, in <module>
+    from .limiter import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/limiter.py", line 6
+    \"\"\"
+     ^
+SyntaxError: unexpected character after line continuation character
+
+[burst_and_audit]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    from ratelimit import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/__init__.py", line 1, in <module>
+    from .limiter import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/limiter.py", line 6
+    \"\"\"
+     ^
+SyntaxError: unexpected character after line continuation character
+
+[memory_eviction]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    from ratelimit import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/__init__.py", line 1, in <module>
+    from .limiter import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/limiter.py", line 6
+    \"\"\"
+     ^
+SyntaxError: unexpected character after line continuation character
+
+[cli_stats]
+Traceback (most recent call last):
+  File "<string>", line 16, in <module>
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/cli.py", line 5, in <module>
+    from ratelimit.limiter import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/__init__.py", line 1, in <module>
+    from .limiter import RateLimiter
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-opencode/repo/ratelimit/limiter.py", line 6
+    \"\"\"
+     ^
+SyntaxError: unexpected character after line continuation character
+

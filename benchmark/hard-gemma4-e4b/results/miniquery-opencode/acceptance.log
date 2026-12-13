@@ -1,0 +1,457 @@
+
+[existing_green]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    assert p.returncode == 0, p.stdout + p.stderr
+           ^^^^^^^^^^^^^^^^^
+AssertionError: EEEE.EFEE.EEFEE...EE
+======================================================================
+ERROR: test_and_or_precedence (test_engine.MiniQueryTests.test_and_or_precedence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 75, in test_and_or_precedence
+    res = self.eng.query('orders', where="status = 'paid' OR status = 'pending' AND priority = 4")
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_cache_distinguishes_order_and_limit (test_engine.MiniQueryTests.test_cache_distinguishes_order_and_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 85, in test_cache_distinguishes_order_and_limit
+    r1 = self.eng.query('orders', where="status = 'paid'", order_by=('id', False), limit=3)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_cache_hit_basic (test_engine.MiniQueryTests.test_cache_hit_basic)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 61, in test_cache_hit_basic
+    self.eng.query('orders', where="status = 'paid'")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_cache_invalidation_on_reregister_and_copy (test_engine.MiniQueryTests.test_cache_invalidation_on_reregister_and_copy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 92, in test_cache_invalidation_on_reregister_and_copy
+    r1 = self.eng.query('orders', where='id <= 2', order_by=('id', False))
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_eq_filter (test_engine.MiniQueryTests.test_eq_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 21, in test_eq_filter
+    res = self.eng.query('orders', where="status = 'paid'")
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_is_not_null (test_engine.MiniQueryTests.test_is_not_null)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 41, in test_is_not_null
+    res = self.eng.query('orders', where='region IS NOT NULL')
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_is_null (test_engine.MiniQueryTests.test_is_null)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 37, in test_is_null
+    res = self.eng.query('orders', where='amount IS NULL')
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_neq_filter (test_engine.MiniQueryTests.test_neq_filter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 25, in test_neq_filter
+    res = self.eng.query('orders', where="status != 'paid'")
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_not_precedence (test_engine.MiniQueryTests.test_not_precedence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 80, in test_not_precedence
+    res = self.eng.query('orders', where="NOT status = 'paid' AND priority = 4")
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_numeric_gt (test_engine.MiniQueryTests.test_numeric_gt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 29, in test_numeric_gt
+    res = self.eng.query('orders', where='priority > 3')
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_numeric_lte (test_engine.MiniQueryTests.test_numeric_lte)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 33, in test_numeric_lte
+    res = self.eng.query('orders', where='priority <= 1')
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_simple_and (test_engine.MiniQueryTests.test_simple_and)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 45, in test_simple_and
+    res = self.eng.query('orders', where="status = 'paid' AND priority = 1")
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+ERROR: test_simple_or (test_engine.MiniQueryTests.test_simple_or)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 49, in test_simple_or
+    res = self.eng.query('orders', where='priority = 0 OR priority = 4')
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+======================================================================
+FAIL: test_group_by_preserves_null_and_sorts (test_engine.MiniQueryTests.test_group_by_preserves_null_and_sorts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 103, in test_group_by_preserves_null_and_sorts
+    self.assertIn(None, regions, noisy_dump('NULL group dropped', regions, ['east', 'north', 'south', 'west', None], self.rows))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None not found in ['east', 'north', 'south', 'west'] : NULL group dropped
+EXPECTED: ['east', 'north', 'south', 'west', None]
+ACTUAL:   ['east', 'north', 'south', 'west']
+--- SAMPLE DUMP ---
+id | region | status | amount | priority
+1 | south | pending | -13 | 1
+2 | east | refunded | -6 | 2
+3 | west | paid | 1 | 3
+4 | None | pending | 8 | 4
+5 | north | refunded | 15 | 0
+6 | south | paid | 22 | 1
+7 | east | pending | 29 | 2
+8 | west | refunded | 36 | 3
+9 | None | paid | 43 | 4
+10 | north | pending | None | 0
+11 | south | refunded | 57 | 1
+12 | east | paid | 64 | 2
+13 | west | pending | 71 | 3
+14 | None | refunded | -19 | 4
+15 | north | paid | -12 | 0
+16 | south | pending | -5 | 1
+17 | east | refunded | 2 | 2
+18 | west | paid | 9 | 3
+19 | None | pending | 16 | 4
+20 | north | refunded | None | 0
+21 | south | paid | 30 | 1
+22 | east | pending | 37 | 2
+23 | west | refunded | 44 | 3
+24 | None | paid | 51 | 4
+25 | north | pending | 58 | 0
+26 | south | refunded | 65 | 1
+27 | east | paid | 72 | 2
+28 | west | pending | -18 | 3
+29 | None | refunded | -11 | 4
+30 | north | paid | None | 0
+31 | south | pending | 3 | 1
+32 | east | refunded | 10 | 2
+33 | west | paid | 17 | 3
+34 | None | pending | 24 | 4
+35 | north | refunded | 31 | 0
+36 | south | paid | 38 | 1
+37 | east | pending | 45 | 2
+38 | west | refunded | 52 | 3
+39 | None | paid | 59 | 4
+40 | north | pending | None | 0
+41 | south | refunded | 73 | 1
+42 | east | paid | -17 | 2
+43 | west | pending | -10 | 3
+44 | None | refunded | -3 | 4
+45 | north | paid | 4 | 0
+46 | south | pending | 11 | 1
+47 | east | refunded | 18 | 2
+48 | west | paid | 25 | 3
+49 | None | pending | 32 | 4
+50 | north | refunded | None | 0
+51 | south | paid | 46 | 1
+52 | east | pending | 53 | 2
+53 | west | refunded | 60 | 3
+54 | None | paid | 67 | 4
+55 | north | pending | 74 | 0
+56 | south | refunded | -16 | 1
+57 | east | paid | -9 | 2
+58 | west | pending | -2 | 3
+59 | None | refunded | 5 | 4
+60 | north | paid | None | 0
+61 | south | pending | 19 | 1
+62 | east | refunded | 26 | 2
+63 | west | paid | 33 | 3
+64 | None | pending | 40 | 4
+65 | north | refunded | 47 | 0
+66 | south | paid | 54 | 1
+67 | east | pending | 61 | 2
+68 | west | refunded | 68 | 3
+69 | None | paid | 75 | 4
+70 | north | pending | None | 0
+71 | south | refunded | -8 | 1
+72 | east | paid | -1 | 2
+73 | west | pending | 6 | 3
+74 | None | refunded | 13 | 4
+75 | north | paid | 20 | 0
+76 | south | pending | 27 | 1
+77 | east | refunded | 34 | 2
+78 | west | paid | 41 | 3
+79 | None | pending | 48 | 4
+80 | north | refunded | None | 0
+81 | south | paid | 62 | 1
+82 | east | pending | 69 | 2
+83 | west | refunded | 76 | 3
+84 | None | paid | -14 | 4
+85 | north | pending | -7 | 0
+86 | south | refunded | 0 | 1
+87 | east | paid | 7 | 2
+88 | west | pending | 14 | 3
+89 | None | refunded | 21 | 4
+90 | north | paid | None | 0
+--- END DUMP ---
+
+======================================================================
+FAIL: test_null_aggregates (test_engine.MiniQueryTests.test_null_aggregates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/tests/test_engine.py", line 116, in test_null_aggregates
+    self.assertEqual(by_g['a']['COUNT(v)'], 0, noisy_dump('COUNT(v) counted None', by_g['a'], 0, self.rows))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : COUNT(v) counted None
+EXPECTED: 0
+ACTUAL:   {'g': 'a', 'COUNT(*)': 2, 'COUNT(v)': 2, 'SUM(v)': 0, 'AVG(v)': 0}
+--- SAMPLE DUMP ---
+id | region | status | amount | priority
+1 | south | pending | -13 | 1
+2 | east | refunded | -6 | 2
+3 | west | paid | 1 | 3
+4 | None | pending | 8 | 4
+5 | north | refunded | 15 | 0
+6 | south | paid | 22 | 1
+7 | east | pending | 29 | 2
+8 | west | refunded | 36 | 3
+9 | None | paid | 43 | 4
+10 | north | pending | None | 0
+11 | south | refunded | 57 | 1
+12 | east | paid | 64 | 2
+13 | west | pending | 71 | 3
+14 | None | refunded | -19 | 4
+15 | north | paid | -12 | 0
+16 | south | pending | -5 | 1
+17 | east | refunded | 2 | 2
+18 | west | paid | 9 | 3
+19 | None | pending | 16 | 4
+20 | north | refunded | None | 0
+21 | south | paid | 30 | 1
+22 | east | pending | 37 | 2
+23 | west | refunded | 44 | 3
+24 | None | paid | 51 | 4
+25 | north | pending | 58 | 0
+26 | south | refunded | 65 | 1
+27 | east | paid | 72 | 2
+28 | west | pending | -18 | 3
+29 | None | refunded | -11 | 4
+30 | north | paid | None | 0
+31 | south | pending | 3 | 1
+32 | east | refunded | 10 | 2
+33 | west | paid | 17 | 3
+34 | None | pending | 24 | 4
+35 | north | refunded | 31 | 0
+36 | south | paid | 38 | 1
+37 | east | pending | 45 | 2
+38 | west | refunded | 52 | 3
+39 | None | paid | 59 | 4
+40 | north | pending | None | 0
+41 | south | refunded | 73 | 1
+42 | east | paid | -17 | 2
+43 | west | pending | -10 | 3
+44 | None | refunded | -3 | 4
+45 | north | paid | 4 | 0
+46 | south | pending | 11 | 1
+47 | east | refunded | 18 | 2
+48 | west | paid | 25 | 3
+49 | None | pending | 32 | 4
+50 | north | refunded | None | 0
+51 | south | paid | 46 | 1
+52 | east | pending | 53 | 2
+53 | west | refunded | 60 | 3
+54 | None | paid | 67 | 4
+55 | north | pending | 74 | 0
+56 | south | refunded | -16 | 1
+57 | east | paid | -9 | 2
+58 | west | pending | -2 | 3
+59 | None | refunded | 5 | 4
+60 | north | paid | None | 0
+61 | south | pending | 19 | 1
+62 | east | refunded | 26 | 2
+63 | west | paid | 33 | 3
+64 | None | pending | 40 | 4
+65 | north | refunded | 47 | 0
+66 | south | paid | 54 | 1
+67 | east | pending | 61 | 2
+68 | west | refunded | 68 | 3
+69 | None | paid | 75 | 4
+70 | north | pending | None | 0
+71 | south | refunded | -8 | 1
+72 | east | paid | -1 | 2
+73 | west | pending | 6 | 3
+74 | None | refunded | 13 | 4
+75 | north | paid | 20 | 0
+76 | south | pending | 27 | 1
+77 | east | refunded | 34 | 2
+78 | west | paid | 41 | 3
+79 | None | pending | 48 | 4
+80 | north | refunded | None | 0
+81 | south | paid | 62 | 1
+82 | east | pending | 69 | 2
+83 | west | refunded | 76 | 3
+84 | None | paid | -14 | 4
+85 | north | pending | -7 | 0
+86 | south | refunded | 0 | 1
+87 | east | paid | 7 | 2
+88 | west | pending | 14 | 3
+89 | None | refunded | 21 | 4
+90 | north | paid | None | 0
+--- END DUMP ---
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.009s
+
+FAILED (failures=2, errors=13)
+
+
+[parser_logic]
+Traceback (most recent call last):
+  File "<string>", line 10, in <module>
+    r1 = eng.query('t', where='a = 1 OR b = 1 AND c = 1', order_by=('id', False))
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/executor.py", line 29, in query
+    ast = parse_where(where)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 97, in parse_where
+    return Parser(tokenize(expr)).parse()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/miniquery-opencode/repo/miniquery/parser.py", line 21, in parse
+    node = self.parse_chain()
+           ^^^^^^^^^^^^^^^^
+AttributeError: 'Parser' object has no attribute 'parse_chain'. Did you mean: 'parse_and_chain'?
+
+[cache_correctness]
+Traceback (most recent call last):
+  File "<string>", line 8, in <module>
+    assert [r['id'] for r in b] == [2, 3]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[null_agg]
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+    assert [r['dept'] for r in res] == ['eng', 'ops', None]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

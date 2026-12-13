@@ -1,0 +1,36 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/models.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+⚠ ↳ edit_file: Aranan metin dosyada bulunamadı.
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ↻ tekrar eden çağrı modele bildirildi: edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.…
+⚠ ↳ edit_file: Aranan metin dosyada bulunamadı.
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/storage.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+⚠ ↳ edit_file: Aranan metin dosyada bulunamadı.
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/models.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/models.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py

@@ -1,0 +1,68 @@
+
+[legacy]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    assert p.returncode == 0, p.stdout + p.stderr
+           ^^^^^^^^^^^^^^^^^
+AssertionError: EE
+======================================================================
+ERROR: test_basic_lifecycle (test_legacy.LegacyQueueTests.test_basic_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/tests/test_legacy.py", line 11, in test_basic_lifecycle
+    q.enqueue('a', {'n': 1})
+    ~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/jobqueue/queue.py", line 15, in enqueue
+    validate_tenant_id(tenant_id)
+    ^^^^^^^^^^^^^^^^^^
+NameError: name 'validate_tenant_id' is not defined. Did you mean: 'validate_job_id'?
+
+======================================================================
+ERROR: test_worker_success (test_legacy.LegacyQueueTests.test_worker_success)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/tests/test_legacy.py", line 24, in test_worker_success
+    q.enqueue('w1', {'v': 10})
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/jobqueue/queue.py", line 15, in enqueue
+    validate_tenant_id(tenant_id)
+    ^^^^^^^^^^^^^^^^^^
+NameError: name 'validate_tenant_id' is not defined. Did you mean: 'validate_job_id'?
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+FAILED (errors=2)
+
+
+[isolation]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    q.enqueue('j1', {'who': 'A'}, tenant_id='alpha', now=1.0)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/jobqueue/queue.py", line 15, in enqueue
+    validate_tenant_id(tenant_id)
+    ^^^^^^^^^^^^^^^^^^
+NameError: name 'validate_tenant_id' is not defined. Did you mean: 'validate_job_id'?
+
+[retry_dlq]
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+    q.enqueue('r1', {'x': 1}, tenant_id='t1', max_attempts=3, base_delay=5.0, now=10.0)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/jobqueue-opencode/repo/jobqueue/queue.py", line 15, in enqueue
+    validate_tenant_id(tenant_id)
+    ^^^^^^^^^^^^^^^^^^
+NameError: name 'validate_tenant_id' is not defined. Did you mean: 'validate_job_id'?
+
+[cli_persistence]
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+    run('--state', st, '--tenant', 'acme', 'enqueue', 'k1', '{"m":1}', '--max-attempts', '2', '--base-delay', '4', '--now', '1')
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 5, in run
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: usage: cli.py [-h] --state STATE {enqueue,claim,complete,fail,list} ...
+cli.py: error: argument cmd: invalid choice: 'acme' (choose from enqueue, claim, complete, fail, list)
+

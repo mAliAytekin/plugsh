@@ -1,0 +1,208 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,64 @@
++"""Command line interface for the sliding-window rate limiter."""
++import argparse
++import json
+ import sys
+ 
++from ratelimit import RateLimiter
++
++
++def build_parser():
++    parser = argparse.ArgumentParser(description='Sliding-window rate limiter')
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', default=None)
++    parser.add_argument('--stats', action='store_true',
++                        help='print only aggregate stats after processing')
++    return parser
++
++
+ def main(argv=None):
+-    raise NotImplementedError
++    args = build_parser().parse_args(argv)
++
++    try:
++        limiter = RateLimiter(
++            args.limit,
++            args.window,
++            burst=args.burst,
++            audit_path=args.audit,
++        )
++    except ValueError as exc:
++        print('error: %s' % exc, file=sys.stderr)
++        return 2
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            event = json.loads(line)
++            key = event['key']
++            ts = event['ts']
++            endpoint = event.get('endpoint')
++        except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as exc:
++            print('error: invalid event: %s' % exc, file=sys.stderr)
++            return 2
++
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++
++        if not args.stats:
++            print(json.dumps({
++                'key': key,
++                'ts': ts,
++                'allowed': allowed,
++                'remaining': remaining,
++            }, separators=(',', ':')))
++
++    if args.stats:
++        print(json.dumps(limiter.stats(), separators=(',', ':')))
++
++    return 0
++
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,16 @@
+-# Implement JSONL audit logging here.
++"""JSONL audit logging for rate limiter decisions."""
++import json
++
++
+ class AuditLogger:
++    """Append rate limiting decisions to a JSONL file."""
++
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if not self.path:
++            return
++        line = json.dumps(entry, separators=(',', ':'), sort_keys=False)
++        with open(self.path, 'a', encoding='utf-8') as fh:
++            fh.write(line + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,114 @@
+-# Implement RateLimiter here.
++"""Exact sliding-window rate limiter with amortized eviction."""
++from collections import deque
++
++from .audit import AuditLogger
++
++
+ class RateLimiter:
++    """Sliding-window rate limiter with per-key (or per-key/endpoint) scopes.
++
++    A request at time ``now`` is allowed when fewer than ``limit + burst``
++    accepted requests fall in ``(now - window_sec, now]``.
++
++    Accepted-request timestamps are tracked both per scope and in a global
++    time-ordered queue. On each call, expired timestamps are popped from the
++    front of the global queue (amortized O(1) per request) and scopes left
++    with no active timestamps are dropped, so inactive keys do not leak.
++    """
++
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError('limit must be positive')
++        if window_sec <= 0:
++            raise ValueError('window_sec must be positive')
++        if burst < 0:
++            raise ValueError('burst must be nonnegative')
++
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        # scope -> deque of timestamps of accepted requests
++        self._accepted = {}
++        # Global time-ordered queue of (timestamp, scope) for accepted requests.
++        self._expiry = deque()
++        self._allowed = 0
++        self._denied = 0
++        self._latest_now = None
++        self._audit = AuditLogger(audit_path) if audit_path else None
++
++    def _scope(self, key, endpoint):
++        if endpoint is None:
++            return key
++        return (key, endpoint)
++
++    def _cleanup(self, now):
++        """Evict timestamps at or before the window cutoff."""
++        cutoff = now - self.window_sec
++        expiry = self._expiry
++        while expiry and expiry[0][0] <= cutoff:
++            _ts, scope = expiry.popleft()
++            timestamps = self._accepted.get(scope)
++            if timestamps is None:
++                continue
++            while timestamps and timestamps[0] <= cutoff:
++                timestamps.popleft()
++            if not timestamps:
++                del self._accepted[scope]
++
++    def _touch(self, now):
++        if self._latest_now is None or now > self._latest_now:
++            self._latest_now = now
++        self._cleanup(now)
++
++    def allow(self, key, now, endpoint=None):
++        """Decide whether a request for ``key`` at time ``now`` is allowed.
++
++        Returns ``(allowed, remaining)``.
++        """
++        self._touch(now)
++
++        scope = self._scope(key, endpoint)
++        timestamps = self._accepted.get(scope)
++        if timestamps is None:
++            timestamps = deque()
++            self._accepted[scope] = timestamps
++
++        if len(timestamps) < self.capacity:
++            timestamps.append(now)
++            self._expiry.append((now, scope))
++            self._allowed += 1
++            allowed = True
++            remaining = self.capacity - len(timestamps)
++        else:
++            self._denied += 1
++            allowed = False
++            remaining = 0
++
++        if self._audit is not None:
++            self._audit.record({
++                'ts': now,
++                'key': key,
++                'endpoint': endpoint,
++                'allowed': allowed,
++                'remaining': remaining,
++            })
++
++        return allowed, remaining
++
++    def active_keys(self, now):
++        """Return the number of scopes with an active timestamp at ``now``."""
++        self._touch(now)
++        return len(self._accepted)
++
++    def stats(self):
++        """Return cumulative counters and active-key count at the latest time."""
++        if self._latest_now is None:
++            active = 0
++        else:
++            active = self.active_keys(self._latest_now)
++        return {
++            'allowed': self._allowed,
++            'denied': self._denied,
++            'active_keys': active,
++        }

@@ -1,0 +1,49 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -60
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | grep -E "^(FAIL|ERROR|ok|FAIL:|ERROR:)" | head -40
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/agg.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/cache.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/executor.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/lexer.py
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/tests/test_engine.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/parser.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/agg.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/cache.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r3/repo/miniquery/executor.py
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -25
+ℹ ▸ shell python3 - <<'EOF'
+from miniquery.parser import parse_where
+print(parse_where("a = 1 OR b = 2 AND c = 3"))
+print(parse_where("NOT a = 1 AND b = 2"))
+print(parse_where("NOT (a = 1 AND b = 2)"))
+from miniquery import QueryEngine
+e=QueryEngine(); e.register('t',[{'id':1},{'id':2}])
+r=e.query('t', where='id <= 2', select=['id']); r[0]['id']=99
+r2=e.query('t', where='id <= 2', select=['id']); assert r2[0]['id']==1, r2
+print('cache hits', e.cache.hits)
+# None last in desc too
+e.register('u',[{'k':'a'},{'k':None},{'k':'b'}])
+print([x['k'] for x in e.query('u',order_by=('k',True))])
+print([x['k'] for x in e.query('u',order_by=('k',False))])
+EOF

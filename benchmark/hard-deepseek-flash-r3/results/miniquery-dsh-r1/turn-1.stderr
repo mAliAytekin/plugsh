@@ -1,0 +1,36 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/config/plugins/skills.json
+ℹ ▸ shell find . -type f -not -path './.git/*' | sort
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -100
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/cache.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/executor.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/agg.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/lexer.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/tests/test_engine.py
+ℹ ▸ grep /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/formatter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/parser.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/agg.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/agg.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/cache.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/executor.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r1/repo/miniquery/executor.py
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -20

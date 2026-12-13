@@ -1,0 +1,161 @@
+ℹ Oturum devam ediyor: 2 tur · son mesaj: "Product requirement update (build on what we just implemente…"
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/perf.XXXXXX)" && python3 - <<'EOF'
+import sys, time
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+# 50k unique short-lived keys; window 1s, one event per ms (>window apart per key).
+l = RateLimiter(10, 1.0)
+n = 50000
+t0 = time.perf_counter()
+for i in range(n):
+    l.allow("key-%d" % i, i * 0.001)
+dt = time.perf_counter() - t0
+print("events=%d elapsed=%.3fs dict_size=%d heap_size=%d" % (n, dt, len(l._accepted), len(l._expiry)))
+assert dt < 2.0, dt
+# All keys are older than the last event's window, so all should be evicted.
+assert len(l._accepted) == 0, len(l._accepted)
+assert l.stats() == {"allowed": n, "denied": 0, "active_keys": 0}, l.stats()
+print("bounded-memory check OK")
+
+# Same key burst: counters and active_keys
+l2 = RateLimiter(2, 10, burst=1)
+assert l2.allow("a", 0.0) == (True, 2)
+assert l2.allow("a", 1.0) == (True, 1)
+assert l2.allow("a", 2.0) == (True, 0)
+assert l2.allow("a", 3.0) == (False, 0)
+assert l2.active_keys(3.0) == 1
+assert l2.stats() == {"allowed": 3, "denied": 1, "active_keys": 1}, l2.stats()
+assert l2.active_keys(10.0) == 0  # t=0.0 expired exactly at now-window
+assert l2.stats()["active_keys"] == 0
+print("stats/active_keys check OK")
+
+# New limiter stats before any call
+assert RateLimiter(1, 1).stats() == {"allowed": 0, "denied": 0, "active_keys": 0}
+print("empty stats OK")
+EOF
+⚠ ↳ shell: çıkış kodu 1: events=50000 elapsed=0.045s dict_size=1784 heap_size=1000
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/stats.XXXXXX)" && python3 -c '
+import json
+for i in range(5):
+    print(json.dumps({"key":"a" if i<4 else "b","ts":i*0.5}))
+' > events.jsonl && python3 /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py --limit 2 --window 10 --stats --audit audit.jsonl < events.jsonl && echo "audit lines: $(wc -l < audit.jsonl)" && echo "--- normal mode ---" && python3 /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py --limit 2 --window 10 < events.jsonl
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/limiter.py
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/perf2.XXXXXX)" && python3 - <<'EOF'
+import sys, time, tracemalloc
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+n = 50000
+l = RateLimiter(10, 1.0)
+tracemalloc.start()
+t0 = time.perf_counter()
+peak = 0
+for i in range(n):
+    l.allow("key-%d" % i, i * 0.001)
+    if i % 5000 == 0:
+        peak = max(peak, len(l._accepted))
+dt = time.perf_counter() - t0
+cur, maxmem = tracemalloc.get_traced_memory()
+print("events=%d elapsed=%.3fs dict_size=%d heap_size=%d peak_dict=%d maxmem=%.1fKB" % (
+    n, dt, len(l._accepted), len(l._expiry), peak, maxmem / 1024))
+assert dt < 2.0, dt
+assert len(l._accepted) == 0, len(l._accepted)   # all expired after final event
+assert l.stats() == {"allowed": n, "denied": 0, "active_keys": 0}, l.stats()
+print("bounded-memory check OK")
+
+# Many events for a limited set of keys: dict/heap stay bounded while window active
+l3 = RateLimiter(100, 5.0)
+for i in range(50000):
+    l3.allow("hot-%d" % (i % 7), i * 0.001)
+assert len(l3._accepted) <= 7, len(l3._accepted)
+assert len(l3._expiry) <= 7 * 100, len(l3._expiry)
+assert l3.active_keys(50.0) == 7, l3.active_keys(50.0)
+print("hot-key check OK, stats=", l3.stats())
+
+# Sliding window semantics still exact
+l4 = RateLimiter(1, 1.0)
+assert l4.allow("a", 0.0) == (True, 0)
+assert l4.allow("a", 0.9) == (False, 0)
+assert l4.allow("a", 1.0) == (True, 0)
+assert l4.allow("a", 1.5) == (False, 0)
+assert l4.allow("a", 2.0) == (True, 0)
+# Burst + endpoint isolation
+b = RateLimiter(2, 10, burst=1)
+assert [b.allow("k", t) for t in (0.0, 1.0, 2.0, 3.0)] == [
+    (True, 2), (True, 1), (True, 0), (False, 0)]
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.active_keys(0.3) == 3
+assert RateLimiter(1, 1).stats() == {"allowed": 0, "denied": 0, "active_keys": 0}
+print("semantics checks OK")
+EOF
+⚠ ↳ shell: çıkış kodu 1: events=50000 elapsed=0.193s dict_size=1000 heap_size=1000 peak_dict=1000 maxmem=391.0KB
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/perf3.XXXXXX)" && python3 - <<'EOF'
+import sys, time, tracemalloc
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+n = 50000
+l = RateLimiter(10, 1.0)
+tracemalloc.start()
+t0 = time.perf_counter()
+max_dict = 0
+for i in range(n):
+    l.allow("key-%d" % i, i * 0.001)
+    max_dict = max(max_dict, len(l._accepted))
+dt = time.perf_counter() - t0
+cur, maxmem = tracemalloc.get_traced_memory()
+print("events=%d elapsed=%.3fs dict=%d heap=%d max_dict=%d maxmem=%.1fKB" % (
+    n, dt, len(l._accepted), len(l._expiry), max_dict, maxmem / 1024))
+assert dt < 2.0, dt
+# ~window/interval = 1000 keys legitimately active; not 50k.
+assert max_dict <= 2000, max_dict
+assert len(l._accepted) == 1000, len(l._accepted)
+assert l.stats() == {"allowed": n, "denied": 0, "active_keys": 1000}, l.stats()
+# Advancing now drains everything.
+assert l.active_keys(51.0) == 0
+assert len(l._accepted) == 0 and len(l._expiry) == 0
+assert l.stats() == {"allowed": n, "denied": 0, "active_keys": 0}, l.stats()
+print("bounded-memory check OK")
+
+l3 = RateLimiter(100, 5.0)
+for i in range(50000):
+    l3.allow("hot-%d" % (i % 7), i * 0.001)
+assert len(l3._accepted) <= 7, len(l3._accepted)
+assert len(l3._expiry) <= 7 * 100, len(l3._expiry)
+assert l3.active_keys(50.0) == 7, l3.active_keys(50.0)
+print("hot-key check OK, stats=", l3.stats())
+
+l4 = RateLimiter(1, 1.0)
+assert l4.allow("a", 0.0) == (True, 0)
+assert l4.allow("a", 0.9) == (False, 0)
+assert l4.allow("a", 1.0) == (True, 0)
+assert l4.allow("a", 1.5) == (False, 0)
+assert l4.allow("a", 2.0) == (True, 0)
+b = RateLimiter(2, 10, burst=1)
+assert [b.allow("k", t) for t in (0.0, 1.0, 2.0, 3.0)] == [
+    (True, 2), (True, 1), (True, 0), (False, 0)]
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.active_keys(0.3) == 3
+assert RateLimiter(1, 1).stats() == {"allowed": 0, "denied": 0, "active_keys": 0}
+print("semantics checks OK")
+EOF
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/stats2.XXXXXX)" && python3 -c '
+import json
+for i in range(5):
+    print(json.dumps({"key":"a" if i<4 else "b","ts":i*0.5}))
+' > events.jsonl && python3 /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py --limit 2 --window 10 --stats --audit audit.jsonl < events.jsonl && echo "audit lines: $(wc -l < audit.jsonl)" && echo "--- normal mode ---" && python3 /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py --limit 2 --window 10 < events.jsonl | tail -2

@@ -1,0 +1,21 @@
+
+[sliding_window]
+
+[burst_and_audit]
+
+[memory_eviction]
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+    active = rl.active_keys(now)
+             ^^^^^^^^^^^^^^
+AttributeError: 'RateLimiter' object has no attribute 'active_keys'
+
+[cli_stats]
+Traceback (most recent call last):
+  File "<string>", line 16, in <module>
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError:   File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-dsh/repo/cli.py", line 29
+    import argparse
+IndentationError: expected an indented block after 'try' statement on line 28
+

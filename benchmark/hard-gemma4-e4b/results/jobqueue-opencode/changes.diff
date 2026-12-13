@@ -1,0 +1,130 @@
+--- before/jobqueue/models.py
++++ after/jobqueue/models.py
+@@ -1,9 +1,12 @@
+-def make_job(job_id, payload, created_at=0.0):
++def make_job(job_id, payload, tenant_id='default', max_attempts=3, base_delay=1.0, created_at=0.0):
+     return {
+         'job_id': job_id,
+         'payload': dict(payload),
++        'tenant_id': tenant_id,
+         'status': 'pending',
+         'attempts': 0,
+         'created_at': float(created_at),
+         'last_error': None,
++        'max_attempts': max_attempts,
++        'base_delay': base_delay,
+     }
+--- before/jobqueue/queue.py
++++ after/jobqueue/queue.py
+@@ -10,13 +10,19 @@
+     def _save(self):
+         save_state(self.state_path, self._state)
+ 
+-    def enqueue(self, job_id, payload, now=0.0):
++    def enqueue(self, job_id, payload, *, tenant_id='default', max_attempts=3, base_delay=1.0, now=0.0):
+         validate_job_id(job_id)
++        validate_tenant_id(tenant_id)
+         validate_payload(payload)
++        
++        # Check for duplicate job_id within the tenant
+         for existing in self._state['jobs']:
+-            if existing['job_id'] == job_id:
+-                raise ValueError(f'duplicate job_id: {job_id}')
+-        job = make_job(job_id, payload, created_at=now)
++            if existing['tenant_id'] == tenant_id and existing['job_id'] == job_id:
++                raise ValueError(f'duplicate job_id for tenant {tenant_id}: {job_id}')
++        
++        # Use the provided defaults if the job object doesn't have them (for compatibility)
++        # Note: make_job handles defaults, but we pass them explicitly for clarity.
++        job = make_job(job_id, payload, tenant_id=tenant_id, max_attempts=max_attempts, base_delay=base_delay, created_at=now)
+         self._state['jobs'].append(job)
+         self._save()
+         return dict(job)
+@@ -27,24 +33,35 @@
+                 return dict(job)
+         return None
+ 
+-    def claim(self, now=0.0):
+-        pending = [j for j in self._state['jobs'] if j['status'] == 'pending']
+-        pending.sort(key=lambda j: (j['created_at'], j['job_id']))
+-        if not pending:
++    def claim(self, now=0.0, tenant_id='default'):
++        validate_tenant_id(tenant_id)
++        
++        # Filter for pending jobs belonging to the tenant that are eligible to run
++        eligible_jobs = [
++            j for j in self._state['jobs'] 
++            if j['tenant_id'] == tenant_id and j['status'] == 'pending' and j.get('next_run_at', 0.0) <= now
++        ]
++        
++        # Sort by (created_at, job_id)
++        eligible_jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
++        
++        if not eligible_jobs:
+             return None
+-        job = pending[0]
++        
++        job = eligible_jobs[0]
+         job['status'] = 'running'
+         job['attempts'] += 1
+         self._save()
+         return dict(job)
+ 
+-    def complete(self, job_id):
++    def complete(self, job_id, tenant_id='default'):
++        validate_tenant_id(tenant_id)
+         for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
++            if job['tenant_id'] == tenant_id and job['job_id'] == job_id:
+                 job['status'] = 'done'
+                 self._save()
+                 return dict(job)
+-        raise KeyError(job_id)
++        raise KeyError(f"Job {job_id} not found for tenant {tenant_id}")
+ 
+     def fail(self, job_id, error, now=0.0):
+         for job in self._state['jobs']:
+--- before/jobqueue/retry.py
++++ after/jobqueue/retry.py
+@@ -4,4 +4,4 @@
+     # Placeholder constant delay; replace with exponential backoff.
+     if attempt < 1:
+         raise ValueError('attempt must be >= 1')
+-    return min(float(base_delay), float(max_delay))
++    return min(base_delay * (2 ** (attempt - 1)), max_delay)
+--- before/jobqueue/storage.py
++++ after/jobqueue/storage.py
+@@ -4,8 +4,31 @@
+ def load_state(path):
+     p = Path(path)
+     if not p.exists():
+-        return {'version': 1, 'jobs': []}
+-    return json.loads(p.read_text(encoding='utf-8'))
++        return {'version': 2, 'jobs': []} # Increased version to signal new structure
++    
++    state = json.loads(p.read_text(encoding='utf-8'))
++    
++    # Handle backward compatibility for older state files
++    if 'version' not in state or state['version'] < 2:
++        print("Warning: Loading old job queue state. Applying defaults for multi-tenancy and retry logic.")
++        
++        # Ensure version is updated
++        state['version'] = 2
++        
++        # Iterate through jobs and inject missing fields with defaults
++        for job in state.get('jobs', []):
++            job['tenant_id'] = job.get('tenant_id', 'default')
++            job['max_attempts'] = job.get('max_attempts', 3)
++            job['base_delay'] = job.get('base_delay', 1.0)
++            # next_run_at might be missing or None in old files, default to 0.0
++            if 'next_run_at' not in job:
++                job['next_run_at'] = 0.0
++            
++        # Ensure 'jobs' list exists
++        if 'jobs' not in state:
++            state['jobs'] = []
++            
++    return state
+ 
+ def save_state(path, state):
+     p = Path(path)

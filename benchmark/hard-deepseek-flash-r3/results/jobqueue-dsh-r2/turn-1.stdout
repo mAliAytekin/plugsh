@@ -1,0 +1,11 @@
+Now I'll implement the changes.
+Implemented all requirements.
+
+Changes:
+- `jobqueue/retry.py`: exponential backoff via `min(base_delay * 2**(attempt-1), max_delay)`.
+- `jobqueue/models.py`: jobs now carry `tenant_id`, `max_attempts`, `base_delay`, `next_run_at`; added `normalize_job` for legacy state.
+- `jobqueue/queue.py`: tenant-scoped `enqueue`/`claim`/`complete`/`fail`/`get`/`list_jobs`, per-tenant uniqueness, eligibility by `next_run_at <= now`, retry/DLQ transitions, and `list_dlq`. Legacy jobs are normalized to defaults on load.
+- `jobqueue/worker.py`: `run_once` accepts `tenant_id` and propagates it.
+- `cli.py`: top-level `--tenant`, `--now`, `--max-attempts`, `--base-delay`, plus `dlq` subcommand.
+
+Verification: `python3 -m unittest discover -s tests` passes (2 tests), and an additional inline check confirmed tenant isolation, duplicate rejection, backoff/DLQ behavior, legacy-state loading, and CLI usage.

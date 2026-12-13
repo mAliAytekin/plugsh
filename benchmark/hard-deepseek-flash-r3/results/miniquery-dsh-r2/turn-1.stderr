@@ -1,0 +1,54 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | tail -60
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | grep -E "^(FAIL|ERROR|OK|Ran|FAILED)" 
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/parser.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/cache.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/executor.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/agg.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/tests/test_engine.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/__init__.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/parser.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/cache.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/agg.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/miniquery-dsh-r2/repo/miniquery/executor.py
+ℹ ▸ shell python3 -m unittest discover -s tests 2>&1 | grep -E "^(FAIL|ERROR|OK|Ran|FAILED)"
+ℹ ▸ shell python3 - <<'PY'
+from miniquery import QueryEngine
+from miniquery.parser import parse_where
+print(parse_where("a = 1 OR b = 2 AND c = 3"))
+print(parse_where("NOT a = 1 AND b = 2"))
+e = QueryEngine()
+e.register('t', [{'g': None, 'v': 1}, {'g': 'a', 'v': 2}, {'g': 'a', 'v': None}])
+r = e.query('t', select=['g','COUNT(*)','COUNT(v)','SUM(v)','AVG(v)'], group_by=['g'], order_by=('g', True))
+print(r)
+e.query('t', select=['g'], order_by=('g', False))
+print(e.cache.hits)
+r[0]['g'] = 'X'
+e.register('t', [{'g': 'z', 'v': 9}])
+print(e.query('t'))
+PY
+ℹ ▸ shell python3 - <<'PY'
+from miniquery import QueryEngine
+e = QueryEngine(); e.register('t', [{'a':1}])
+e.query('t', select=['a']); e.query('t', select=['a'])
+print('hits', e.cache.hits)
+PY

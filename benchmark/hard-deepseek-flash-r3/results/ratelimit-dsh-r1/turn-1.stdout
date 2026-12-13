@@ -1,0 +1,11 @@
+I'll inspect the repo structure first.
+Implemented and verified.
+
+Changes:
+- `ratelimit/limiter.py`: `RateLimiter` with validation (`ValueError` for nonpositive limit/window, negative burst), fixed-window buckets via `int(now // window_sec)`, capacity `limit + burst`, per-key/per-window counts, and `(allowed, remaining)` results.
+- `ratelimit/audit.py`: `AuditLogger` appends one compact JSON line per call (`ts`, `key`, `allowed`, `remaining`) when a path is set.
+- `cli.py`: argparse for `--limit/--window/--burst/--audit`, reads JSONL events from stdin, prints one JSON decision line per event.
+
+Verification:
+- `python3 -m unittest discover -s tests` → passed (1 test).
+- CLI smoke test with burst behavior and audit/validation checks via a short inline script all produced expected output.

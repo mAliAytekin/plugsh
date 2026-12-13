@@ -1,0 +1,37 @@
+ℹ Oturum devam ediyor: 2 tur · son mesaj: "Product requirement update (build on what we just implemente…"
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/limiter.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/cli.py
+ℹ ▸ shell python3 - <<'EOF'
+import time
+from ratelimit import RateLimiter
+
+# Sliding + burst + endpoint regression checks
+r = RateLimiter(2, 10)
+assert [r.allow('k', t) for t in (0.0, 9.999, 10.0, 10.0)] == [(True,1),(True,0),(True,0),(False,0)]
+assert r.allow('k', 19.999) == (False, 0)
+assert r.allow('k', 20.0) == (True, 1)
+b = RateLimiter(1, 10, burst=2)
+assert [b.allow('x', 0.0)[0] for _ in range(3)] == [True, True, True]
+assert b.allow('x', 0.0) == (False, 0)
+e = RateLimiter(1, 10)
+assert e.allow('u', 0, endpoint='/a')[0] and e.allow('u', 0, endpoint='/b')[0]
+assert e.allow('u', 0)[0] and e.allow('u', 0, endpoint='/a') == (False, 0)
+
+# 50k unique-key stream
+lim = RateLimiter(5, 10)
+start = time.time()
+for i in range(50000):
+    lim.allow('key-%d' % i, float(i))
+elapsed = time.time() - start
+assert elapsed < 2.0, elapsed
+assert len(lim._buckets) <= 10, len(lim._buckets)
+assert lim.active_keys(49999.0) == 10, lim.active_keys(49999.0)
+st = lim.stats()
+assert st == {'allowed': 50000, 'denied': 0, 'active_keys': 10}, st
+print('50k stream ok: %.3fs, internal keys=%d, stats=%s' % (elapsed, len(lim._buckets), st))
+EOF
+ℹ ▸ shell printf '%s\n' '{"key":"a","ts":0.0,"endpoint":"/x"}' '{"key":"a","ts":0.5,"endpoint":"/x"}' '{"key":"b","ts":1.0}' '{"key":"c","ts":20.0}' | python3 cli.py --limit 1 --window 10 --stats --audit audit_out.jsonl > stats_out.jsonl; echo "stats output:"; cat stats_out.jsonl; echo "audit lines: $(wc -l < audit_out.jsonl)"; python3 -c "import json; e=json.loads(open('stats_out.jsonl').read()); assert e=={'allowed':3,'denied':1,'active_keys':1}, e; assert len(open('stats_out.jsonl').readlines())==1; print('stats CLI ok')"; rm -f stats_out.jsonl audit_out.jsonl; python3 -m unittest discover -s tests

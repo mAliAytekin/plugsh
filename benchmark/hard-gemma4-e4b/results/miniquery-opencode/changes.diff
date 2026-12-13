@@ -1,0 +1,46 @@
+--- before/miniquery/parser.py
++++ after/miniquery/parser.py
+@@ -25,13 +25,39 @@
+ 
+     # BUG 1: flat left-to-right chain gives AND and OR identical precedence,
+     # and NOT greedily swallows the entire remainder of the expression!
+-    def parse_chain(self):
+-        left = self.parse_term()
+-        while self.peek() and self.peek()[0] in ('AND', 'OR'):
++    def parse_expression(self):
++        # Handles OR (lowest precedence)
++        left = self.parse_and_chain()
++        while self.peek() and self.peek()[0] == 'OR':
+             op = self.consume()[0]
+-            right = self.parse_term()
++            right = self.parse_and_chain()
+             left = (op, left, right)
+         return left
++
++    def parse_and_chain(self):
++        # Handles AND (medium precedence)
++        left = self.parse_not_term()
++        while self.peek() and self.peek()[0] == 'AND':
++            op = self.consume()[0]
++            right = self.parse_not_term()
++            left = (op, left, right)
++        return left
++
++    def parse_not_term(self):
++        # Handles NOT and parentheses (highest precedence)
++        tok = self.peek()
++        if tok is None:
++            raise ValueError('Unexpected end of expression')
++        if tok[0] == 'NOT':
++            self.consume('NOT')
++            # NOT applies to the next full expression
++            return ('NOT', self.parse_not_term())
++        if tok[0] == 'LPAREN':
++            self.consume('LPAREN')
++            inner = self.parse_expression()
++            self.consume('RPAREN')
++            return inner
++        return self.parse_comparison()
+ 
+     def parse_term(self):
+         tok = self.peek()

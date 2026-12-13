@@ -1,0 +1,7 @@
+I have implemented the fixed-window rate limiter and JSONL audit logging across `ratelimit/audit.py`, `ratelimit/limiter.py`, and `cli.py`.
+
+I will now run the tests to verify the implementation.
+
+The fixed-window rate limiter and JSONL audit log have been implemented in `ratelimit/limiter.py`, `ratelimit/audit.py`, and `cli.py`.
+
+The implementation was verified by running the project tests, which passed successfully.

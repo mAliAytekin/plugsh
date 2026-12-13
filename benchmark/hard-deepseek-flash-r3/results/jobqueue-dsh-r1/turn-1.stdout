@@ -1,0 +1,18 @@
+Now I'll implement the changes.
+Implemented all requested changes.
+
+**What changed**
+- `jobqueue/retry.py`: `next_delay` now computes exponential backoff with cap.
+- `jobqueue/models.py`: jobs now include `tenant_id`, `max_attempts`, `base_delay`, `next_run_at`; added `normalize_job` for legacy state files.
+- `jobqueue/queue.py`:
+  - Tenant-scoped `enqueue`, `claim`, `complete`, `fail`, `get`, `list_jobs`, and new `list_dlq`.
+  - Per-`(tenant_id, job_id)` uniqueness.
+  - Eligible claims require `next_run_at <= now`, ordered by `(created_at, job_id)`.
+  - Failed jobs retry with exponential backoff or move to `'dead'` after `max_attempts`.
+  - Legacy jobs are normalized on load.
+- `jobqueue/worker.py`: `run_once` accepts `tenant_id` and uses it for claim/fail/complete.
+- `cli.py`: top-level `--tenant`; `--now` on `enqueue`/`claim`/`fail`; `--max-attempts`/`--base-delay` on `enqueue`; new `dlq` subcommand.
+
+**Verification**
+- `python3 -m unittest discover -s tests` → 2 tests passed.
+- Ran focused checks covering tenant isolation, backoff timings, DLQ transitions, reload persistence, legacy-state defaults, worker tenant handling, and CLI commands. All passed.

@@ -1,0 +1,33 @@
+
+[legacy]
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+    assert j is not None and j['job_id'] == 'old1' and j['attempts'] == 1
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[isolation]
+Traceback (most recent call last):
+  File "<string>", line 17, in <module>
+    res = run_once(q, lambda job: seen.append(job['payload']['who']), now=2.0, tenant_id='beta')
+TypeError: run_once() got an unexpected keyword argument 'tenant_id'
+
+[retry_dlq]
+Job r1 failed. Retrying in 10.00 units.
+Traceback (most recent call last):
+  File "<string>", line 15, in <module>
+    assert f1['status'] == 'pending' and f1['next_run_at'] == 15.0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+[cli_persistence]
+Traceback (most recent call last):
+  File "<string>", line 9, in <module>
+    run('--state', st, '--tenant', 'acme', 'enqueue', 'k1', '{"m":1}', '--max-attempts', '2', '--base-delay', '4', '--now', '1')
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 5, in run
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: usage: cli.py [-h] --state STATE {enqueue,claim,complete,fail,list} ...
+cli.py: error: argument cmd: invalid choice: 'acme' (choose from enqueue, claim, complete, fail, list)
+

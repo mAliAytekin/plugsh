@@ -1,0 +1,109 @@
+ℹ Oturum devam ediyor: 1 tur · son mesaj: "Implement a fixed-window rate limiter and JSONL audit log in…"
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell python3 - <<'PY'
+import json, os, subprocess, sys, tempfile
+
+tmpdir = "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/sessions/repo-20261212-91eb234b/tmp"
+os.makedirs(tmpdir, exist_ok=True)
+audit = os.path.join(tmpdir, "audit.jsonl")
+if os.path.exists(audit): os.remove(audit)
+
+from ratelimit.limiter import RateLimiter
+
+# Sliding window: boundary at now-window is exclusive, no double burst.
+r = RateLimiter(2, 10, audit_path=audit)
+assert r.allow("a", 1.0) == (True, 1)
+assert r.allow("a", 2.0) == (True, 0)
+assert r.allow("a", 9.9) == (False, 0)
+assert r.allow("a", 10.5) == (True, 0)   # 1.0 expired (10.5-10=0.5), 2.0 active
+assert r.allow("a", 11.0) == (False, 0)  # both 2.0 and 10.5 active
+assert r.allow("a", 12.1) == (True, 0)   # 2.0 expires at 12.1
+
+# Burst capacity = limit + burst in any sliding window.
+b = RateLimiter(1, 5, burst=2)
+assert [b.allow("k", 0.5)[0] for _ in range(4)] == [True, True, True, False]
+assert b.allow("k", 5.5) == (True, 2)    # all old entries expired
+
+# Endpoint isolation.
+e = RateLimiter(1, 10)
+assert e.allow("u", 1.0) == (True, 0)
+assert e.allow("u", 2.0, endpoint="a") == (True, 0)
+assert e.allow("u", 3.0, endpoint="b") == (True, 0)
+assert e.allow("u", 4.0, endpoint="a") == (False, 0)
+assert e.allow("u", 5.0) == (False, 0)   # plain key scope unaffected by endpoints
+
+# Audit format includes all required keys.
+lines = [json.loads(l) for l in open(audit)]
+entry = lines[0]
+assert set(entry) == {"ts", "key", "allowed", "remaining", "endpoint"}, entry
+assert entry == {"ts": 1.0, "key": "a", "allowed": True, "remaining": 1, "endpoint": None}
+
+# CLI passes endpoint through.
+inp = '{"key":"k","ts":1.0,"endpoint":"x"}\n{"key":"k","ts":2.0,"endpoint":"x"}\n{"key":"k","ts":2.0,"endpoint":"y"}\n'
+out = subprocess.run([sys.executable, "cli.py", "--limit", "1", "--window", "10"], input=inp, text=True, capture_output=True, check=True)
+rows = [json.loads(l) for l in out.stdout.splitlines()]
+assert [r["allowed"] for r in rows] == [True, False, True], rows
+print("all checks passed")
+PY
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell python3 - <<'PY'
+from ratelimit.limiter import RateLimiter
+r = RateLimiter(2, 10)
+for t in [1.0, 2.0, 9.9, 10.5, 11.0, 12.1]:
+    print(t, r.allow("a", t))
+PY
+ℹ ▸ shell python3 - <<'PY'
+import json, os, subprocess, sys
+
+tmpdir = "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/sessions/repo-20261212-91eb234b/tmp"
+os.makedirs(tmpdir, exist_ok=True)
+audit = os.path.join(tmpdir, "audit.jsonl")
+if os.path.exists(audit): os.remove(audit)
+
+from ratelimit.limiter import RateLimiter
+
+# Sliding window: exact boundaries, no double burst.
+r = RateLimiter(2, 10, audit_path=audit)
+assert r.allow("a", 1.0) == (True, 1)
+assert r.allow("a", 2.0) == (True, 0)
+assert r.allow("a", 10.5) == (False, 0)  # window (0.5, 10.5] holds 1.0 and 2.0
+assert r.allow("a", 11.0) == (True, 0)   # 1.0 excluded at boundary, 2.0 active
+assert r.allow("a", 11.0) == (False, 0)  # same instant now full
+assert r.allow("a", 12.0) == (True, 0)   # 2.0 excluded at boundary
+
+# Burst capacity = limit + burst in any sliding window.
+b = RateLimiter(1, 5, burst=2)
+assert [b.allow("k", 0.5)[0] for _ in range(4)] == [True, True, True, False]
+assert b.allow("k", 5.5) == (True, 2)    # all old entries expired
+
+# Endpoint isolation.
+e = RateLimiter(1, 10)
+assert e.allow("u", 1.0) == (True, 0)
+assert e.allow("u", 2.0, endpoint="a") == (True, 0)
+assert e.allow("u", 3.0, endpoint="b") == (True, 0)
+assert e.allow("u", 4.0, endpoint="a") == (False, 0)
+assert e.allow("u", 5.0) == (False, 0)   # plain key scope unaffected by endpoints
+
+# Audit format includes all required keys.
+lines = [json.loads(l) for l in open(audit)]
+entry = lines[0]
+assert set(entry) == {"ts", "key", "allowed", "remaining", "endpoint"}, entry
+assert entry == {"ts": 1.0, "key": "a", "allowed": True, "remaining": 1, "endpoint": None}
+
+# CLI passes endpoint through.
+inp = '{"key":"k","ts":1.0,"endpoint":"x"}\n{"key":"k","ts":2.0,"endpoint":"x"}\n{"key":"k","ts":2.0,"endpoint":"y"}\n'
+out = subprocess.run([sys.executable, "cli.py", "--limit", "1", "--window", "10"], input=inp, text=True, capture_output=True, check=True)
+rows = [json.loads(l) for l in out.stdout.splitlines()]
+assert [r["allowed"] for r in rows] == [True, False, True], rows
+
+# CLI omitting endpoint still works.
+out = subprocess.run([sys.executable, "cli.py", "--limit", "1", "--window", "10"], input='{"key":"k","ts":1.0}\n{"key":"k","ts":2.0}\n', text=True, capture_output=True, check=True)
+rows = [json.loads(l) for l in out.stdout.splitlines()]
+assert [r["allowed"] for r in rows] == [True, False], rows
+print("all checks passed")
+PY

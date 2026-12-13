@@ -1,0 +1,19 @@
+I'll update the limiter to exact sliding window, add endpoint scoping, and thread endpoint through the CLI.
+The implementation is correct; my first assertion used the wrong expected value at the boundary (`t=0.0` is excluded when `now - window == 0.0`). Let me re-verify with corrected expectations.
+Again a test-expectation error (endpoint `ep` is a separate scope, so it starts fresh with remaining 4). Correcting:
+Verified. Here's what changed and the check results.
+
+**Changes**
+
+- `ratelimit/limiter.py`
+  - Replaced fixed-window counters with an exact sliding window: per scope, accepted timestamps are kept sorted; before each decision, entries with `t <= now - window_sec` are dropped, and `active_count` counts accepted `t` in `(now - window_sec, now]`.
+  - `allow(key, now, endpoint=None)`: endpoint `None` scopes by `key`; a provided endpoint scopes by `(key, endpoint)`.
+  - Capacity remains `limit + burst`; `remaining = max(0, capacity - active_count_after_decision)`. Accepted timestamps are inserted in sorted order (safe even for out-of-order input); expired entries are pruned to bound memory.
+  - Audit entries keep `ts`, `key`, `allowed`, `remaining` and add `"endpoint"` (value or `null`).
+- `cli.py`: reads optional `event["endpoint"]` and passes it to `allow`; stdout format unchanged.
+
+**Verification**
+
+- `python3 -m unittest discover -s tests` → passes.
+- Manual checks (all passing): exact sliding boundary (`t=0.0` excluded when `now-window==0.0`, so no edge double-burst), `limit=2` remaining arithmetic across overlapping windows, burst capacity `limit+burst` enforced in every sliding window, endpoint isolation (separate `(key, endpoint)` budgets, `None` scope distinct), audit JSONL exact dicts including `endpoint: null` and endpoint values, and the five `ValueError` input cases.
+- CLI run: events with/without `endpoint` produced expected allowed/remaining and audit lines with matching `endpoint` values.

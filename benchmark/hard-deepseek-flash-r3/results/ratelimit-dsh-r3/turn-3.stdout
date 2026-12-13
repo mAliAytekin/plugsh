@@ -1,0 +1,16 @@
+Done. Both the library and CLI are updated and verified.
+
+**`ratelimit/limiter.py`**
+- Stores accepted timestamps per scope in sorted lists, with a global min-heap `(timestamp, seq, scope)` for **amortized eviction**.
+- `_evict_expired(lower)` pops heap entries with `t <= now - window_sec`, removes the expired prefix from each scope's list, and deletes scopes left empty — no O(N) dict scans per call, and denied keys never create entries.
+- `active_keys(now)` counts scopes with a timestamp in `(now - window_sec, now]`.
+- `stats()` returns `{"allowed", "denied", "active_keys"}` using the latest `now` seen (`0` active before any event).
+- Sliding-window boundaries, burst capacity, endpoint scoping, and audit fields are unchanged.
+
+**`cli.py`**
+- Added `--stats`; when set, per-event output is suppressed and a single final stats JSON object is printed, while stdin processing and `--audit` writing continue normally.
+
+**Verification**
+- `python3 -m unittest discover -s tests` → OK.
+- 50,000 unique-key stream (window 10s, 0.01s spacing): **0.346s**, only **1,000** tracked keys/heap entries, peak **362 KiB** — bounded and well under 2 seconds.
+- Confirmed sliding-window/burst/endpoint behavior, audit JSON keys, empty stats (`0/0/0`), and `--stats` output: `{"allowed": 3, "denied": 1, "active_keys": 2}` with 4 audit lines written.

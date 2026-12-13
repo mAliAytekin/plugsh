@@ -8,6 +8,7 @@
     "dev": "bun src/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
+    "bench:perf": "bun test/perf.bench.ts",
     "smoke:binary": "bun test/package-smoke.ts",
     "build:darwin-arm64": "bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/dsh-darwin-arm64",
     "build:darwin-x64": "bun build src/index.ts --compile --target=bun-darwin-x64 --outfile dist/dsh-darwin-x64",

@@ -1,0 +1,229 @@
+--- before/jobqueue/models.py
++++ after/jobqueue/models.py
+@@ -1,9 +1,13 @@
+-def make_job(job_id, payload, created_at=0.0):
++def make_job(job_id, payload, tenant_id, created_at=0.0, max_attempts=3, base_delay=1.0):
+     return {
+         'job_id': job_id,
++        'tenant_id': tenant_id,
+         'payload': dict(payload),
+         'status': 'pending',
+         'attempts': 0,
+         'created_at': float(created_at),
+         'last_error': None,
++        'max_attempts': max_attempts,
++        'base_delay': base_delay,
++        'next_run_at': float(created_at),
+     }
+--- before/jobqueue/queue.py
++++ after/jobqueue/queue.py
+@@ -1,63 +1,166 @@
+ from .models import make_job
+ from .storage import load_state, save_state
+ from .validators import validate_job_id, validate_payload
++from .retry import next_delay
+ 
+ class JobQueue:
+-    def __init__(self, state_path):
++    def __init__(self, state_path, default_tenant_id='default'):
+         self.state_path = str(state_path)
++        self.default_tenant_id = default_tenant_id
+         self._state = load_state(self.state_path)
+ 
++    def _get_jobs_for_tenant(self, tenant_id):
++        return [job for job in self._state['jobs'] if job.get('tenant_id') == tenant_id]
++
++    def _get_job_by_id_and_tenant(self, tenant_id, job_id):
++        for job in self._state['jobs']:
++            if job.get('tenant_id') == tenant_id and job.get('job_id') == job_id:
++                return job
++        return None
++
++    def _get_job(self, job_id, tenant_id=None):
++        if tenant_id is None:
++            # If no tenant specified, search all jobs (legacy behavior)
++            return next((job for job in self._state['jobs'] if job['job_id'] == job_id), None)
++        
++        # Search by tenant and ID
++        for job in self._state['jobs']:
++            if job.get('tenant_id') == tenant_id and job.get('job_id') == job_id:
++                return job
++        return None
++
++    def _ensure_job_defaults(self, job):
++        # Handles loading old jobs missing new fields
++        job['tenant_id'] = job.get('tenant_id', self.default_tenant_id)
++        job['max_attempts'] = job.get('max_attempts', 3)
++        job['base_delay'] = job.get('base_delay', 1.0)
++        # Ensure next_run_at exists, default to 0.0 if missing
++        job['next_run_at'] = job.get('next_run_at', 0.0)
++        return job
++
+     def _save(self):
++        # Apply defaults to all jobs before saving to ensure consistency
++        for job in self._state['jobs']:
++            self._ensure_job_defaults(job)
+         save_state(self.state_path, self._state)
+ 
+-    def enqueue(self, job_id, payload, now=0.0):
++    def enqueue(self, job_id, payload, *, tenant_id=None, max_attempts=3, base_delay=1.0, now=None):
++        if now is None:
++            now = 0.0
++        
++        tenant_id = tenant_id or (self.default_tenant_id if tenant_id is None else tenant_id)
++        
+         validate_job_id(job_id)
+         validate_payload(payload)
+-        for existing in self._state['jobs']:
+-            if existing['job_id'] == job_id:
+-                raise ValueError(f'duplicate job_id: {job_id}')
+-        job = make_job(job_id, payload, created_at=now)
++
++        if self._get_job_by_id_and_tenant(tenant_id, job_id):
++            raise ValueError(f'duplicate active/dead job_id: {job_id} for tenant {tenant_id}')
++
++        job = make_job(job_id, payload, tenant_id=tenant_id, max_attempts=max_attempts, base_delay=base_delay, created_at=now)
++        
++        # Initial state setup
++        job['next_run_at'] = now
++        job['status'] = 'pending'
++        job['attempts'] = 0
++        job['last_error'] = None
++        
+         self._state['jobs'].append(job)
+         self._save()
+         return dict(job)
+ 
+-    def get(self, job_id):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                return dict(job)
++    def get(self, job_id, tenant_id=None):
++        job = self._get_job(job_id, tenant_id)
++        if job:
++            return dict(job)
+         return None
+ 
+-    def claim(self, now=0.0):
+-        pending = [j for j in self._state['jobs'] if j['status'] == 'pending']
+-        pending.sort(key=lambda j: (j['created_at'], j['job_id']))
+-        if not pending:
++    def claim(self, now=None, tenant_id=None):
++        if now is None:
++            now = 0.0
++        
++        tenant_id = tenant_id or (self.default_tenant_id if tenant_id is None else tenant_id)
++
++        # Filter for pending jobs for the specific tenant
++        eligible_jobs = [
++            j for j in self._get_jobs_for_tenant(tenant_id) 
++            if j['status'] == 'pending' and j['next_run_at'] <= now
++        ]
++        
++        # Sort by (created_at, job_id)
++        eligible_jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
++        
++        if not eligible_jobs:
+             return None
+-        job = pending[0]
++        
++        job = eligible_jobs[0]
++        
++        # Update job state
+         job['status'] = 'running'
+         job['attempts'] += 1
++        # Note: We don't update next_run_at here, it's only updated on fail/enqueue
+         self._save()
+         return dict(job)
+ 
+-    def complete(self, job_id):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                job['status'] = 'done'
+-                self._save()
+-                return dict(job)
+-        raise KeyError(job_id)
++    def complete(self, job_id, tenant_id=None):
++        job = self._get_job(job_id, tenant_id)
++        if not job:
++            raise KeyError(f"Job {job_id} not found for tenant {tenant_id or 'default'}")
++        
++        job['status'] = 'done'
++        self._save()
++        return dict(job)
+ 
+-    def fail(self, job_id, error, now=0.0):
+-        for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                job['status'] = 'pending'
+-                job['last_error'] = str(error)
+-                self._save()
+-                return dict(job)
+-        raise KeyError(job_id)
++    def fail(self, job_id, error, *, now=None, tenant_id=None):
++        if now is None:
++            now = 0.0
++        
++        tenant_id = tenant_id or (self.default_tenant_id if tenant_id is None else tenant_id)
++        
++        job = self._get_job(job_id, tenant_id)
++        if not job:
++            raise KeyError(f"Job {job_id} not found for tenant {tenant_id}")
+ 
+-    def list_jobs(self, status=None):
+-        jobs = list(self._state['jobs'])
++        job['last_error'] = str(error)
++        job['attempts'] += 1
++        
++        max_attempts = job['max_attempts']
++        base_delay = job['base_delay']
++        
++        if job['attempts'] >= max_attempts:
++            job['status'] = 'dead'
++            job['next_run_at'] = None
++            print(f"Job {job_id} failed permanently. Moved to DLQ.")
++        else:
++            # Calculate next delay
++            delay = next_delay(job['attempts'], base_delay=base_delay)
++            job['status'] = 'pending'
++            job['next_run_at'] = now + delay
++            print(f"Job {job_id} failed. Retrying in {delay:.2f} units.")
++        
++        self._save()
++        return dict(job)
++
++    def list_jobs(self, status=None, tenant_id=None):
++        jobs = []
++        if tenant_id:
++            jobs = self._get_jobs_for_tenant(tenant_id)
++        else:
++            jobs = self._state['jobs']
++
+         if status is not None:
+             jobs = [j for j in jobs if j['status'] == status]
++        
+         jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
+         return [dict(j) for j in jobs]
++
++    def list_dlq(self, tenant_id=None):
++        if tenant_id is None:
++            tenant_id = self.default_tenant_id
++            
++        dead_jobs = [
++            j for j in self._get_jobs_for_tenant(tenant_id) 
++            if j['status'] == 'dead'
++        ]
++        
++        dead_jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
++        return [dict(j) for j in dead_jobs]
+--- before/jobqueue/retry.py
++++ after/jobqueue/retry.py
+@@ -1,7 +1,6 @@
+ from .config import DEFAULT_BASE_DELAY, DEFAULT_MAX_DELAY
+ 
+ def next_delay(attempt, base_delay=DEFAULT_BASE_DELAY, max_delay=DEFAULT_MAX_DELAY):
+-    # Placeholder constant delay; replace with exponential backoff.
+     if attempt < 1:
+         raise ValueError('attempt must be >= 1')
+-    return min(float(base_delay), float(max_delay))
++    return min(base_delay * (2 ** (attempt - 1)), max_delay)

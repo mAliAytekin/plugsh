@@ -1,0 +1,180 @@
+time=2026-12-13T07:47:22.166+03:00 level=INFO source=routes.go:2474 msg="server config" env="map[HTTPS_PROXY: HTTP_PROXY: LLAMA_ARG_FIT: LLAMA_ARG_FIT_TARGET: NO_PROXY: OLLAMA_CONTEXT_LENGTH:32768 OLLAMA_CREATE_REMOTE:false OLLAMA_DEBUG:INFO OLLAMA_DEBUG_LOG_REQUESTS:false OLLAMA_EDITOR: OLLAMA_FLASH_ATTENTION:false OLLAMA_GO_TEMPLATE:true OLLAMA_GPU_OVERHEAD:0 OLLAMA_HOST:http://127.0.0.1:53918 OLLAMA_IGPU_ENABLE: OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LLM_LIBRARY: OLLAMA_LOAD_TIMEOUT:5m0s OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MAX_TRANSFER_STREAMS:4 OLLAMA_MODELS:/private/tmp/dsh-bench-hard-gemma4-26b-mlx-jq/ollama-models OLLAMA_NOHISTORY:false OLLAMA_NOPRUNE:false OLLAMA_NO_CLOUD:true OLLAMA_NUM_PARALLEL:1 OLLAMA_ORIGINS:[http://localhost https://localhost http://localhost:* https://localhost:* http://127.0.0.1 https://127.0.0.1 http://127.0.0.1:* https://127.0.0.1:* http://0.0.0.0 https://0.0.0.0 http://0.0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false http_proxy: https_proxy: no_proxy:]"
+time=2026-12-13T07:47:22.167+03:00 level=INFO source=routes.go:2476 msg="Ollama cloud disabled: true"
+time=2026-12-13T07:47:22.177+03:00 level=INFO source=images.go:1033 msg="total blobs: 0"
+time=2026-12-13T07:47:22.183+03:00 level=INFO source=images.go:1042 msg="total unused blobs removed: 0"
+time=2026-12-13T07:47:22.184+03:00 level=INFO source=routes.go:2536 msg="Listening on 127.0.0.1:53918 (version 0.40.16)"
+time=2026-12-13T07:47:22.184+03:00 level=INFO source=model_recommendations.go:177 msg="model recommendations cache sleep scheduled" wait=3h43m52.748014709s consecutive_failures=0
+time=2026-12-13T07:47:22.186+03:00 level=INFO source=runner.go:60 msg="discovering available GPUs..."
+time=2026-12-13T07:47:22.691+03:00 level=INFO source=types.go:32 msg="inference compute" id=0 filter_id=0 library=Metal compute=0.0 name=MTL0 description="Apple M3 Max" libdirs="" driver=0.0 pci_id="" type=iGPU total="28.1 GiB" available="28.1 GiB"
+time=2026-12-13T07:47:22.692+03:00 level=INFO source=routes.go:2586 msg="vram-based default context" total_vram="28.1 GiB" default_num_ctx=32768
+time=2026-12-13T07:47:22.714+03:00 level=INFO source=sched.go:651 msg="system memory" total="36.0 GiB" free="5.2 GiB" free_swap="0 B"
+time=2026-12-13T07:47:22.715+03:00 level=INFO source=sched.go:658 msg="gpu memory" id=0 library=Metal available="27.6 GiB" free="28.1 GiB" minimum="512.0 MiB" overhead="0 B"
+time=2026-12-13T07:47:22.717+03:00 level=INFO source=client.go:508 msg="starting mlx runner subprocess" model=gemma4:26b-mlx port=53923
+time=2026-12-13T07:47:22.724+03:00 level=INFO source=images.go:431 msg="template selection" model=registry.ollama.ai/library/gemma4:26b-mlx selected=renderer_parser renderer=gemma4 parser=gemma4 go_template=null chat_template=null harmony=null renderer_parser="[completion vision tools thinking]"
+time=2026-12-13T07:47:22.724+03:00 level=INFO source=sched.go:775 msg="loaded runners" count=1
+time=2026-12-13T07:47:22.770+03:00 level=INFO source=server.go:51 msg="MLX engine initialized" "MLX version"=0.32.4-43-g54a7051 device=gpu
+time=2026-12-13T07:47:22.940+03:00 level=INFO source=model.go:159 msg="Model architecture" arch=Gemma4ForConditionalGeneration
+time=2026-12-13T07:47:23.604+03:00 level=INFO source=runner.go:308 msg="Loaded tensors from manifest" count=1327
+time=2026-12-13T07:47:30.008+03:00 level=INFO source=model.go:205 msg="Draft model architecture" arch=Gemma4AssistantForCausalLM
+time=2026-12-13T07:47:30.014+03:00 level=INFO source=runner.go:136 msg="Loaded draft model" tensor_prefix=draft. config=draft/config.json arrays=49
+time=2026-12-13T07:47:30.150+03:00 level=INFO source=grammar.go:79 msg="Structured output initialized" library=xgrammar version=v0.2.7 vocab_size=262144 path=/Applications/Ollama.app/Contents/Resources/mlx_metal_v4/libollama_xgrammar.dylib
+time=2026-12-13T07:47:31.389+03:00 level=INFO source=runner.go:357 msg="Starting HTTP server" host=127.0.0.1 port=53923
+time=2026-12-13T07:47:31.430+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=670µs status="200 OK"
+time=2026-12-13T07:47:31.431+03:00 level=INFO source=client.go:112 msg="mlx runner is ready" port=53923
+time=2026-12-13T07:47:31.436+03:00 level=INFO source=prefix_cache.go:151 msg="cache miss" total=19 matched=0 cached=0 left=19
+time=2026-12-13T07:47:33.286+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=18 total=19
+time=2026-12-13T07:47:33.555+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=6 drafted=2 accepted=2 acceptance=1.00 avg_draft=0.33 max_draft=1 avg_accepted=0.33 depth_over_time="0.0/0 0.0/0 0.0/0 0.0/0 1.0/1 1.0/1"
+time=2026-12-13T07:47:33.555+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=2.1200755s status="200 OK"
+time=2026-12-13T07:47:33.556+03:00 level=INFO source=pipeline.go:110 msg=memory peak="17.09 GiB" held="17.03 GiB"
+[GIN] 2026/12/13 - 07:47:33 | 200 |   10.86s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:33.746+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=49.333µs status="200 OK"
+time=2026-12-13T07:47:33.752+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=2516 matched=6 cached=6 left=2510
+time=2026-12-13T07:47:36.140+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=2048 total=2510
+time=2026-12-13T07:47:36.665+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=2509 total=2510
+time=2026-12-13T07:47:38.511+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=43 drafted=74 accepted=50 acceptance=0.68 avg_draft=1.72 max_draft=3 avg_accepted=1.16 depth_over_time="1.0/1 1.4/2 2.0/2 1.2/2 1.4/3 3.0/3 3.0/3 0.7/2"
+time=2026-12-13T07:47:38.511+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=4.76447825s status="200 OK"
+[GIN] 2026/12/13 - 07:47:38 | 200 |    4.78s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:38.520+03:00 level=INFO source=pipeline.go:110 msg=memory peak="18.26 GiB" held="17.47 GiB"
+time=2026-12-13T07:47:38.528+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=46.917µs status="200 OK"
+time=2026-12-13T07:47:38.530+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=2563 matched=2516 cached=2512 left=51
+time=2026-12-13T07:47:38.718+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=50 total=51
+time=2026-12-13T07:47:39.926+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=35 drafted=51 accepted=37 acceptance=0.73 avg_draft=1.46 max_draft=4 avg_accepted=1.06 depth_over_time="0.5/2 0.2/1 0.0/0 1.2/2 3.2/4 2.4/4 1.8/2 2.2/3"
+[GIN] 2026/12/13 - 07:47:39 | 200 |     1.4s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:39.927+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1.398551166s status="200 OK"
+time=2026-12-13T07:47:39.933+03:00 level=INFO source=pipeline.go:110 msg=memory peak="18.15 GiB" held="18.06 GiB"
+time=2026-12-13T07:47:39.941+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=32.291µs status="200 OK"
+time=2026-12-13T07:47:39.944+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=2681 matched=2560 cached=2559 left=122
+time=2026-12-13T07:47:40.121+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=121 total=122
+time=2026-12-13T07:47:44.862+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=121 drafted=268 accepted=210 acceptance=0.78 avg_draft=2.21 max_draft=4 avg_accepted=1.74 depth_over_time="2.1/3 2.1/3 2.0/2 2.1/3 2.0/2 2.0/2 2.6/4 2.9/4"
+time=2026-12-13T07:47:44.862+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=4.920032625s status="200 OK"
+[GIN] 2026/12/13 - 07:47:44 | 200 |    4.93s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:44.863+03:00 level=INFO source=pipeline.go:110 msg=memory peak="18.73 GiB" held="18.65 GiB"
+time=2026-12-13T07:47:44.875+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=34.917µs status="200 OK"
+time=2026-12-13T07:47:44.879+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=2826 matched=2678 cached=2677 left=149
+time=2026-12-13T07:47:45.089+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=148 total=149
+time=2026-12-13T07:47:47.236+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=67 drafted=92 accepted=68 acceptance=0.74 avg_draft=1.37 max_draft=4 avg_accepted=1.01 depth_over_time="3.2/4 1.1/2 1.1/2 1.4/3 1.1/2 1.0/1 1.1/2 1.0/1"
+[GIN] 2026/12/13 - 07:47:47 | 200 |    2.37s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:47.236+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=2.359055708s status="200 OK"
+time=2026-12-13T07:47:47.242+03:00 level=INFO source=pipeline.go:110 msg=memory peak="19.34 GiB" held="19.25 GiB"
+time=2026-12-13T07:47:47.250+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=34.583µs status="200 OK"
+time=2026-12-13T07:47:47.253+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=2965 matched=2823 cached=2822 left=143
+time=2026-12-13T07:47:47.441+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=142 total=143
+time=2026-12-13T07:47:51.380+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=75 drafted=264 accepted=214 acceptance=0.81 avg_draft=3.52 max_draft=6 avg_accepted=2.85 depth_over_time="1.0/1 1.0/1 2.0/4 3.2/4 4.8/5 5.4/6 5.1/6 5.4/6"
+[GIN] 2026/12/13 - 07:47:51 | 200 |    4.14s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:51.380+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=4.129102375s status="200 OK"
+time=2026-12-13T07:47:51.381+03:00 level=INFO source=pipeline.go:110 msg=memory peak="19.93 GiB" held="19.84 GiB"
+time=2026-12-13T07:47:51.393+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=44.625µs status="200 OK"
+time=2026-12-13T07:47:51.396+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=3241 matched=2962 cached=2961 left=280
+time=2026-12-13T07:47:51.708+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=279 total=280
+time=2026-12-13T07:47:53.246+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=36 drafted=90 accepted=45 acceptance=0.50 avg_draft=2.50 max_draft=6 avg_accepted=1.25 depth_over_time="5.0/5 5.2/6 1.2/2 1.0/1 1.2/2 1.4/3 2.5/5 2.4/5"
+[GIN] 2026/12/13 - 07:47:53 | 200 |    1.86s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:47:53.247+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1.853543792s status="200 OK"
+time=2026-12-13T07:47:53.254+03:00 level=INFO source=pipeline.go:110 msg=memory peak="20.56 GiB" held="20.43 GiB"
+time=2026-12-13T07:47:53.261+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=41.5µs status="200 OK"
+time=2026-12-13T07:47:53.264+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=4107 matched=3238 cached=3237 left=870
+time=2026-12-13T07:47:54.158+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=869 total=870
+time=2026-12-13T07:48:00.414+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=109 drafted=450 accepted=340 acceptance=0.76 avg_draft=4.13 max_draft=7 avg_accepted=3.12 depth_over_time="2.5/5 5.1/6 0.8/5 1.6/3 5.0/7 6.1/7 5.6/7 6.0/7"
+[GIN] 2026/12/13 - 07:48:00 | 200 |    7.16s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:48:00.415+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=7.15322075s status="200 OK"
+time=2026-12-13T07:48:00.418+03:00 level=INFO source=pipeline.go:110 msg=memory peak="21.52 GiB" held="21.05 GiB"
+time=2026-12-13T07:48:00.446+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=134.125µs status="200 OK"
+time=2026-12-13T07:48:00.453+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=4454 matched=4104 cached=4103 left=351
+time=2026-12-13T07:48:00.836+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=350 total=351
+time=2026-12-13T07:48:02.511+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=33 drafted=111 accepted=62 acceptance=0.56 avg_draft=3.36 max_draft=6 avg_accepted=1.88 depth_over_time="6.0/6 6.0/6 6.0/6 4.0/6 2.0/3 1.2/2 1.2/2 1.0/1"
+[GIN] 2026/12/13 - 07:48:02 | 200 |    2.07s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:48:02.511+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=2.064256458s status="200 OK"
+time=2026-12-13T07:48:02.520+03:00 level=INFO source=pipeline.go:110 msg=memory peak="21.80 GiB" held="21.65 GiB"
+time=2026-12-13T07:48:02.528+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=40.334µs status="200 OK"
+time=2026-12-13T07:48:02.530+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=4659 matched=4451 cached=4450 left=209
+time=2026-12-13T07:48:02.782+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=208 total=209
+time=2026-12-13T07:49:04.115+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=1199 drafted=3629 accepted=2897 acceptance=0.80 avg_draft=3.03 max_draft=8 avg_accepted=2.42 depth_over_time="3.2/7 2.4/6 2.7/6 2.1/4 2.6/6 3.1/8 3.5/8 4.6/7"
+[GIN] 2026/12/13 - 07:49:04 | 200 |     1m0s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:04.115+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1m1.586983625s status="200 OK"
+time=2026-12-13T07:49:04.124+03:00 level=INFO source=pipeline.go:110 msg=memory peak="22.43 GiB" held="22.31 GiB"
+time=2026-12-13T07:49:04.140+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=52.208µs status="200 OK"
+time=2026-12-13T07:49:04.143+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=4703 matched=4656 cached=4655 left=48
+time=2026-12-13T07:49:04.327+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=47 total=48
+time=2026-12-13T07:49:07.711+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=57 drafted=231 accepted=156 acceptance=0.68 avg_draft=4.05 max_draft=5 avg_accepted=2.74 depth_over_time="4.1/5 4.1/5 4.0/4 4.1/5 4.0/4 4.0/4 4.0/4 4.0/4"
+[GIN] 2026/12/13 - 07:49:07 | 200 |    3.58s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:07.711+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=3.570905416s status="200 OK"
+time=2026-12-13T07:49:07.724+03:00 level=INFO source=pipeline.go:110 msg=memory peak="23.06 GiB" held="22.98 GiB"
+time=2026-12-13T07:49:07.736+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=58.208µs status="200 OK"
+time=2026-12-13T07:49:07.743+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=4850 matched=4703 cached=4699 left=151
+time=2026-12-13T07:49:07.951+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=150 total=151
+time=2026-12-13T07:49:33.322+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=385 drafted=1853 accepted=1653 acceptance=0.89 avg_draft=4.81 max_draft=7 avg_accepted=4.29 depth_over_time="2.5/5 4.1/6 4.0/5 4.0/4 5.8/7 6.0/7 6.0/7 6.0/6"
+[GIN] 2026/12/13 - 07:49:33 | 200 |    25.6s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:33.323+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=25.587209875s status="200 OK"
+time=2026-12-13T07:49:33.327+03:00 level=INFO source=pipeline.go:110 msg=memory peak="23.68 GiB" held="23.57 GiB"
+time=2026-12-13T07:49:33.351+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=60µs status="200 OK"
+time=2026-12-13T07:49:33.356+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=6641 matched=4847 cached=4846 left=1795
+time=2026-12-13T07:49:35.654+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=1794 total=1795
+time=2026-12-13T07:49:39.487+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=49 drafted=288 accepted=236 acceptance=0.82 avg_draft=5.88 max_draft=6 avg_accepted=4.82 depth_over_time="6.0/6 6.0/6 6.0/6 6.0/6 6.0/6 6.0/6 6.0/6 5.1/6"
+[GIN] 2026/12/13 - 07:49:39 | 200 |    6.15s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:39.488+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=6.135624416s status="200 OK"
+time=2026-12-13T07:49:39.489+03:00 level=INFO source=pipeline.go:110 msg=memory peak="24.96 GiB" held="24.20 GiB"
+time=2026-12-13T07:49:39.508+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=77.875µs status="200 OK"
+time=2026-12-13T07:49:39.516+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=6942 matched=6638 cached=6637 left=305
+time=2026-12-13T07:49:39.930+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=304 total=305
+time=2026-12-13T07:49:41.030+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=17 drafted=70 accepted=43 acceptance=0.61 avg_draft=4.12 max_draft=5 avg_accepted=2.53 depth_over_time="4.0/4 4.5/5 4.0/4 4.0/4 4.0/4 4.5/5 4.0/4 4.0/4"
+[GIN] 2026/12/13 - 07:49:41 | 200 |    1.53s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:41.031+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1.52215675s status="200 OK"
+time=2026-12-13T07:49:41.036+03:00 level=INFO source=pipeline.go:110 msg=memory peak="24.92 GiB" held="24.79 GiB"
+time=2026-12-13T07:49:41.055+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=32.875µs status="200 OK"
+time=2026-12-13T07:49:41.059+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=7525 matched=6939 cached=6938 left=587
+time=2026-12-13T07:49:41.813+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=586 total=587
+time=2026-12-13T07:49:50.304+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=115 drafted=596 accepted=486 acceptance=0.82 avg_draft=5.18 max_draft=9 avg_accepted=4.23 depth_over_time="4.1/5 4.3/6 4.5/6 5.0/7 6.1/7 6.6/8 7.9/9 3.1/6"
+[GIN] 2026/12/13 - 07:49:50 | 200 |    9.26s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:49:50.304+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=9.248927458s status="200 OK"
+time=2026-12-13T07:49:50.314+03:00 level=INFO source=pipeline.go:110 msg=memory peak="25.66 GiB" held="25.17 GiB"
+time=2026-12-13T07:49:50.430+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=38.583µs status="200 OK"
+time=2026-12-13T07:49:50.434+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=7582 matched=7522 cached=7521 left=61
+time=2026-12-13T07:49:50.656+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=60 total=61
+time=2026-12-13T07:50:24.972+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=460 drafted=2377 accepted=2050 acceptance=0.86 avg_draft=5.17 max_draft=11 avg_accepted=4.46 depth_over_time="2.4/5 5.2/7 4.5/7 6.6/9 6.4/8 2.9/7 4.2/8 9.1/11"
+[GIN] 2026/12/13 - 07:50:24 | 200 |   34.55s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:50:24.973+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=34.542653791s status="200 OK"
+time=2026-12-13T07:50:24.988+03:00 level=INFO source=pipeline.go:110 msg=memory peak="25.92 GiB" held="25.19 GiB"
+time=2026-12-13T07:50:25.000+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=53.291µs status="200 OK"
+time=2026-12-13T07:50:25.004+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=8362 matched=7579 cached=7578 left=784
+time=2026-12-13T07:50:25.932+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=783 total=784
+time=2026-12-13T07:50:45.634+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=322 drafted=1214 accepted=943 acceptance=0.78 avg_draft=3.77 max_draft=8 avg_accepted=2.93 depth_over_time="2.8/8 1.1/2 1.0/1 2.0/7 6.2/8 4.9/7 6.2/8 6.1/8"
+[GIN] 2026/12/13 - 07:50:45 | 200 |   20.65s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:50:45.635+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=20.634423s status="200 OK"
+time=2026-12-13T07:50:45.651+03:00 level=INFO source=pipeline.go:110 msg=memory peak="26.18 GiB" held="25.22 GiB"
+time=2026-12-13T07:50:45.663+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=63.5µs status="200 OK"
+time=2026-12-13T07:50:45.668+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=9631 matched=8359 cached=8358 left=1273
+time=2026-12-13T07:50:47.230+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=1272 total=1273
+time=2026-12-13T07:50:48.681+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=27 drafted=68 accepted=31 acceptance=0.46 avg_draft=2.52 max_draft=7 avg_accepted=1.15 depth_over_time="5.0/7 3.7/5 0.0/0 2.3/4 2.0/2 2.2/3 2.0/2 3.5/4"
+time=2026-12-13T07:50:48.685+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=3.020472709s status="200 OK"
+[GIN] 2026/12/13 - 07:50:48 | 200 |    3.04s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:50:48.702+03:00 level=INFO source=pipeline.go:110 msg=memory peak="26.24 GiB" held="25.22 GiB"
+time=2026-12-13T07:50:48.787+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=45.167µs status="200 OK"
+time=2026-12-13T07:50:48.790+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=9688 matched=9628 cached=9627 left=61
+time=2026-12-13T07:50:49.014+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=60 total=61
+time=2026-12-13T07:50:49.816+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=17 drafted=36 accepted=23 acceptance=0.64 avg_draft=2.12 max_draft=3 avg_accepted=1.35 depth_over_time="2.0/2 2.5/3 2.0/2 2.0/2 2.0/2 2.5/3 2.0/2 2.0/2"
+[GIN] 2026/12/13 - 07:50:49 | 200 |    1.04s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:50:49.816+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1.028847125s status="200 OK"
+time=2026-12-13T07:50:49.829+03:00 level=INFO source=pipeline.go:110 msg=memory peak="25.79 GiB" held="25.24 GiB"
+time=2026-12-13T07:50:49.895+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=36.791µs status="200 OK"
+time=2026-12-13T07:50:49.898+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=9745 matched=9685 cached=9684 left=61
+time=2026-12-13T07:50:50.133+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=60 total=61
+[GIN] 2026/12/13 - 07:52:03 | 200 |    1m10s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:52:03.321+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=1m13.425210333s status="200 OK"
+time=2026-12-13T07:52:03.321+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=1057 drafted=3869 accepted=3039 acceptance=0.79 avg_draft=3.66 max_draft=12 avg_accepted=2.88 depth_over_time="3.9/7 1.2/3 1.0/3 1.8/5 6.8/12 6.9/11 4.2/11 3.6/8"
+time=2026-12-13T07:52:03.343+03:00 level=INFO source=pipeline.go:110 msg=memory peak="25.92 GiB" held="25.36 GiB"
+time=2026-12-13T07:52:03.350+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=66.417µs status="200 OK"
+time=2026-12-13T07:52:03.364+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=13884 matched=9742 cached=9741 left=4143
+time=2026-12-13T07:52:06.063+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=2048 total=4143
+time=2026-12-13T07:52:08.799+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=4096 total=4143
+time=2026-12-13T07:52:09.013+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=4142 total=4143
+time=2026-12-13T07:52:09.995+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=8 drafted=30 accepted=18 acceptance=0.60 avg_draft=3.75 max_draft=6 avg_accepted=2.25 depth_over_time="5.0/5 6.0/6 3.0/3 3.0/3 3.0/3 4.0/4 3.0/3 3.0/3"
+[GIN] 2026/12/13 - 07:52:09 | 200 |    6.66s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:52:09.995+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=6.64447525s status="200 OK"
+time=2026-12-13T07:52:10.002+03:00 level=INFO source=pipeline.go:110 msg=memory peak="27.06 GiB" held="25.45 GiB"
+time=2026-12-13T07:52:10.075+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=GET path=/v1/status took=30.875µs status="200 OK"
+time=2026-12-13T07:52:10.082+03:00 level=INFO source=prefix_cache.go:151 msg="cache hit" total=14062 matched=13884 cached=13880 left=182
+time=2026-12-13T07:52:10.345+03:00 level=INFO source=pipeline.go:228 msg="Prompt processing progress" processed=181 total=182
+time=2026-12-13T07:52:20.884+03:00 level=INFO source=speculate_stats.go:62 msg="speculative decode stats" iterations=104 drafted=597 accepted=461 acceptance=0.77 avg_draft=5.74 max_draft=8 avg_accepted=4.43 depth_over_time="3.2/5 4.1/6 4.8/6 5.4/7 7.3/8 7.1/8 7.1/8 7.0/7"
+[GIN] 2026/12/13 - 07:52:20 | 200 |   10.82s |       127.0.0.1 | POST     "/v1/chat/completions"
+time=2026-12-13T07:52:20.884+03:00 level=INFO source=server.go:270 msg=ServeHTTP method=POST path=/v1/completions took=10.808660541s status="200 OK"
+time=2026-12-13T07:52:20.892+03:00 level=INFO source=pipeline.go:110 msg=memory peak="26.05 GiB" held="25.48 GiB"
+time=2026-12-13T07:52:21.581+03:00 level=INFO source=client.go:151 msg="stopping mlx runner subprocess" pid=59870

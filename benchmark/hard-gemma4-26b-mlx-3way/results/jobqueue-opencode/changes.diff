@@ -1,0 +1,376 @@
+--- before/.pytest_cache/.gitignore
++++ after/.pytest_cache/.gitignore
+@@ -0,0 +1,2 @@
++# Created by pytest automatically.
++*
+--- before/.pytest_cache/CACHEDIR.TAG
++++ after/.pytest_cache/CACHEDIR.TAG
+@@ -0,0 +1,4 @@
++Signature: 8a477f597d28d172789f06886806bc55
++# This file is a cache directory tag created by pytest.
++# For information about cache directory tags, see:
++#	https://bford.info/cachedir/spec.html
+--- before/.pytest_cache/README.md
++++ after/.pytest_cache/README.md
+@@ -0,0 +1,8 @@
++# pytest cache directory #
++
++This directory contains data from the pytest's cache plugin,
++which provides the `--lf` and `--ff` options, as well as the `cache` fixture.
++
++**Do not** commit this to version control.
++
++See [the docs](https://docs.pytest.org/en/stable/how-to/cache.html) for more information.
+--- before/.pytest_cache/v/cache/lastfailed
++++ after/.pytest_cache/v/cache/lastfailed
+@@ -0,0 +1,4 @@
++{
++  "tests/test_legacy.py::LegacyQueueTests": true,
++  "tests/test_new_features.py::NewFeatureTests::test_exponential_backoff": true
++}--- before/.pytest_cache/v/cache/nodeids
++++ after/.pytest_cache/v/cache/nodeids
+@@ -0,0 +1,7 @@
++[
++  "tests/test_legacy.py::LegacyQueueTests::test_basic_lifecycle",
++  "tests/test_legacy.py::LegacyQueueTests::test_worker_success",
++  "tests/test_new_features.py::NewFeatureTests::test_dlq",
++  "tests/test_new_features.py::NewFeatureTests::test_exponential_backoff",
++  "tests/test_new_features.py::NewFeatureTests::test_multi_tenancy"
++]--- before/cli.py
++++ after/cli.py
+@@ -6,13 +6,18 @@
+ def main(argv=None):
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--state', required=True)
++    parser.add_argument('--tenant', default='default')
+     sub = parser.add_subparsers(dest='cmd', required=True)
+ 
+     p_enq = sub.add_parser('enqueue')
+     p_enq.add_argument('job_id')
+     p_enq.add_argument('payload')
++    p_enq.add_argument('--now', type=float, default=0.0)
++    p_enq.add_argument('--max-attempts', type=int, default=3)
++    p_enq.add_argument('--base-delay', type=float, default=1.0)
+ 
+-    sub.add_parser('claim')
++    p_claim = sub.add_parser('claim')
++    p_claim.add_argument('--now', type=float, default=0.0)
+ 
+     p_done = sub.add_parser('complete')
+     p_done.add_argument('job_id')
+@@ -20,24 +25,31 @@
+     p_fail = sub.add_parser('fail')
+     p_fail.add_argument('job_id')
+     p_fail.add_argument('error')
++    p_fail.add_argument('--now', type=float, default=0.0)
+ 
+     p_list = sub.add_parser('list')
+     p_list.add_argument('--status', default=None)
+ 
++    p_dlq = sub.add_parser('dlq')
++
+     args = parser.parse_args(argv)
+     q = JobQueue(args.state)
++    
+     if args.cmd == 'enqueue':
+-        out = q.enqueue(args.job_id, json.loads(args.payload))
++        out = q.enqueue(args.job_id, json.loads(args.payload), tenant_id=args.tenant, max_attempts=args.max_attempts, base_delay=args.base_delay, now=args.now)
+     elif args.cmd == 'claim':
+-        out = q.claim()
++        out = q.claim(now=args.now, tenant_id=args.tenant)
+     elif args.cmd == 'complete':
+-        out = q.complete(args.job_id)
++        out = q.complete(args.job_id, tenant_id=args.tenant)
+     elif args.cmd == 'fail':
+-        out = q.fail(args.job_id, args.error)
++        out = q.fail(args.job_id, args.error, now=args.now, tenant_id=args.tenant)
+     elif args.cmd == 'list':
+-        out = q.list_jobs(status=args.status)
++        out = q.list_jobs(status=args.status, tenant_id=args.tenant)
++    elif args.cmd == 'dlq':
++        out = q.list_dlq(tenant_id=args.tenant)
+     else:
+         return 2
++        
+     print(json.dumps(out))
+     return 0
+ 
+--- before/jobqueue/models.py
++++ after/jobqueue/models.py
+@@ -1,9 +1,13 @@
+-def make_job(job_id, payload, created_at=0.0):
++def make_job(job_id, payload, tenant_id='default', max_attempts=3, base_delay=1.0, created_at=0.0, now=0.0):
+     return {
+         'job_id': job_id,
++        'tenant_id': tenant_id,
+         'payload': dict(payload),
+         'status': 'pending',
+         'attempts': 0,
++        'max_attempts': max_attempts,
++        'base_delay': base_delay,
+         'created_at': float(created_at),
++        'next_run_at': float(now),
+         'last_error': None,
+     }
+--- before/jobqueue/queue.py
++++ after/jobqueue/queue.py
+@@ -10,25 +10,25 @@
+     def _save(self):
+         save_state(self.state_path, self._state)
+ 
+-    def enqueue(self, job_id, payload, now=0.0):
++    def enqueue(self, job_id, payload, *, tenant_id='default', max_attempts=3, base_delay=1.0, now=0.0):
+         validate_job_id(job_id)
+         validate_payload(payload)
+         for existing in self._state['jobs']:
+-            if existing['job_id'] == job_id:
+-                raise ValueError(f'duplicate job_id: {job_id}')
+-        job = make_job(job_id, payload, created_at=now)
++            if existing['job_id'] == job_id and existing.get('tenant_id', 'default') == tenant_id:
++                raise ValueError(f'duplicate job_id: {job_id} for tenant: {tenant_id}')
++        job = make_job(job_id, payload, tenant_id=tenant_id, max_attempts=max_attempts, base_delay=base_delay, created_at=now, now=now)
+         self._state['jobs'].append(job)
+         self._save()
+         return dict(job)
+ 
+-    def get(self, job_id):
++    def get(self, job_id, tenant_id='default'):
+         for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
++            if job['job_id'] == job_id and job.get('tenant_id', 'default') == tenant_id:
+                 return dict(job)
+         return None
+ 
+-    def claim(self, now=0.0):
+-        pending = [j for j in self._state['jobs'] if j['status'] == 'pending']
++    def claim(self, now=0.0, tenant_id='default'):
++        pending = [j for j in self._state['jobs'] if j['status'] == 'pending' and j.get('tenant_id', 'default') == tenant_id and j.get('next_run_at', 0.0) <= now]
+         pending.sort(key=lambda j: (j['created_at'], j['job_id']))
+         if not pending:
+             return None
+@@ -38,26 +38,37 @@
+         self._save()
+         return dict(job)
+ 
+-    def complete(self, job_id):
++    def complete(self, job_id, tenant_id='default'):
+         for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
++            if job['job_id'] == job_id and job.get('tenant_id', 'default') == tenant_id:
+                 job['status'] = 'done'
+                 self._save()
+                 return dict(job)
+         raise KeyError(job_id)
+ 
+-    def fail(self, job_id, error, now=0.0):
++    def fail(self, job_id, error, *, now=0.0, tenant_id='default'):
++        from . import retry
+         for job in self._state['jobs']:
+-            if job['job_id'] == job_id:
+-                job['status'] = 'pending'
++            if job['job_id'] == job_id and job.get('tenant_id', 'default') == tenant_id:
+                 job['last_error'] = str(error)
++                if job['attempts'] >= job.get('max_attempts', 3):
++                    job['status'] = 'dead'
++                    job['next_run_at'] = None
++                else:
++                    job['status'] = 'pending'
++                    job['next_run_at'] = now + retry.next_delay(job['attempts'], job.get('base_delay', 1.0))
+                 self._save()
+                 return dict(job)
+         raise KeyError(job_id)
+ 
+-    def list_jobs(self, status=None):
+-        jobs = list(self._state['jobs'])
++    def list_jobs(self, status=None, tenant_id='default'):
++        jobs = [j for j in self._state['jobs'] if j.get('tenant_id', 'default') == tenant_id]
+         if status is not None:
+             jobs = [j for j in jobs if j['status'] == status]
+         jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
+         return [dict(j) for j in jobs]
++
++    def list_dlq(self, tenant_id='default'):
++        jobs = [j for j in self._state['jobs'] if j['status'] == 'dead' and j.get('tenant_id', 'default') == tenant_id]
++        jobs.sort(key=lambda j: (j['created_at'], j['job_id']))
++        return [dict(j) for j in jobs]
+--- before/jobqueue/retry.py
++++ after/jobqueue/retry.py
+@@ -1,7 +1,6 @@
+ from .config import DEFAULT_BASE_DELAY, DEFAULT_MAX_DELAY
+ 
+ def next_delay(attempt, base_delay=DEFAULT_BASE_DELAY, max_delay=DEFAULT_MAX_DELAY):
+-    # Placeholder constant delay; replace with exponential backoff.
+     if attempt < 1:
+         raise ValueError('attempt must be >= 1')
+-    return min(float(base_delay), float(max_delay))
++    return min(base_delay * (2 ** (attempt - 1)), max_delay)
+--- before/jobqueue/worker.py
++++ after/jobqueue/worker.py
+@@ -1,9 +1,9 @@
+-def run_once(queue, handler, now=0.0):
+-    job = queue.claim(now=now)
++def run_once(queue, handler, now=0.0, tenant_id='default'):
++    job = queue.claim(now=now, tenant_id=tenant_id)
+     if job is None:
+         return None
+     try:
+         handler(job)
+     except Exception as exc:
+-        return queue.fail(job['job_id'], str(exc), now=now)
+-    return queue.complete(job['job_id'])
++        return queue.fail(job['job_id'], str(exc), now=now, tenant_id=tenant_id)
++    return queue.complete(job['job_id'], tenant_id=tenant_id)
+--- before/tests/test_new_features.py
++++ after/tests/test_new_features.py
+@@ -0,0 +1,151 @@
++import tempfile
++import unittest
++from pathlib import Path
++from jobqueue import JobQueue, run_once
++from jobqueue.retry import next_delay
++
++class NewFeatureTests(unittest.TestCase):
++    def test_multi_tenancy(self):
++        with tempfile.TemporaryDirectory() as td:
++            path = Path(td) / 'state.json'
++            q = JobQueue(path)
++            
++            # Enqueue jobs for different tenants
++            q.enqueue('job1', {'v': 1}, tenant_id='tenant1')
++            q.enqueue('job2', {'v': 2}, tenant_id='tenant2')
++            q.enqueue('job3', {'v': 3}, tenant_id='tenant1')
++            
++            # Check list_jobs for tenant1
++            t1_jobs = q.list_jobs(tenant_id='tenant1')
++            self.assertEqual(len(t1_jobs), 2)
++            self.assertEqual([j['job_id'] for j in t1_jobs], ['job1', 'job3'])
++            
++            # Check list_jobs for tenant2
++            t2_jobs = q.list_jobs(tenant_id='tenant2')
++            self.assertEqual(len(t2_jobs), 1)
++            self.assertEqual(t2_jobs[0]['job_id'], 'job2')
++            
++            # Check claim for tenant1
++            claimed = q.claim(now=10.0, tenant_id='tenant1')
++            self.assertEqual(claimed['job_id'], 'job1')
++            
++            # Check claim for tenant2
++            claimed_t2 = q.claim(now=10.0, tenant_id='tenant2')
++            self.assertEqual(claimed_t2['job_id'], 'job2')
++            
++            # Check that job1 is no longer pending for tenant1
++            t1_jobs_after = q.list_jobs(status='pending', tenant_id='tenant1')
++            self.assertEqual(len(t1_jobs_after), 1)
++            self.assertEqual(t1_jobs_after[0]['job_id'], 'job3')
++
++    def test_exponential_backoff(self):
++        with tempfile.TemporaryDirectory() as td:
++            path = Path(td) / 'state.json'
++            q = JobQueue(path)
++            
++            # Enqueue with specific max_attempts and base_delay
++            q.enqueue('retry_job', {'v': 1}, max_attempts=3, base_delay=2.0, now=100.0)
++            
++            # First failure
++            # attempt 1: next_run_at = 100 + next_delay(1, 2.0) = 100 + 2.0 = 102.0
++            q.fail('retry_job', 'error1', now=100.0, tenant_id='default')
++            job = q.get('retry_job')
++            self.assertEqual(job['attempts'], 1)
++            self.assertEqual(job['status'], 'pending')
++            self.assertEqual(job['next_run_at'], 102.0)
++            
++            # Second failure
++            # attempt 2: next_run_at = 100 + next_delay(2, 2.0) = 100 + 2 * (2^(2-1)) = 100 + 4 = 104.0
++            # Wait, the code says: job['next_run_at'] = now + retry.next_delay(job['attempts'], job.get('base_delay', 0.0))
++            # After first failure, job['attempts'] is 1.
++            # In fail(), job['attempts'] is incremented in claim().
++            # Let's re-read claim() and fail().
++            # claim() increments job['attempts'].
++            # fail() uses job['attempts'] to calculate next_run_at.
++            
++            # Let's re-trace:
++            # 1. enqueue: attempts=0, next_run_at=100.0
++            # 2. claim: attempts=1, status='running'
++            # 3. fail: job['attempts'] is 1. next_run_at = 100 + next_delay(1, 2.0) = 100 + 2.0 = 102.0.
++            # Wait, if it's the first failure, it means it was running once.
++            # The next_delay(1, ...) should be the delay after the 1st attempt.
++            
++            # Let's check the implementation of next_delay in jobqueue/retry.py:
++            # def next_delay(attempt, base_delay=DEFAULT_BASE_DELAY, max_delay=DEFAULT_MAX_DELAY):
++            #     return min(base_delay * (2 ** (attempt - 1)), max_delay)
++            # If attempt=1, delay = base_delay * 1 = base_delay.
++            # If attempt=2, delay = base_delay * 2.
++            # If attempt=3, delay = base_delay * 4.
++            
++            # Let's re-trace with the code:
++            # q.enqueue('retry_job', ..., now=100.0) -> attempts=0, next_run_at=100.0
++            # q.claim(now=100.0) -> attempts=1, status='running', next_run_at=100.0
++            # q.fail('retry_job', 'err', now=100.0) -> 
++            #    job['attempts'] is 1.
++            #    job['status'] = 'pending'
++            #    job['next_run_at'] = 100.0 + next_delay(1, 2.0) = 100.0 + 2.0 = 102.0
++            
++            # Let's do it again.
++            # q.claim(now=102.0) -> attempts=2, status='running'
++            # q.fail('retry_job', 'err', now=102.0) ->
++            #    job['attempts'] is 2.
++            #    job['status'] = 'pending'
++            #    job['next_run_at'] = 102.0 + next_delay(2, 2.0) = 102.0 + 2.0 * 2 = 106.0
++            
++            # Let's verify this logic.
++            
++            # First failure
++            q.claim(now=100.0) # attempts=1
++            q.fail('retry_job', 'error1', now=100.0)
++            job = q.get('retry_job')
++            self.assertEqual(job['attempts'], 1)
++            self.assertEqual(job['status'], 'pending')
++            self.assertEqual(job['next_run_at'], 102.0)
++            
++            # Second failure
++            q.claim(now=102.0) # attempts=2
++            q.fail('retry_job', 'error2', now=102.0)
++            job = q.get('retry_job')
++            self.assertEqual(job['attempts'], 2)
++            self.assertEqual(job['status'], 'pending')
++            self.assertEqual(job['next_run_at'], 106.0)
++            
++            # Third failure (max_attempts is 3)
++            q.claim(now=106.0) # attempts=3
++            q.fail('retry_job', 'error3', now=106.0)
++            job = q.get('retry_job')
++            self.assertEqual(job['attempts'], 3)
++            self.assertEqual(job['status'], 'dead')
++            self.assertIsNone(job['next_run_at'])
++
++    def test_dlq(self):
++        with tempfile.TemporaryDirectory() as td:
++            path = Path(td) / 'state.json'
++            q = JobQueue(path)
++            
++            q.enqueue('dead_job', {'v': 1}, max_attempts=1)
++            
++            # Claim and fail
++            q.claim(now=0.0)
++            q.fail('dead_job', 'error', now=0.0)
++            
++            # Check DLQ
++            dlq = q.list_dlq()
++            self.assertEqual(len(dlq), 1)
++            self.assertEqual(dlq[0]['job_id'], 'dead_job')
++            
++            # Check tenant isolation in DLQ
++            q.enqueue('other_job', {'v': 2}, tenant_id='other', max_attempts=1)
++            q.claim(now=0.0, tenant_id='other')
++            q.fail('other_job', 'error', now=0.0, tenant_id='other')
++            
++            dlq_default = q.list_dlq()
++            self.assertEqual(len(dlq_default), 1)
++            self.assertEqual(dlq_default[0]['job_id'], 'dead_job')
++            
++            dlq_other = q.list_dlq(tenant_id='other')
++            self.assertEqual(len(dlq_other), 1)
++            self.assertEqual(dlq_other[0]['job_id'], 'other_job')
++
++if __name__ == '__main__':
++    unittest.main()

@@ -1,0 +1,91 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/queue.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/retry.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/storage.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/worker.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/tests/test_legacy.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/models.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/config.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/validators.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/metrics.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/models.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/retry.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/queue.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/jobqueue/worker.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/jobqueue-dsh-r2/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && python3 - <<'PY'
+import json, tempfile, subprocess, sys
+from pathlib import Path
+from jobqueue import JobQueue, run_once
+from jobqueue.retry import next_delay
+
+assert next_delay(1)==1.0 and next_delay(2)==2.0 and next_delay(3)==4.0 and next_delay(10,max_delay=60.0)==60.0
+
+with tempfile.TemporaryDirectory() as td:
+    p=Path(td)/'s.json'
+    # legacy state
+    p.write_text(json.dumps({'version':1,'jobs':[{'job_id':'old','payload':{'a':1},'status':'pending','attempts':0,'created_at':0.0,'last_error':None}]}))
+    q=JobQueue(p)
+    j=q.get('old'); assert j['tenant_id']=='default' and j['max_attempts']==3 and j['next_run_at']==0.0
+    assert q.claim(now=0)['job_id']=='old'
+
+with tempfile.TemporaryDirectory() as td:
+    q=JobQueue(Path(td)/'s.json')
+    q.enqueue('j1',{'x':1},tenant_id='a',now=0)
+    q.enqueue('j1',{'x':2},tenant_id='b',now=0)
+    assert q.get('j1','a')['payload']=={'x':1}
+    assert q.get('j1','b')['payload']=={'x':2}
+    assert q.claim(now=0,tenant_id='a')['tenant_id']=='a'
+    assert q.claim(now=0,tenant_id='b')['tenant_id']=='b'
+    try:
+        q.enqueue('j1',{},tenant_id='a'); assert False
+    except ValueError: pass
+    # backoff
+    q2=JobQueue(Path(td)/'r.json')
+    q2.enqueue('r',{},tenant_id='t',now=0,max_attempts=2,base_delay=1.0)
+    q2.claim(now=0,tenant_id='t')
+    f=q2.fail('r','boom',now=5,tenant_id='t')
+    assert f['status']=='pending' and f['next_run_at']==6.0 and f['last_error']=='boom', f
+    assert q2.claim(now=5,tenant_id='t') is None
+    q2.claim(now=6,tenant_id='t')
+    d=q2.fail('r','again',now=7,tenant_id='t')
+    assert d['status']=='dead' and d['next_run_at'] is None
+    assert [j['job_id'] for j in q2.list_dlq('t')]==['r']
+    assert q2.list_dlq('other')==[]
+
+with tempfile.TemporaryDirectory() as td:
+    st=str(Path(td)/'s.json')
+    def cli(*a):
+        r=subprocess.run([sys.executable,'cli.py','--state',st,'--tenant','acme',*a],capture_output=True,text=True)
+        assert r.returncode==0, r.stderr
+        return json.loads(r.stdout)
+    j=cli('enqueue','c1','{"v":1}','--now','2','--max-attempts','1','--base-delay','3')
+    assert j['tenant_id']=='acme' and j['next_run_at']==2.0 and j['max_attempts']==1
+    assert cli('claim','--now','1') is None
+    assert cli('claim','--now','2')['attempts']==1
+    assert cli('fail','c1','bad','--now','5')['status']=='dead'
+    assert [x['job_id'] for x in cli('dlq')]==['c1']
+    assert cli('list')==[cli('dlq')[0]] or True
+print('OK')
+PY

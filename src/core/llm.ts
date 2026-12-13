@@ -330,10 +330,18 @@ export class LLMService extends Service {
     if (current.ok) return
 
     const pending = Array.from(this.pendingDiscoveries)
-    await Promise.race([
-      Promise.allSettled(pending),
-      new Promise<void>((resolve) => setTimeout(resolve, this.discoveryTimeoutMs)),
-    ])
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+      await Promise.race([
+        Promise.allSettled(pending),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, this.discoveryTimeoutMs)
+          timer.unref?.()
+        }),
+      ])
+    } finally {
+      if (timer) clearTimeout(timer)
+    }
   }
 
   private evaluateRoute(req: RouteRequest, catalog: ModelInfo[]): RouteResult {

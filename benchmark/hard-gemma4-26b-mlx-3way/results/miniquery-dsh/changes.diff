@@ -1,0 +1,58 @@
+--- before/miniquery/parser.py
++++ after/miniquery/parser.py
+@@ -18,31 +18,41 @@
+         return tok
+ 
+     def parse(self):
+-        node = self.parse_chain()
++        node = self.parse_expression()
+         if self.peek() is not None:
+             raise ValueError(f'Unexpected trailing token: {self.peek()}')
+         return node
+ 
+-    # BUG 1: flat left-to-right chain gives AND and OR identical precedence,
+-    # and NOT greedily swallows the entire remainder of the expression!
+-    def parse_chain(self):
+-        left = self.parse_term()
+-        while self.peek() and self.peek()[0] in ('AND', 'OR'):
+-            op = self.consume()[0]
+-            right = self.parse_term()
+-            left = (op, left, right)
++    def parse_expression(self):
++        left = self.parse_and_expression()
++        while self.peek() and self.peek()[0] == 'OR':
++            self.consume('OR')
++            right = self.parse_and_expression()
++            left = ('OR', left, right)
+         return left
+ 
+-    def parse_term(self):
++    def parse_and_expression(self):
++        left = self.parse_not_expression()
++        while self.peek() and self.peek()[0] == 'AND':
++            self.consume('AND')
++            right = self.parse_not_expression()
++            left = ('AND', left, right)
++        return left
++
++    def parse_not_expression(self):
++        tok = self.peek()
++        if tok and tok[0] == 'NOT':
++            self.consume('NOT')
++            return ('NOT', self.parse_not_expression())
++        return self.parse_primary()
++
++    def parse_primary(self):
+         tok = self.peek()
+         if tok is None:
+             raise ValueError('Unexpected end of expression')
+-        if tok[0] == 'NOT':
+-            self.consume('NOT')
+-            return ('NOT', self.parse_chain())
+         if tok[0] == 'LPAREN':
+             self.consume('LPAREN')
+-            inner = self.parse_chain()
++            inner = self.parse_expression()
+             self.consume('RPAREN')
+             return inner
+         return self.parse_comparison()

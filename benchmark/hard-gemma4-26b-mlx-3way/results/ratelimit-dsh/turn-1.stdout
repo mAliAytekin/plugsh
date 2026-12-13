@@ -1,0 +1,29 @@
+I have implemented the fixed-window rate limiter, the JSONL audit logger, and the CLI tool as requested.
+
+### Changes made:
+1.  **`ratelimit/audit.py`**: Implemented `AuditLogger` which appends JSON lines to a specified file.
+2.  **`ratelimit/limiter.py`**: Implemented `RateLimiter` with fixed-window logic, supporting `limit`, `window_sec`, and `burst`. It also integrates with `AuditLogger`.
+3.  **`cli.py`**: Implemented a CLI that reads JSONL events from `stdin`, applies the rate limiter, and prints the results to `stdout`.
+4.  **`tests/test_ratelimit.py`**: Added a comprehensive test suite covering basic flow, burst capacity, audit logging, and CLI functionality.
+
+### Verification:
+I ran the tests using `python3 -m unittest discover -s tests` and all 6 tests passed successfully.
+
+```bash
+python3 -m unittest discover -s tests
+# Output:
+# ......
+# ----------------------------------------------------------------------
+# Ran 6 tests in 0.001s
+# 
+# OK
+```
+
+```python
+# Summary of implementation details:
+# - RateLimiter: Uses a dictionary of (window_id, key) to track counts.
+# - Fixed Window: window_id = int(now // window_sec)
+# - Capacity: limit + burst
+# - Audit: Appends JSON lines with ts, key, allowed, and remaining.
+# - CLI: Uses argparse and reads from sys.stdin.
+```

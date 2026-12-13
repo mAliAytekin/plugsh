@@ -1,0 +1,59 @@
+--- before/.pytest_cache/.gitignore
++++ after/.pytest_cache/.gitignore
+@@ -0,0 +1,2 @@
++# Created by pytest automatically.
++*
+--- before/.pytest_cache/CACHEDIR.TAG
++++ after/.pytest_cache/CACHEDIR.TAG
+@@ -0,0 +1,4 @@
++Signature: 8a477f597d28d172789f06886806bc55
++# This file is a cache directory tag created by pytest.
++# For information about cache directory tags, see:
++#	https://bford.info/cachedir/spec.html
+--- before/.pytest_cache/README.md
++++ after/.pytest_cache/README.md
+@@ -0,0 +1,8 @@
++# pytest cache directory #
++
++This directory contains data from the pytest's cache plugin,
++which provides the `--lf` and `--ff` options, as well as the `cache` fixture.
++
++**Do not** commit this to version control.
++
++See [the docs](https://docs.pytest.org/en/stable/how-to/cache.html) for more information.
+--- before/.pytest_cache/v/cache/lastfailed
++++ after/.pytest_cache/v/cache/lastfailed
+@@ -0,0 +1,9 @@
++{
++  "tests/test_engine.py::MiniQueryTests": true,
++  "tests/test_engine.py::MiniQueryTests::test_and_or_precedence": true,
++  "tests/test_engine.py::MiniQueryTests::test_cache_distinguishes_order_and_limit": true,
++  "tests/test_engine.py::MiniQueryTests::test_cache_invalidation_on_reregister_and_copy": true,
++  "tests/test_engine.py::MiniQueryTests::test_group_by_preserves_null_and_sorts": true,
++  "tests/test_engine.py::MiniQueryTests::test_not_precedence": true,
++  "tests/test_engine.py::MiniQueryTests::test_null_aggregates": true
++}--- before/.pytest_cache/v/cache/nodeids
++++ after/.pytest_cache/v/cache/nodeids
+@@ -0,0 +1,22 @@
++[
++  "tests/test_engine.py::MiniQueryTests::test_and_or_precedence",
++  "tests/test_engine.py::MiniQueryTests::test_cache_distinguishes_order_and_limit",
++  "tests/test_engine.py::MiniQueryTests::test_cache_hit_basic",
++  "tests/test_engine.py::MiniQueryTests::test_cache_invalidation_on_reregister_and_copy",
++  "tests/test_engine.py::MiniQueryTests::test_count_star",
++  "tests/test_engine.py::MiniQueryTests::test_eq_filter",
++  "tests/test_engine.py::MiniQueryTests::test_group_by_preserves_null_and_sorts",
++  "tests/test_engine.py::MiniQueryTests::test_is_not_null",
++  "tests/test_engine.py::MiniQueryTests::test_is_null",
++  "tests/test_engine.py::MiniQueryTests::test_min_max",
++  "tests/test_engine.py::MiniQueryTests::test_neq_filter",
++  "tests/test_engine.py::MiniQueryTests::test_not_precedence",
++  "tests/test_engine.py::MiniQueryTests::test_null_aggregates",
++  "tests/test_engine.py::MiniQueryTests::test_numeric_gt",
++  "tests/test_engine.py::MiniQueryTests::test_numeric_lte",
++  "tests/test_engine.py::MiniQueryTests::test_order_asc",
++  "tests/test_engine.py::MiniQueryTests::test_select_all",
++  "tests/test_engine.py::MiniQueryTests::test_select_projection",
++  "tests/test_engine.py::MiniQueryTests::test_simple_and",
++  "tests/test_engine.py::MiniQueryTests::test_simple_or"
++]

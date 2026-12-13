@@ -1,0 +1,38 @@
+
+[sliding_window]
+Traceback (most recent call last):
+  File "<string>", line 2, in <module>
+    rl = RateLimiter(limit=2, window_sec=10.0)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-pi/repo/ratelimit/limiter.py", line 4, in __init__
+    raise NotImplementedError
+NotImplementedError
+
+[burst_and_audit]
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+    rl = RateLimiter(limit=2, window_sec=10.0, burst=1, audit_path=str(ap))
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-pi/repo/ratelimit/limiter.py", line 4, in __init__
+    raise NotImplementedError
+NotImplementedError
+
+[memory_eviction]
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+    rl = RateLimiter(limit=2, window_sec=5.0)
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-pi/repo/ratelimit/limiter.py", line 4, in __init__
+    raise NotImplementedError
+NotImplementedError
+
+[cli_stats]
+Traceback (most recent call last):
+  File "<string>", line 16, in <module>
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-pi/repo/cli.py", line 7, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/private/tmp/dsh-bench-hard-gemma4-e4b-r1/runs/ratelimit-pi/repo/cli.py", line 4, in main
+    raise NotImplementedError
+NotImplementedError
+

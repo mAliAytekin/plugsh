@@ -326,7 +326,7 @@ def run_case(case, agent, args, base_url, relay, repeat=1):
 
 
 def summarize(runs):
-    """Pass rates per case and agent, and cost per successful task (D-84)."""
+    """Pass rates per case and agent, cache health, and cost per successful task (D-84, D-89)."""
     cases = {}
     agents = {}
     for row in runs:
@@ -334,8 +334,12 @@ def summarize(runs):
             continue
         key = f"{row['case']}/{row['agent']}"
         item = cases.setdefault(key, {'runs': 0, 'pass': 0, 'checks_passed': 0, 'checks_total': 0})
-        stats = agents.setdefault(row['agent'], {'runs': 0, 'pass': 0, 'checks_passed': 0, 'checks_total': 0,
-                                                 'labels': {}, 'success': []})
+        stats = agents.setdefault(row['agent'], {
+            'runs': 0, 'pass': 0, 'checks_passed': 0, 'checks_total': 0,
+            'labels': {}, 'success': [], 'prompt_tokens': 0, 'cached_tokens': 0,
+            'prompt_tokens_2plus': 0, 'cached_tokens_2plus': 0, 'cache_resets': 0,
+            'output_tokens': 0, 'total_seconds': 0.0, 'total_requests': 0,
+        })
         passed = row['status'] == 'pass'
         for target in (item, stats):
             target['runs'] += 1
@@ -344,15 +348,43 @@ def summarize(runs):
             target['checks_total'] += len(row['checks'])
         for label, count in row.get('labels', {}).items():
             stats['labels'][label] = stats['labels'].get(label, 0) + count
+        stats['total_seconds'] = round(stats['total_seconds'] + row.get('seconds', 0.0), 3)
+        all_reqs = [q for turn in row['turns'] for q in turn['requests']]
+        stats['total_requests'] += len(all_reqs)
+        for turn in row['turns']:
+            prev_pt = None
+            for idx, q in enumerate(turn['requests']):
+                usage = q.get('usage') or {}
+                pt = usage.get('prompt_tokens') or 0
+                ct = (usage.get('prompt_tokens_details') or {}).get('cached_tokens') or 0
+                ot = usage.get('completion_tokens') or 0
+                stats['prompt_tokens'] += pt
+                stats['cached_tokens'] += ct
+                stats['output_tokens'] += ot
+                if idx > 0 and pt > 0:
+                    stats['prompt_tokens_2plus'] += pt
+                    stats['cached_tokens_2plus'] += ct
+                    if prev_pt is not None and prev_pt >= 2000 and ct == 0:
+                        stats['cache_resets'] += 1
+                if pt > 0:
+                    prev_pt = pt
         if passed:
-            requests = [q for turn in row['turns'] for q in turn['requests']]
-            stats['success'].append((len(requests),
-                                     sum((q.get('usage') or {}).get('prompt_tokens', 0) for q in requests),
+            stats['success'].append((len(all_reqs),
+                                     sum((q.get('usage') or {}).get('prompt_tokens', 0) for q in all_reqs),
                                      row['seconds']))
-    for stats in agents.values():
+    for agent_name, stats in agents.items():
         success = stats.pop('success')
+        pt2 = stats.pop('prompt_tokens_2plus')
+        ct2 = stats.pop('cached_tokens_2plus')
         n = len(success)
         stats['pass_rate'] = round(stats['pass'] / stats['runs'], 3) if stats['runs'] else 0.0
+        agent_cases = [v for k, v in cases.items() if k.endswith(f'/{agent_name}')]
+        stats['pass_all_repeats'] = (
+            round(sum(1 for c in agent_cases if c['runs'] > 0 and c['pass'] == c['runs']) / len(agent_cases), 3)
+            if agent_cases else 0.0
+        )
+        stats['uncached_prompt_tokens'] = stats['prompt_tokens'] - stats['cached_tokens']
+        stats['cache_hit_rate_2plus'] = round(100.0 * ct2 / pt2, 1) if pt2 else None
         stats['per_success'] = {
             'requests': round(sum(s[0] for s in success) / n, 1) if n else None,
             'prompt_tokens': round(sum(s[1] for s in success) / n) if n else None,
@@ -364,7 +396,7 @@ def summarize(runs):
 @contextmanager
 def local_ollama(args):
     store = args.scratch / 'ollama-models'
-    name, tag = MODEL.split(':', 1)
+    name, tag = args.model.split(':', 1)
     manifest = Path('manifests/registry.ollama.ai/library') / name / tag
     target = store / manifest
     target.parent.mkdir(parents=True)
@@ -378,7 +410,7 @@ def local_ollama(args):
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     env = os.environ | {'OLLAMA_HOST': f'127.0.0.1:{port}', 'OLLAMA_MODELS': str(store),
-                        'OLLAMA_CONTEXT_LENGTH': str(CONTEXT), 'OLLAMA_NO_CLOUD': '1'}
+                        'OLLAMA_CONTEXT_LENGTH': str(args.context), 'OLLAMA_NO_CLOUD': '1'}
     with (args.output / 'ollama-server.log').open('w') as log:
         server = subprocess.Popen(['ollama', 'serve'], env=env, stdout=log, stderr=log,
                                   start_new_session=True)
@@ -444,12 +476,16 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     backend = nullcontext(None) if upstream is not None else local_ollama(args)
     with backend as port, ThreadingHTTPServer(('127.0.0.1', 0), Relay) as relay:
-        if upstream is None and args.suite == 'complex':
+        if upstream is None and args.suite in ('complex', 'hard'):
             warm = http.client.HTTPConnection('127.0.0.1', port, timeout=45)
             try:
-                warm.request('POST','/v1/chat/completions',json.dumps({
-                    'model':args.model, 'messages':[{'role':'user','content':'Say ready.'}],
-                    'reasoning_effort':'none','max_tokens':8,'temperature':0}),JSON_HEADERS)
+                warm_body = {
+                    'model': args.model, 'messages': [{'role': 'user', 'content': 'Say ready.'}],
+                    'max_tokens': 8, 'temperature': 0,
+                }
+                if args.reasoning_effort and args.reasoning_effort != 'omit':
+                    warm_body['reasoning_effort'] = args.reasoning_effort
+                warm.request('POST', '/v1/chat/completions', json.dumps(warm_body), JSON_HEADERS)
                 reply = warm.getresponse()
                 if reply.status != 200:
                     raise RuntimeError(f'Ollama warmup failed: {reply.status}')

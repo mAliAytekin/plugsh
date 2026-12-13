@@ -1,0 +1,6 @@
+I've analyzed the test failures. The issues are related to boolean expression precedence, NULL handling in aggregates, and potentially caching mechanisms.
+
+I will address these issues by modifying `miniquery/parser.py`, `miniquery/agg.py`, `miniquery/executor.py`, and `miniquery/cache.py` to meet the required semantics.
+
+First, I'll fix the boolean precedence in `miniquery/parser.py`.
+

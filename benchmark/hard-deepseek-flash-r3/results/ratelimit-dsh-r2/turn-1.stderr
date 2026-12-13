@@ -1,0 +1,54 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/audit.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/rules.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/tests/test_basic.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/limiter.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/audit.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && printf '{"key":"a","ts":1.0}\n{"key":"a","ts":1.5}\n{"key":"a","ts":2.5}\n' | python3 cli.py --limit 2 --window 2 --burst 1
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/verify.XXXXXX)" && python3 - <<'EOF'
+import sys
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+import json
+
+l = RateLimiter(2, 10, burst=1, audit_path="audit.jsonl")
+assert l.allow("k", 0.0) == (True, 2)
+assert l.allow("k", 1.0) == (True, 1)
+assert l.allow("k", 2.0) == (True, 0)
+assert l.allow("k", 3.0) == (False, 0)
+assert l.allow("k", 10.0) == (True, 2)
+rows = [json.loads(x) for x in open("audit.jsonl")]
+assert len(rows) == 5
+assert rows[0] == {"ts": 0.0, "key": "k", "allowed": True, "remaining": 2}
+for bad in [(0,10,0),(-1,10,0),(1,0,0),(1,-5,0),(1,10,-1)]:
+    try:
+        RateLimiter(*bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(bad)
+print("manual checks OK")
+EOF

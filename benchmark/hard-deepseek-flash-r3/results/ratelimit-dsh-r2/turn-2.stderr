@@ -1,0 +1,213 @@
+ℹ Oturum devam ediyor: 1 tur · son mesaj: "Implement a fixed-window rate limiter and JSONL audit log in…"
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/ratelimit/limiter.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/sliding.XXXXXX)" && python3 - <<'EOF'
+import sys, json
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+# Sliding window: fixed windows would allow 2 at t=0.9 and 2 at t=1.0 with limit 2/window 1.
+l = RateLimiter(2, 1.0)
+assert l.allow("a", 0.0) == (True, 1)
+assert l.allow("a", 0.9) == (True, 0)
+assert l.allow("a", 1.0) == (False, 0)   # boundary: t=0.0 expired (t > 0.0 required)
+assert l.allow("a", 1.0) == (False, 0)
+assert l.allow("a", 1.1) == (True, 0)    # 0.9 still active, 0.0 expired
+assert l.allow("a", 1.91) == (True, 0)   # 0.9 expired now
+
+# Burst preserved
+b = RateLimiter(2, 10, burst=1)
+assert b.allow("k", 0.0) == (True, 2)
+assert b.allow("k", 1.0) == (True, 1)
+assert b.allow("k", 2.0) == (True, 0)
+assert b.allow("k", 3.0) == (False, 0)
+assert b.allow("k", 10.0) == (True, 0)   # t=0.0 outside (now-10, now]
+
+# Endpoint isolation
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.allow("u", 0.4, endpoint="a") == (False, 0)
+
+# Audit format with endpoint, including None
+a = RateLimiter(5, 10, audit_path="audit.jsonl")
+a.allow("k", 1.0)
+a.allow("k", 2.0, endpoint="ep")
+rows = [json.loads(line) for line in open("audit.jsonl")]
+assert rows[0] == {"ts": 1.0, "key": "k", "allowed": True, "remaining": 4, "endpoint": None}
+assert rows[1] == {"ts": 2.0, "key": "k", "allowed": True, "remaining": 3, "endpoint": "ep"}
+
+# Validation still works
+for bad in [(0,10,0),(-1,10,0),(1,0,0),(1,-5,0),(1,10,-1)]:
+    try: RateLimiter(*bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+print("all sliding-window checks OK")
+EOF
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/cli.XXXXXX)" && printf '{"key":"a","ts":1.0}\n{"key":"a","ts":1.1,"endpoint":"x"}\n{"key":"a","ts":1.2,"endpoint":"y"}\n{"key":"a","ts":1.3}\n' | python3 /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo/cli.py --limit 1 --window 2 --audit audit.jsonl && echo '--- audit ---' && cat audit.jsonl
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/sliding2.XXXXXX)" && python3 - <<'EOF'
+import sys, json
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+# Exact sliding window, limit 1/window 1: no double burst across the edge.
+l = RateLimiter(1, 1.0)
+assert l.allow("a", 0.0) == (True, 0)
+assert l.allow("a", 0.9) == (False, 0)   # 0.0 is active: -0.1 < 0 <= 0.9
+assert l.allow("a", 1.0) == (True, 0)    # 0.0 excluded at exactly now-window
+assert l.allow("a", 1.5) == (False, 0)   # 1.0 is active
+assert l.allow("a", 2.0) == (True, 0)    # 1.0 excluded, 0.9 long gone
+
+# limit 2/window 1 shows remaining arithmetic
+l2 = RateLimiter(2, 1.0)
+assert l2.allow("a", 0.0) == (True, 1)
+assert l2.allow("a", 0.9) == (True, 0)
+assert l2.allow("a", 1.0) == (True, 0)   # one active (0.9)
+assert l2.allow("a", 1.0) == (False, 0)  # now two active (0.9, 1.0)
+assert l2.allow("a", 1.1) == (False, 0)  # still two active
+assert l2.allow("a", 1.91) == (True, 0)  # 0.9 and 1.0 excluded
+
+# Burst preserved: capacity limit+burst in any sliding window
+b = RateLimiter(2, 10, burst=1)
+assert b.allow("k", 0.0) == (True, 2)
+assert b.allow("k", 1.0) == (True, 1)
+assert b.allow("k", 2.0) == (True, 0)
+assert b.allow("k", 3.0) == (False, 0)
+assert b.allow("k", 10.0) == (True, 0)   # t=0.0 outside (now-10, now]
+
+# Endpoint isolation
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.allow("u", 0.4, endpoint="a") == (False, 0)
+assert e.allow("u", 10.01, endpoint="a") == (True, 0)
+
+# Audit format with endpoint, including None
+a = RateLimiter(5, 10, audit_path="audit.jsonl")
+a.allow("k", 1.0)
+a.allow("k", 2.0, endpoint="ep")
+rows = [json.loads(line) for line in open("audit.jsonl")]
+assert rows[0] == {"ts": 1.0, "key": "k", "allowed": True, "remaining": 4, "endpoint": None}
+assert rows[1] == {"ts": 2.0, "key": "k", "allowed": True, "remaining": 3, "endpoint": "ep"}
+
+# Validation still works
+for bad in [(0,10,0),(-1,10,0),(1,0,0),(1,-5,0),(1,10,-1)]:
+    try: RateLimiter(*bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+print("all sliding-window checks OK")
+EOF
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/sliding3.XXXXXX)" && python3 - <<'EOF'
+import sys, json
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+# Exact sliding window, limit 1/window 1: no double burst across the edge.
+l = RateLimiter(1, 1.0)
+assert l.allow("a", 0.0) == (True, 0)
+assert l.allow("a", 0.9) == (False, 0)
+assert l.allow("a", 1.0) == (True, 0)    # 0.0 excluded at exactly now-window
+assert l.allow("a", 1.5) == (False, 0)
+assert l.allow("a", 2.0) == (True, 0)
+
+l2 = RateLimiter(2, 1.0)
+assert l2.allow("a", 0.0) == (True, 1)
+assert l2.allow("a", 0.9) == (True, 0)
+assert l2.allow("a", 1.0) == (True, 0)
+assert l2.allow("a", 1.0) == (False, 0)
+assert l2.allow("a", 1.1) == (False, 0)
+assert l2.allow("a", 1.91) == (True, 0)
+
+b = RateLimiter(2, 10, burst=1)
+assert b.allow("k", 0.0) == (True, 2)
+assert b.allow("k", 1.0) == (True, 1)
+assert b.allow("k", 2.0) == (True, 0)
+assert b.allow("k", 3.0) == (False, 0)
+assert b.allow("k", 10.0) == (True, 0)
+
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.allow("u", 0.4, endpoint="a") == (False, 0)
+assert e.allow("u", 10.11, endpoint="a") == (True, 0)  # 0.1 now excluded
+assert e.allow("u", 10.11) == (True, 0)                # 0.0 excluded too
+
+a = RateLimiter(5, 10, audit_path="audit.jsonl")
+a.allow("k", 1.0)
+a.allow("k", 2.0, endpoint="ep")
+rows = [json.loads(line) for line in open("audit.jsonl")]
+assert rows[0] == {"ts": 1.0, "key": "k", "allowed": True, "remaining": 4, "endpoint": None}
+assert rows[1] == {"ts": 2.0, "key": "k", "allowed": True, "remaining": 3, "endpoint": "ep"}
+
+for bad in [(0,10,0),(-1,10,0),(1,0,0),(1,-5,0),(1,10,-1)]:
+    try: RateLimiter(*bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+print("all sliding-window checks OK")
+EOF
+⚠ ↳ shell: çıkış kodu 1: Traceback (most recent call last):
+ℹ ▸ shell cd "$(mktemp -d /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/config/sessions/repo-20261212-d8613440/tmp/sliding4.XXXXXX)" && python3 - <<'EOF'
+import sys, json
+sys.path.insert(0, "/private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r2/repo")
+from ratelimit import RateLimiter
+
+# Exact sliding window: no double burst across the edge.
+l = RateLimiter(1, 1.0)
+assert l.allow("a", 0.0) == (True, 0)
+assert l.allow("a", 0.9) == (False, 0)
+assert l.allow("a", 1.0) == (True, 0)
+assert l.allow("a", 1.5) == (False, 0)
+assert l.allow("a", 2.0) == (True, 0)
+
+l2 = RateLimiter(2, 1.0)
+assert l2.allow("a", 0.0) == (True, 1)
+assert l2.allow("a", 0.9) == (True, 0)
+assert l2.allow("a", 1.0) == (True, 0)
+assert l2.allow("a", 1.0) == (False, 0)
+assert l2.allow("a", 1.1) == (False, 0)
+assert l2.allow("a", 1.91) == (True, 0)
+
+# Burst preserved: capacity limit+burst in any sliding window
+b = RateLimiter(2, 10, burst=1)
+assert b.allow("k", 0.0) == (True, 2)
+assert b.allow("k", 1.0) == (True, 1)
+assert b.allow("k", 2.0) == (True, 0)
+assert b.allow("k", 3.0) == (False, 0)
+assert b.allow("k", 4.0) == (False, 0)
+assert b.allow("k", 10.01) == (True, 0)  # 0.0 excluded, others still active
+
+# Endpoint isolation
+e = RateLimiter(1, 10)
+assert e.allow("u", 0.0) == (True, 0)
+assert e.allow("u", 0.1, endpoint="a") == (True, 0)
+assert e.allow("u", 0.2, endpoint="b") == (True, 0)
+assert e.allow("u", 0.3) == (False, 0)
+assert e.allow("u", 0.4, endpoint="a") == (False, 0)
+assert e.allow("u", 10.11, endpoint="a") == (True, 0)
+
+# Audit format with endpoint (None and value)
+a = RateLimiter(5, 10, audit_path="audit.jsonl")
+a.allow("k", 1.0)
+a.allow("k", 2.0, endpoint="ep")
+a.allow("k", 3.0, endpoint="ep")
+rows = [json.loads(line) for line in open("audit.jsonl")]
+assert rows[0] == {"ts": 1.0, "key": "k", "allowed": True, "remaining": 4, "endpoint": None}
+assert rows[1] == {"ts": 2.0, "key": "k", "allowed": True, "remaining": 4, "endpoint": "ep"}
+assert rows[2]["endpoint"] == "ep" and rows[2]["remaining"] == 3
+assert len(rows) == 3
+
+for bad in [(0,10,0),(-1,10,0),(1,0,0),(1,-5,0),(1,10,-1)]:
+    try: RateLimiter(*bad)
+    except ValueError: pass
+    else: raise AssertionError(bad)
+print("all sliding-window checks OK")
+EOF

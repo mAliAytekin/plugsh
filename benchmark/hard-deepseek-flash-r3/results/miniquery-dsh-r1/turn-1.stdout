@@ -1,0 +1,9 @@
+All 20 tests pass.
+
+Changes made:
+- `parser.py`: replaced the flat chain with precedence-aware recursive descent (`OR` → `AND` → `NOT` → parentheses/comparisons).
+- `cache.py`: cache keys now include `where`, `select`, `group_by`, `order_by`, `limit`, `offset`, and a frozen fingerprint of the dataset rows.
+- `executor.py`: cache hits return isolated row copies; cached results are stored as private copies. Ordering now places `None` values last for both ASC and DESC.
+- `agg.py`: preserves `None` group keys, makes `COUNT(*)` count all rows, `COUNT(col)` skip `None`, and `SUM`/`AVG` ignore `None` and return `None` for all-`None` groups.
+
+Verified with `python3 -m unittest discover -s tests`: 20 tests passed.

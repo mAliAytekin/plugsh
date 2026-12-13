@@ -1,0 +1,52 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/config/plugins/skills.json
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/tests
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/tests/test_legacy.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/models.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/storage.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/models.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/worker.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/__init__.py
+ℹ ▸ edit_file
+⚠ ↳ edit_file: Geçersiz araç argümanları: Missing required parameter: path
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/worker.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/worker.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/cli.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/config.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+⚠ ↳ shell: çıkış kodu 1: EE
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ edit_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+⚠ ↳ edit_file: Aranan metin dosyada bulunamadı.
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ write_file
+⚠ ↳ write_file: Geçersiz araç argümanları: Missing required parameter: path
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/tests/test_new_features.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+⚠ ↳ shell: çıkış kodu 1: ..E..

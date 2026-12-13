@@ -1,0 +1,15 @@
+Implemented the sliding-window upgrade and verified it.
+
+**Changes**
+- `ratelimit/limiter.py`:
+  - Exact sliding window: accepted timestamps count only while `now - window_sec < t <= now` (strict lower bound, inclusive upper bound), so requests at the exact boundary expire and cannot double-burst.
+  - `remaining = (limit + burst) - active_count_after_decision` (clamped at 0).
+  - `allow(key, now, endpoint=None)`; endpoint scopes state per `(key, endpoint)` while `None` keeps per-key scoping. Future timestamps are retained but not counted as active.
+  - Audit entries now include `endpoint` alongside `ts`, `key`, `allowed`, `remaining`.
+- `cli.py`: reads optional `"endpoint"` and forwards it to `allow`; output format unchanged.
+
+**Verification** (`python3 -m unittest discover -s tests` → OK) plus functional checks:
+- Boundary behavior: at `now=10.5` with accepts at 1.0 and 2.0, request rejected; at `now=11.0` the 1.0 request is excluded exactly at the boundary.
+- Burst: `limit=1, burst=2` allowed 3 then rejected within a window, and reset after the window passed.
+- Endpoint isolation: `(key,"a")`, `(key,"b")`, and plain `key` tracked independently.
+- Audit JSONL has exactly `ts, key, allowed, remaining, endpoint`; CLI handles events with and without `endpoint`.

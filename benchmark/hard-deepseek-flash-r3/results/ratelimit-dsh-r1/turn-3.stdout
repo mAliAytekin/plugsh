@@ -1,0 +1,16 @@
+Implemented automatic eviction with amortized cleanup.
+
+Changes:
+- `ratelimit/limiter.py`:
+  - Replaced full per-call list scans with a global min-heap `(timestamp, sequence, scope)` plus per-scope timestamp counters.
+  - `_cleanup(now)` pops timestamps `<= now - window_sec`, decrementing counters and deleting scopes once empty — amortized O(log n) per accepted event, no full-dict scans in `allow()`.
+  - Added `active_keys(now)`: cleans up and counts scopes containing a timestamp in `(now - window_sec, now]`.
+  - Added `stats()`: `{"allowed", "denied", "active_keys"}` using the latest `now` seen (0 active keys if no events).
+- `cli.py`: added `--stats`; events are still processed and audited, but per-event output is suppressed and exactly one stats JSON object is printed at the end.
+
+Verification:
+- `python3 -m unittest discover -s tests` → passed.
+- 50,000 unique-key stream: **0.059s**, internal key dict bounded to **10**, `stats()` returned `{"allowed": 50000, "denied": 0, "active_keys": 10}`.
+- Regression checks for sliding boundaries, burst, and endpoint isolation passed.
+- CLI `--stats` check: only one output line `{"allowed":3,"denied":1,"active_keys":1}` while the audit file still received all 4 entries.
+- Prior audit format checks remain valid (`ts`, `key`, `allowed`, `remaining`, `endpoint`).

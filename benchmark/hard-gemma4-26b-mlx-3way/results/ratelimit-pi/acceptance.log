@@ -1,0 +1,21 @@
+
+[sliding_window]
+
+[burst_and_audit]
+
+[memory_eviction]
+Traceback (most recent call last):
+  File "<string>", line 11, in <module>
+    active = rl.active_keys(now)
+             ^^^^^^^^^^^^^^
+AttributeError: 'RateLimiter' object has no attribute 'active_keys'
+
+[cli_stats]
+Traceback (most recent call last):
+  File "<string>", line 16, in <module>
+    assert p.returncode == 0, p.stderr + p.stdout
+           ^^^^^^^^^^^^^^^^^
+AssertionError: usage: cli.py [-h] --limit LIMIT --window WINDOW [--burst BURST]
+              [--audit AUDIT]
+cli.py: error: unrecognized arguments: --stats
+

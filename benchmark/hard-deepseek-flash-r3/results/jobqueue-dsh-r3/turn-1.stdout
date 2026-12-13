@@ -1,0 +1,18 @@
+I'll start by inspecting the repository structure.
+Now I'll refactor the models, retry, storage, queue, worker, and CLI.
+Now the queue and worker:
+Done. Summary of changes:
+
+- **`jobqueue/models.py`**: `make_job` now includes `tenant_id`, `max_attempts`, `base_delay`, `next_run_at`; added `normalize_job` to backfill legacy fields.
+- **`jobqueue/retry.py`**: `next_delay` now computes `min(base_delay * 2**(attempt-1), max_delay)`.
+- **`jobqueue/storage.py`**: `load_state` normalizes legacy jobs on load.
+- **`jobqueue/queue.py`**:
+  - Per-tenant keying `(tenant_id, job_id)` across `enqueue`, `get`, `claim`, `complete`, `fail`, `list_jobs`, `list_dlq`.
+  - `enqueue` stores retry metadata and rejects duplicates among pending/running/dead for the same tenant (done jobs may be re-enqueued).
+  - `claim` filters by tenant and `next_run_at <= now`, ordered by `(created_at, job_id)`.
+  - `fail` applies exponential backoff or moves the job to `dead` with `next_run_at=None`.
+  - `list_dlq` returns dead jobs for a tenant.
+- **`jobqueue/worker.py`**: `run_once` accepts and forwards `tenant_id`.
+- **`cli.py`**: top-level `--tenant`, `--now` for `enqueue`/`claim`/`fail`, `--max-attempts`/`--base-delay` for `enqueue`, and a new `dlq` subcommand.
+
+Verification: `python3 -m unittest discover -s tests` passes (2 tests), plus a focused script covering tenant isolation, backoff timing, DLQ transitions, duplicate rejection, legacy state loading, and tenant-scoped worker execution, and CLI smoke tests for enqueue/claim/fail/dlq.

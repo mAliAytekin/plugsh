@@ -1,0 +1,297 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,36 @@
+ import sys
++import json
++import argparse
++from ratelimit.limiter import RateLimiter
+ 
+-def main(argv=None):
+-    raise NotImplementedError
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--limit", type=int, required=True)
++    parser.add_argument("--window", type=float, required=True)
++    parser.add_argument("--burst", type=int, default=0)
++    parser.add_argument("--audit", type=str)
++    args = parser.parse_args()
+ 
+-if __name__ == '__main__':
+-    sys.exit(main())
++    limiter = RateLimiter(args.limit, args.window, args.burst, args.audit)
++
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            event = json.loads(line)
++            key = event["key"]
++            ts = event["ts"]
++            endpoint = event.get("endpoint")
++            
++            allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++            
++            output = event.copy()
++            output["allowed"] = allowed
++            output["remaining"] = remaining
++            print(json.dumps(output))
++        except (json.JSONDecodeError, KeyError):
++            continue
++
++if __name__ == "__main__":
++    main()
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,10 @@
+-# Implement JSONL audit logging here.
++import json
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+     def record(self, entry):
+-        pass
++        if self.path:
++            with open(self.path, 'a') as f:
++                f.write(json.dumps(entry) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,50 @@
+-# Implement RateLimiter here.
++from .audit import AuditLogger
++from collections import deque
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0 or window_sec <= 0 or burst < 0:
++            raise ValueError("limit and window_sec must be positive, burst must be non-negative")
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        # self.history: dict mapping (key, endpoint) -> deque of timestamps
++        self.history = {}
++        self.logger = AuditLogger(audit_path)
++
++    def allow(self, key, now, endpoint=None):
++        # Create a unique identifier for the rate limit scope
++        scope_key = (str(key), endpoint)
++        
++        # Get the history for this scope
++        if scope_key not in self.history:
++            self.history[scope_key] = deque()
++        
++        timestamps = self.history[scope_key]
++        
++        # Remove timestamps that are outside the current sliding window
++        # Window: (now - window_sec, now]
++        while timestamps and timestamps[0] <= now - self.window_sec:
++            timestamps.popleft()
++            
++        capacity = self.limit + self.burst
++        active_count = len(timestamps)
++        
++        if active_count < capacity:
++            allowed = True
++            timestamps.append(now)
++            new_active_count = active_count + 1
++            remaining = max(0, capacity - new_active_count)
++        else:
++            allowed = False
++            remaining = 0
++            
++        self.logger.record({
++            "ts": float(now),
++            "key": str(key),
++            "endpoint": endpoint,
++            "allowed": allowed,
++            "remaining": remaining
++        })
++            
++        return allowed, remaining
+--- before/tests/test_ratelimit.py
++++ after/tests/test_ratelimit.py
+@@ -0,0 +1,181 @@
++import unittest
++import os
++import json
++import tempfile
++import subprocess
++from ratelimit.limiter import RateLimiter
++
++class TestRateLimiter(unittest.TestCase):
++    def test_invalid_args(self):
++        with self.assertRaises(ValueError):
++            RateLimiter(0, 60)
++        with self.assertRaises(ValueError):
++            RateLimiter(10, 0)
++        with self.assertRaises(ValueError):
++            RateLimiter(10, 60, burst=-1)
++
++    def test_sliding_window_basic(self):
++        # limit=2, window=60, burst=0 -> capacity 2
++        limiter = RateLimiter(limit=2, window_sec=60, burst=0)
++        
++        # t=10: allowed, remaining 1
++        self.assertEqual(limiter.allow("user1", 10), (True, 1))
++        # t=20: allowed, remaining 0
++        self.assertEqual(limiter.allow("user1", 20), (True, 0))
++        # t=30: rejected, remaining 0
++        self.assertEqual(limiter.allow("user1", 30), (False, 0))
++        
++        # t=70: window is (10, 70]. 
++        # At t=70, the window is (10, 70]. 
++        # Wait, the rule is: count accepted requests whose timestamp t satisfies now - window_sec < t <= now.
++        # For t=70, window is (10, 70]. 
++        # The previous accepted timestamps were 10 and 20.
++        # 10 is NOT > 70 - 60 = 10. So 10 is removed.
++        # 20 is > 10. So 20 stays.
++        # active_count = 1 (the one at 20).
++        # capacity = 2.
++        # 1 < 2, so allowed=True, new_active_count=2, remaining=0.
++        
++        # Let's re-verify the logic with the code.
++        # timestamps = [20]
++        # active_count = 1
++        # capacity = 2
++        # allowed = True, timestamps = [20, 70], remaining = 0
++        self.assertEqual(limiter.allow("user1", 70), (True, 0))
++        
++        # t=85: window (25, 85]. 
++        # Timestamps: [20, 70]. 
++        # 20 <= 85-60=25, so 20 is removed.
++        # Timestamps: [70].
++        # active_count = 1.
++        # capacity = 2.
++        # allowed = True, timestamps = [70, 85], remaining = 0.
++        self.assertEqual(limiter.allow("user1", 85), (True, 0))
++
++    def test_sliding_window_burst(self):
++        # limit=2, window=60, burst=1 -> capacity 3
++        limiter = RateLimiter(limit=2, window_sec=60, burst=1)
++        
++        self.assertEqual(limiter.allow("user1", 10), (True, 2))
++        self.assertEqual(limiter.allow("user1", 20), (True, 1))
++        self.assertEqual(limiter.allow("user1", 30), (True, 0))
++        self.assertEqual(limiter.allow("user1", 40), (False, 0))
++        
++        # t=75: window (15, 75]. 
++        # Timestamps: [10, 20, 30].
++        # 10 <= 75-60=15, so 10 is removed.
++        # Timestamps: [20, 30].
++        # active_count = 2.
++        # capacity = 3.
++        # allowed = True, timestamps = [20, 30, 75], remaining = 0.
++        self.assertEqual(limiter.allow("user1", 75), (True, 0))
++
++    def test_endpoint_isolation(self):
++        # limit=1, window=60, burst=0 -> capacity 1
++        limiter = RateLimiter(limit=1, window_sec=60, burst=0)
++        
++        # user1, no endpoint
++        self.assertEqual(limiter.allow("user1", 10), (True, 0))
++        self.assertEqual(limiter.allow("user1", 20), (False, 0))
++        
++        # user1, endpoint 'api'
++        self.assertEqual(limiter.allow("user1", 15, endpoint="api"), (True, 0))
++        self.assertEqual(limiter.allow("user1", 25, endpoint="api"), (False, 0))
++        
++        # user1, endpoint 'web'
++        self.assertEqual(limiter.allow("user1", 30, endpoint="web"), (True, 0))
++
++    def test_audit_log_with_endpoint(self):
++        with tempfile.NamedTemporaryFile(delete=False) as tmp:
++            audit_path = tmp.name
++        
++        try:
++            limiter = RateLimiter(limit=1, window_sec=60, audit_path=audit_path)
++            limiter.allow("user1", 10)
++            limiter.allow("user1", 20, endpoint="api")
++            limiter.allow("user2", 30, endpoint=None)
++
++            with open(audit_path, 'r') as f:
++                lines = f.readlines()
++            
++            self.assertEqual(len(lines), 3)
++            
++            e1 = json.loads(lines[0])
++            self.assertEqual(e1["key"], "user1")
++            self.assertEqual(e1["endpoint"], None)
++            self.assertEqual(e1["ts"], 10.0)
++            self.assertEqual(e1["allowed"], True)
++            self.assertEqual(e1["remaining"], 0)
++
++            e2 = json.loads(lines[1])
++            self.assertEqual(e2["key"], "user1")
++            self.assertEqual(e2["endpoint"], "api")
++            self.assertEqual(e2["ts"], 20.0)
++            self.assertEqual(e2["allowed"], True)
++            self.assertEqual(e2["remaining"], 0)
++
++            e3 = json.loads(lines[2])
++            self.assertEqual(e3["key"], "user2")
++            self.assertEqual(e3["endpoint"], None)
++            self.assertEqual(e3["ts"], 30.0)
++            self.assertEqual(e3["allowed"], True)
++            self.assertEqual(e3["remaining"], 0)
++
++        finally:
++            if os.path.exists(audit_path):
++                os.remove(audit_path)
++
++    def test_cli_with_endpoint(self):
++        input_data = [
++            {"key": "user1", "ts": 10.0},
++            {"key": "user1", "ts": 20.0, "endpoint": "api"},
++            {"key": "user1", "ts": 30.0, "endpoint": "web"},
++            {"key": "user2", "ts": 40.0, "endpoint": None},
++        ]
++        input_str = "\n".join(json.dumps(d) for d in input_data) + "\n"
++        
++        # limit=1, window=60, burst=0
++        cmd = ["python3", "cli.py", "--limit", "1", "--window", "60"]
++        
++        process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
++        stdout, stderr = process.communicate(input=input_str)
++        
++        if stderr:
++            print(f"STDERR: {stderr}")
++
++        output_data = [json.loads(line) for line in stdout.strip().split('\n')]
++        
++        self.assertEqual(len(output_data), 4)
++        
++        # 1st: user1, ts 10, allowed True, remaining 0
++        self.assertEqual(output_data[0]["key"], "user1")
++        self.assertEqual(output_data[0]["ts"], 10.0)
++        self.assertTrue(output_data[0]["allowed"])
++        self.assertEqual(output_data[0]["remaining"], 0)
++
++        # 2nd: user1, ts 20, endpoint api, allowed True, remaining 0
++        self.assertEqual(output_data[1]["key"], "user1")
++        self.assertEqual(output_data[1]["endpoint"], "api")
++        self.assertEqual(output_data[1]["ts"], 20.0)
++        self.assertTrue(output_data[1]["allowed"])
++        self.assertEqual(output_data[1]["remaining"], 0)
++
++        # 3rd: user1, ts 30, endpoint web, allowed True, remaining 0
++        # Wait, if limit=1, then after 1st call, user1 (no endpoint) is at capacity.
++        # But user1 (endpoint web) is a different scope.
++        # So it should be allowed.
++        self.assertEqual(output_data[2]["key"], "user1")
++        self.assertEqual(output_data[2]["endpoint"], "web")
++        self.assertEqual(output_data[2]["ts"], 30.0)
++        self.assertTrue(output_data[2]["allowed"])
++        self.assertEqual(output_data[2]["remaining"], 0)
++
++        # 4th: user2, ts 40, endpoint None, allowed True, remaining 0
++        self.assertEqual(output_data[3]["key"], "user2")
++        self.assertEqual(output_data[3]["endpoint"], None)
++        self.assertEqual(output_data[3]["ts"], 40.0)
++        self.assertTrue(output_data[3]["allowed"])
++        self.assertEqual(output_data[3]["remaining"], 0)
++
++if __name__ == '__main__':
++    unittest.main()

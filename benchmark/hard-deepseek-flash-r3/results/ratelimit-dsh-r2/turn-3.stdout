@@ -1,0 +1,21 @@
+Now I'll add amortized eviction via an expiry heap, plus `active_keys`/`stats`, and the CLI `--stats` flag.
+The 50k run exposed a real bug: key scopes leak when float rounding makes `now - window` compare just below a stored timestamp, so the popped heap entry prunes nothing. I'll make eviction remove the exact timestamp carried by each heap entry instead.
+The remaining 1,000 keys are legitimately active (`window=1s`, 1 event per ms). My assertion was wrong; the bound is `window/interval`. Re-running with correct expectations (and confirming a later `now` fully drains):
+All checks pass. Summary of the fix and verification:
+
+**Changes**
+
+- `ratelimit/limiter.py`
+  - Added a min-heap of `(expiry, seq, scope, timestamp)` with one entry per accepted request. `allow()` calls `_evict(now)` which pops all entries with `expiry <= now` and removes the exact timestamp from its scope; empty scopes are deleted from `_accepted`.
+  - Removal by the exact stored timestamp avoids a float-rounding leak (`now - window` comparing marginally below `ts`), which the 50k run exposed as ~784 orphaned keys.
+  - Eviction is amortized O(log n) per event (each heap entry pushed/popped once), no per-call full-dict scan.
+  - Added `active_keys(now)` (evicts at `now`, counts scopes with a timestamp in `(now - window, now]`) and `stats()` → `{"allowed", "denied", "active_keys"}` using the latest `now` (or 0/empty before any call).
+- `cli.py`: added `--stats`; events are still processed and audited, but only the final stats JSON is printed when set.
+
+**Verification**
+
+- Unit suite: passes.
+- 50,000 unique-key stream: 0.199s (< 2s), peak dict 1,001 keys (≈ `window/interval`), 391 KB peak; advancing `now` drains both dict and heap to zero and reports `active_keys: 0`.
+- Hot-key stream (7 keys, 50k events): dict ≤ 7, heap ≤ 700, `stats` = 7000 allowed / 43000 denied / 7 active.
+- Sliding-window boundary, burst capacity, endpoint isolation, and pre-use stats still behave as before.
+- CLI `--stats --audit`: prints `{"allowed":3,"denied":2,"active_keys":2}` only, writes all 5 audit lines; normal mode still emits per-event output.

@@ -1,0 +1,7 @@
+I have updated the rate limiting logic to use an exact **sliding window** and implemented optional **per-endpoint scoping**.
+
+Key changes include:
+1.  **`ratelimit/limiter.py`**: Switched from fixed-window to sliding window logic, ensuring that only timestamps $t$ where $now - window\_sec < t \le now$ are counted. The `allow` method now accepts an optional `endpoint` and uses a composite key (`(key, endpoint)`) for scope isolation.
+2.  **`cli.py`**: Updated to read the optional `"endpoint"` field from the incoming JSONL event and pass it to the `RateLimiter.allow()` method.
+
+The implementation was verified by running the project tests, which passed successfully.

@@ -1,0 +1,10 @@
+I'll start by inspecting the repository structure and running the tests.
+All 20 tests pass.
+
+Changes:
+- `miniquery/parser.py`: replaced the flat chain with proper precedence layers (`OR` → `AND` → unary `NOT` → parentheses/comparison).
+- `miniquery/cache.py`: cache keys now include every clause plus a dataset token; `get`/`put` store and return isolated row copies.
+- `miniquery/executor.py`: passes a dataset version token (bumped on `register`) into cache keys, returns copies on cache misses, and sorts `None` values last for both ASC and DESC.
+- `miniquery/agg.py`: `COUNT(*)` counts all rows, `COUNT(col)` ignores `None`, `SUM`/`AVG` ignore `None` and return `None` for all-`None` groups, and `GROUP BY` preserves `None` keys.
+
+Verification: `python3 -m unittest discover -s tests` → `Ran 20 tests`, `OK`. Caching remains enabled (repeated queries increment `cache.hits`), with additional checks for precedence, NULL grouping, and re-registration invalidation.

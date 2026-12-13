@@ -1,0 +1,49 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/config/plugins/skills.json
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/audit.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/rules.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/tests/test_basic.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/limiter.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/audit.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/ratelimit/__init__.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r3/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests
+ℹ ▸ shell python3 - <<'PY'
+import json, tempfile, os, subprocess, sys
+from ratelimit.limiter import RateLimiter
+
+p = tempfile.mktemp(dir=os.environ.get("TMPDIR", "."))
+rl = RateLimiter(2, 10, burst=1, audit_path=p)
+print(rl.allow("a", 1.0), rl.allow("a", 2.0), rl.allow("a", 3.0), rl.allow("a", 4.0))
+print(rl.allow("a", 11.0), rl.allow("b", 11.0))
+print(open(p).read().strip().splitlines()[0])
+
+inp = '{"key":"k","ts":1.0}\n{"key":"k","ts":2.0}\n{"key":"k","ts":3.0}\n'
+out = subprocess.run([sys.executable, "cli.py", "--limit", "2", "--window", "10"], input=inp, text=True, capture_output=True, check=True)
+print(out.stdout.strip())
+try:
+    RateLimiter(0, 1)
+except ValueError as e:
+    print("ValueError:", e)
+PY

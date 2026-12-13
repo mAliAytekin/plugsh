@@ -1,0 +1,135 @@
+--- before/miniquery/agg.py
++++ after/miniquery/agg.py
+@@ -9,20 +9,18 @@
+     return None, spec
+ 
+ def compute_agg(fn, col, rows):
++    vals = [r.get(col) for r in rows]
+     if fn == 'COUNT':
+-        # BUG 3a: COUNT(col) counts None values just like COUNT(*)
+-        return len(rows)
+-    vals = [r.get(col) for r in rows]
++        # COUNT(col) counts only non-None values
++        return sum(1 for v in vals if v is not None)
+     if fn == 'SUM':
+-        # BUG 3b: crashes on None or returns 0 for all-None groups
+-        total = 0
+-        for v in vals:
+-            if v is not None:
+-                total += v
+-        return total
++        # Sum ignores None values and returns None if no non-None values
++        nums = [v for v in vals if v is not None]
++        return sum(nums) if nums else None
+     if fn == 'AVG':
++        # Avg ignores None values and returns None if no non-None values
+         nums = [v for v in vals if v is not None]
+-        return sum(nums) / len(nums) if nums else 0
++        return sum(nums) / len(nums) if nums else None
+     if fn == 'MIN':
+         nums = [v for v in vals if v is not None]
+         return min(nums) if nums else None
+@@ -41,17 +39,37 @@
+         groups.setdefault(key, []).append(row)
+ 
+     out = []
+-    for key, group_rows in groups.items():
++    # Use a dictionary to group rows by key, allowing None keys
++    groups = {}
++    for row in rows:
++        key = tuple(row.get(col) for col in group_by)
++        groups.setdefault(key, []).append(row)
++
++    # Sort keys: None values last in both ASC and DESC ordering
++    def sort_key(k):
++        # Assign a high value to None keys so they sort last
++        return (k is None, k)
++
++    sorted_keys = sorted(groups.keys(), key=sort_key)
++
++    for key in sorted_keys:
++        group_rows = groups[key]
+         rec = {}
+-        for col, val in zip(group_by, key):
+-            rec[col] = val
++        # Populate non-aggregated columns
++        for i, col in enumerate(group_by):
++            rec[col] = key[i]
++        
++        # Calculate aggregates
+         for item in select:
+             fn, col = parse_agg_spec(item)
+             if fn is not None:
+                 rec[item] = compute_agg(fn, col, group_rows)
+-            elif col in rec:
+-                rec[col] = rec[col]
++            elif col in group_by:
++                # If the selected column is a grouping column, it's already in rec
++                pass
+             else:
++                # This case should ideally not happen if select only contains grouping columns or aggregates
++                # But for safety, we can assume it's a non-grouped column that should take the first value
+                 rec[col] = group_rows[0].get(col)
+         out.append(rec)
+     return out
+--- before/miniquery/cache.py
++++ after/miniquery/cache.py
+@@ -5,8 +5,8 @@
+         self.misses = 0
+ 
+     def make_key(self, table_name, where=None, select=None, group_by=None, order_by=None, limit=None, offset=0):
+-        # BUG 2: ignores select, group_by, order_by, limit, offset!
+-        return (table_name, where)
++        # Include all query clauses in the key
++        return (table_name, where, select, group_by, order_by, limit, offset)
+ 
+     def get(self, key):
+         if key in self._store:
+--- before/miniquery/parser.py
++++ after/miniquery/parser.py
+@@ -26,20 +26,38 @@
+     # BUG 1: flat left-to-right chain gives AND and OR identical precedence,
+     # and NOT greedily swallows the entire remainder of the expression!
+     def parse_chain(self):
+-        left = self.parse_term()
+-        while self.peek() and self.peek()[0] in ('AND', 'OR'):
++        # Handles OR (lowest precedence)
++        left = self.parse_and()
++        while self.peek() and self.peek()[0] == 'OR':
+             op = self.consume()[0]
+-            right = self.parse_term()
++            right = self.parse_and()
+             left = (op, left, right)
+         return left
+ 
+-    def parse_term(self):
++    def parse_and(self):
++        # Handles AND (medium precedence)
++        left = self.parse_not()
++        while self.peek() and self.peek()[0] == 'AND':
++            op = self.consume()[0]
++            right = self.parse_not()
++            left = (op, left, right)
++        return left
++
++    def parse_not(self):
++        # Handles NOT (high precedence)
++        tok = self.peek()
++        if tok and tok[0] == 'NOT':
++            self.consume('NOT')
++            # NOT applies to the next highest precedence unit (parentheses or comparison)
++            return ('NOT', self.parse_primary())
++        return self.parse_primary()
++        return self.parse_primary()
++
++    def parse_primary(self):
++        # Handles parentheses and comparisons
+         tok = self.peek()
+         if tok is None:
+             raise ValueError('Unexpected end of expression')
+-        if tok[0] == 'NOT':
+-            self.consume('NOT')
+-            return ('NOT', self.parse_chain())
+         if tok[0] == 'LPAREN':
+             self.consume('LPAREN')
+             inner = self.parse_chain()

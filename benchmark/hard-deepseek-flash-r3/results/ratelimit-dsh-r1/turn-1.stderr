@@ -1,0 +1,43 @@
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/ui.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/session.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/llm.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/context.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/identity.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/env-info.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/secret-masker.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/truncate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/prune.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/task-state.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/compact-summary.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/permissions.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/agent.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/loop-guard.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/completion-gate.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/memory.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/vision.json
+Varsayılan ayar dosyası oluşturuldu: /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/config/plugins/skills.json
+ℹ ▸ find_files /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo
+ℹ ▸ list_dir /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/cli.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/limiter.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/audit.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/__init__.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/rules.py
+ℹ ▸ read_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/tests/test_basic.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/audit.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/ratelimit/limiter.py
+ℹ ▸ write_file /private/tmp/dsh-bench-hard-deepseek-flash-r3/runs/ratelimit-dsh-r1/repo/cli.py
+ℹ ▸ shell python3 -m unittest discover -s tests && printf '%s\n' '{"key":"a","ts":1.0}' '{"key":"a","ts":2.0}' '{"key":"a","ts":61.0}' | python3 cli.py --limit 1 --window 60 --burst 1
+ℹ ▸ shell python3 - <<'EOF'
+import json, os, tempfile
+from ratelimit import RateLimiter
+for args in [(0,1),(1,0),(1,1,-1)]:
+    try:
+        RateLimiter(*args); print('FAIL', args)
+    except ValueError: pass
+p = os.path.join(os.environ.get('TMPDIR','/tmp'), 'audit_test.jsonl')
+if os.path.exists(p): os.remove(p)
+r = RateLimiter(1, 10, audit_path=p)
+print(r.allow('k', 0.0), r.allow('k', 1.0), r.allow('k', 10.0))
+print([json.loads(l) for l in open(p)])
+EOF

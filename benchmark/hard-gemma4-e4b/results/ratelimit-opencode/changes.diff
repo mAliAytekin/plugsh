@@ -1,0 +1,265 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,71 @@
++import argparse
+ import sys
++import json
++import time
++from ratelimit.limiter import RateLimiter
+ 
+-def main(argv=None):
+-    raise NotImplementedError
++def main():
++    """
++    Reads JSONL events from stdin, processes them through the RateLimiter,
++    and prints the result as a JSONL event to stdout.
++    """
++    parser = argparse.ArgumentParser(
++        description="Process rate limit events from stdin.",
++        formatter_class=argparse.RawTextHelpFormatter
++    )
++    parser.add_argument("--limit", type=int, required=True, help="Rate limit (max requests per window).")
++    parser.add_argument("--window", type=float, required=True, help="Window size in seconds.")
++    parser.add_argument("--burst", type=int, default=0, help="Burst capacity (optional).")
++    parser.add_argument("--audit", type=str, default=None, help="Path to an audit log file (ignored for stdin processing).")
+ 
+-if __name__ == '__main__':
+-    sys.exit(main())
++    args = parser.parse_args()
++
++    try:
++        # Initialize the rate limiter
++        limiter = RateLimiter(
++            limit=args.limit,
++            window_sec=args.window,
++            burst=args.burst,
++            audit_path=args.audit
++        )
++    except ValueError as e:
++        print(f"Error initializing RateLimiter: {e}", file=sys.stderr)
++        sys.exit(1)
++
++    # Process stdin line by line
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++
++        try:
++            # Input format: {"key": "...", "ts": 1.0, "endpoint": "..."}
++            event = json.loads(line)
++            key = event.get("key")
++            ts = event.get("ts")
++            endpoint = event.get("endpoint") # New optional field
++
++            if key is None or ts is None:
++                print(f"Skipping malformed input line: {line}", file=sys.stderr)
++                continue
++
++            # Simulate the rate limit check, passing the endpoint
++            allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++
++            # Output format: {"key": "...", "ts": 1.0, "allowed": true, "remaining": ...}
++            output_event = {
++                "key": key,
++                "ts": ts,
++                "allowed": allowed,
++                "remaining": remaining,
++                "endpoint": endpoint # Include endpoint in output
++            }
++            print(json.dumps(output_event))
++
++        except json.JSONDecodeError:
++            print(f"Skipping non-JSON line: {line}", file=sys.stderr)
++        except Exception as e:
++            print(f"An unexpected error occurred while processing line: {e}", file=sys.stderr)
++
++if __name__ == "__main__":
++    main()--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,25 @@
+-# Implement JSONL audit logging here.
+-class AuditLogger:
+-    def __init__(self, path=None):
+-        self.path = path
++import json
++import time
++from typing import Optional
+ 
+-    def record(self, entry):
+-        pass
++def log_audit(audit_path: str, key: str, allowed: bool, remaining: int, ts: float, endpoint: Optional[str]) -> None:
++    """
++    Appends a JSON line audit record to the specified file path.
++    """
++    log_entry = {
++        "ts": ts,
++        "key": key,
++        "allowed": allowed,
++        "remaining": remaining,
++        "endpoint": endpoint
++    }
++    try:
++        with open(audit_path, 'a') as f:
++            json.dump(log_entry, f)
++            f.write('\\n')
++    except IOError as e:
++        print(f"Error writing to audit log {audit_path}: {e}")
++
++# Note: The calling module (limiter.py) will handle the actual file opening/closing
++# and passing the necessary parameters. This function is designed to be called
++# with the necessary context.--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,149 @@
+-# Implement RateLimiter here.
++import time
++from typing import Optional, Tuple, Dict, List, Union
++from .audit import log_audit
++
+ class RateLimiter:
+-    def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++    \"\"\"
++    Implements a sliding window rate limiter with optional burst capacity and audit logging.
++    \"\"\"
++    def __init__(self, limit: int, window_sec: float, burst: int = 0, audit_path: Optional[str] = None):
++        \"\"\"
++        Initializes the RateLimiter.
++
++        :param limit: The maximum number of requests allowed in a window.
++        :param window_sec: The duration of the window in seconds.
++        :param burst: The extra capacity allowed above the limit.
++        :param audit_path: Optional path to write audit logs in JSONL format.
++        :raises ValueError: If limit, window_sec, or burst are invalid.
++        \"\"\"
++        if limit <= 0:
++            raise ValueError(\"Limit must be positive.\")
++        if window_sec <= 0:
++            raise ValueError(\"Window seconds must be positive.\")
++        if burst < 0:
++            raise ValueError(\"Burst capacity cannot be negative.\")
++
++        self.limit = limit
++        self.window_sec = window_sec
++        self.burst = burst
++        self.capacity = limit + burst
++        self.audit_path = audit_path
++
++        # State storage: {scope_key: List[float]} where scope_key is key or (key, endpoint)
++        # Stores timestamps of accepted requests within the window.
++        self.state: Dict[Union[str, Tuple[str, str]], List[float]] = {}
++        
++        # Stats tracking
++        self._stats = {"allowed": 0, "denied": 0}
++
++    def _get_scope_key(self, key: str, endpoint: Optional[str]) -> Union[str, Tuple[str, str]]:
++        \"\"\"Determines the unique scope key for rate limiting.\"\"\"
++        if endpoint is None:
++            return key
++        return (key, endpoint)
++
++    def _cleanup_expired_scopes(self, now: float) -> None:
++        \"\"\"
++        Removes scopes from the state dictionary where all recorded timestamps
++        are older than the sliding window.
++        \"\"\"
++        window_start_time = now - self.window_sec
++        keys_to_remove = []
++        
++        for scope_key, timestamps in self.state.items():
++            # Check if the oldest timestamp is outside the window
++            if timestamps and timestamps[0] <= window_start_time:
++                # Since timestamps are appended in increasing order, 
++                # if the first one is expired, we can assume the whole list is expired
++                # if we were using a deque/heap, but since we use a list and filter 
++                # in 'allow', we must check if *any* timestamp remains.
++                
++                # A more robust check: if the latest timestamp is also expired, remove it.
++                # However, since 'allow' already filters the list in place, 
++                # we only need to check if the list is empty after filtering.
++                
++                # Let's re-filter just to check if anything remains.
++                remaining_timestamps = [t for t in timestamps if t > window_start_time]
++                if not remaining_timestamps:
++                    keys_to_remove.append(scope_key)
++                else:
++                    # If some remain, update the state list in place
++                    self.state[scope_key] = remaining_timestamps
++            
++        for key in keys_to_remove:
++            del self.state[key]
++
++
++    def allow(self, key: str, now: float, endpoint: Optional[str] = None) -> Tuple[bool, int]:
++        \"\"\"
++        Checks if a request for the given key/endpoint is allowed within the current sliding window.
++
++        :param key: The unique identifier for the request source.
++        :param now: The current time (timestamp).
++        :param endpoint: Optional endpoint scope.
++        :return: A tuple (allowed: bool, remaining: int).
++        \"\"\"
++        scope_key = self._get_scope_key(key, endpoint)
++
++        if scope_key not in self.state:
++            self.state[scope_key] = []
++
++        timestamps = self.state[scope_key]
++
++        # 1. Clean up old timestamps (Sliding Window logic)
++        window_start_time = now - self.window_sec
++        
++        # Filter in place: keep only timestamps t such that t > window_start_time
++        # This is the core cleanup for the accessed scope.
++        timestamps[:] = [t for t in timestamps if t > window_start_time]
++        
++        current_count = len(timestamps)
++
++        # 2. Determine if the request is allowed
++        allowed = current_count < self.capacity
++        
++        # Calculate remaining capacity *before* decision
++        remaining = self.capacity - current_count
++
++        if allowed:
++            # Consume capacity and record the current timestamp
++            timestamps.append(now)
++            new_count = current_count + 1
++            remaining = self.capacity - new_count
++        else:
++            # Rejected, count remains the same
++            remaining = 0
++
++        # 3. Audit logging
++        if self.audit_path:
++            log_audit(self.audit_path, key, allowed, remaining, now, endpoint)
++
++        # 4. Update internal stats
++        if allowed:
++            self._stats["allowed"] += 1
++        else:
++            self._stats["denied"] += 1
++
++        return allowed, remaining
++
++    def active_keys(self, now: float) -> int:
++        \"\"\"
++        Returns the count of unique scopes (keys/key-endpoint pairs) 
++        that currently have at least one active timestamp in the window.
++        \"\"\"
++        # Run cleanup first to ensure accuracy
++        self._cleanup_expired_scopes(now)
++        return len(self.state)
++
++    def stats(self, now: float) -> Dict[str, int]:
++        \"\"\"
++        Returns the current operational statistics.
++        \"\"\"
++        # Ensure cleanup runs before reporting stats
++        self._cleanup_expired_scopes(now)
++        
++        return {
++            \"allowed\": self._stats[\"allowed\"],
++            \"denied\": self._stats[\"denied\"],
++            \"active_keys\": self.active_keys(now)
++        }

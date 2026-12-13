@@ -1,0 +1,27 @@
+I'll start by exploring the repository structure and running the tests.
+Now I'll fix the parser precedence:
+All 20 tests pass. Let me verify a few edge cases around precedence and cache isolation:
+All fixed, all 20 tests pass.
+
+## Changes
+
+**`miniquery/parser.py`** — Replaced the flat left-to-right chain with proper recursive-descent precedence:
+- `parse_or` → `parse_and` → `parse_not` → `parse_term`/`parse_comparison`
+- Precedence: parentheses > `NOT` > `AND` > `OR`
+- Verified: `a = 1 OR b = 2 AND c = 3` → `OR(a=1, AND(b=2, c=3))`; `NOT a = 1 AND b = 2` → `AND(NOT(a=1), b=2)`.
+
+**`miniquery/agg.py`**
+- `COUNT(*)` counts all rows; `COUNT(col)` counts only non-`None` values.
+- `SUM`/`AVG` ignore `None` and return `None` for all-`None` groups.
+- `GROUP BY` preserves `None` keys instead of dropping them.
+
+**`miniquery/cache.py`**
+- Cache keys now include table name, dataset version, `where`, `select`, `group_by`, `order_by`, `limit`, and `offset`, with stable hashable freezing.
+- `get`/`put` use `copy.deepcopy`, so cached data is isolated from caller mutations.
+- Caching stays enabled; repeated identical queries still increment `hits`.
+
+**`miniquery/executor.py`**
+- `register` bumps a per-table version, included in the cache key, so re-registering invalidates stale entries.
+- `ORDER BY` sorts non-`None` values normally and always places `None` last in both ASC and DESC.
+
+Verified with the full test suite (`Ran 20 tests ... OK`) plus ad-hoc checks for AST shape, cache isolation, hit counting, and `None`-last ordering.

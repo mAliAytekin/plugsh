@@ -1,0 +1,231 @@
+--- before/cli.py
++++ after/cli.py
+@@ -1,7 +1,34 @@
+ import sys
++import json
++import argparse
++from ratelimit import RateLimiter
+ 
+ def main(argv=None):
+-    raise NotImplementedError
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--limit', type=int, required=True)
++    parser.add_argument('--window', type=float, required=True)
++    parser.add_argument('--burst', type=int, default=0)
++    parser.add_argument('--audit', type=str)
++    
++    args = parser.parse_args(argv)
++    
++    limiter = RateLimiter(args.limit, args.window, args.burst, args.audit)
++    
++    for line in sys.stdin:
++        line = line.strip()
++        if not line:
++            continue
++        event = json.loads(line)
++        key = event['key']
++        ts = event.get('ts')
++        endpoint = event.get('endpoint')
++        allowed, remaining = limiter.allow(key, ts, endpoint=endpoint)
++        result = {'key': key, 'ts': ts, 'allowed': allowed, 'remaining': remaining}
++        if endpoint is not None:
++            result['endpoint'] = endpoint
++        else:
++            result['endpoint'] = None
++        print(json.dumps(result))
+ 
+ if __name__ == '__main__':
+     sys.exit(main())
+--- before/ratelimit/audit.py
++++ after/ratelimit/audit.py
+@@ -1,7 +1,16 @@
+-# Implement JSONL audit logging here.
++import json
++
+ class AuditLogger:
+     def __init__(self, path=None):
+         self.path = path
+ 
+-    def record(self, entry):
+-        pass
++    def record(self, ts, key, allowed, remaining, endpoint=None):
++        if self.path:
++            with open(self.path, 'a') as f:
++                f.write(json.dumps({
++                    'ts': ts,
++                    'key': key,
++                    'allowed': allowed,
++                    'remaining': remaining,
++                    'endpoint': endpoint
++                }) + '\n')
+--- before/ratelimit/limiter.py
++++ after/ratelimit/limiter.py
+@@ -1,4 +1,47 @@
+-# Implement RateLimiter here.
++from collections import deque
++from .audit import AuditLogger
++
+ class RateLimiter:
+     def __init__(self, limit, window_sec, burst=0, audit_path=None):
+-        raise NotImplementedError
++        if limit <= 0:
++            raise ValueError("limit must be positive")
++        if window_sec <= 0:
++            raise ValueError("window_sec must be positive")
++        if burst < 0:
++            raise ValueError("burst must be non-negative")
++        
++        self.limit = limit
++        self.window_s = window_sec
++        self.burst = burst
++        self.audit_logger = AuditLogger(audit_path) if audit_path else None
++        self.scopes = {} # (key, endpoint) -> deque of timestamps
++
++    def allow(self, key, now, endpoint=None):
++        scope_key = (key, endpoint)
++        if scope_key not in self.scopes:
++            self.scopes[scope_key] = deque()
++        
++        timestamps = self.scopes[scope_key]
++        
++        # Remove expired timestamps: now - window_sec < t <= now
++        while timestamps and timestamps[0] <= now - self.window_s:
++            timestamps.popleft()
++        
++        capacity = self.limit + self.burst
++        current_count = len(timestamps)
++        
++        allowed = False
++        if current_count < capacity:
++            allowed = True
++            timestamps.append(now)
++            new_count = len(timestamps)
++        else:
++            allowed = False
++            new_count = current_count
++            
++        remaining = capacity - new_count
++        
++        if self.audit_logger:
++            self.audit_logger.record(now, key, allowed, remaining, endpoint)
++            
++        return allowed, remaining
+--- before/tests/test_ratelimit.py
++++ after/tests/test_ratelimit.py
+@@ -0,0 +1,116 @@
++import unittest
++import os
++import json
++import tempfile
++from ratelimit import RateLimiter
++from cli import main
++import io
++import sys
++
++class TestRateLimiter(unittest.TestCase):
++    def test_invalid_params(self):
++        with self.assertRaises(ValueError):
++            RateLimiter(0, 10)
++        with self.assertRaises(ValueError):
++            RateLimiter(10, 0)
++        with self.assertRaises(ValueError):
++            RateLimiter(10, 10, burst=-1)
++
++    def test_sliding_window(self):
++        # Window of 10 seconds. Limit 2, Burst 1 -> Capacity 3
++        limiter = RateLimiter(2, 10, burst=1)
++        
++        # t=5: [5]
++        self.assertEqual(limiter.allow("user1", 5), (True, 2))
++        # t=12: [5, 12]
++        self.assertEqual(limiter.allow("user1", 12), (True, 1))
++        # t=14: [5, 12, 14]
++        self.assertEqual(limiter.allow("user1", 14), (True, 0))
++        
++        # At t=15, window is (5, 15]. 5 is expired.
++        # After popleft: [12, 14]. Count is 2.
++        # Capacity is 3. 2 < 3, so allowed.
++        # New count: [12, 14, 15]. Remaining: 3 - 3 = 0.
++        self.assertEqual(limiter.allow("user1", 15), (True, 0)) # [12, 14, 15]
++        
++        # At t=26, window is (16, 26]. 12, 14, 15 are all expired.
++        # After popleft: []. Count is 0.
++        # Capacity is 3. 0 < 3, so allowed.
++        # New count: [26]. Remaining: 3 - 1 = 2.
++        self.assertEqual(limiter.allow("user1", 26), (True, 2)) # [26]
++
++    def test_endpoint_isolation(self):
++        # Limit 1, Window 10, Burst 0 -> Capacity 1
++        limiter = RateLimiter(1, 10, burst=0)
++        
++        # User1, endpoint A
++        self.assertEqual(limiter.allow("user1", 5, endpoint="A"), (True, 0))
++        self.assertEqual(limiter.allow("user1", 6, endpoint="A"), (False, 0))
++        
++        # User1, endpoint B (should be independent)
++        self.assertEqual(limiter.allow("user1", 7, endpoint="B"), (True, 0))
++        
++        # User1, no endpoint (should be independent)
++        self.assertEqual(limiter.allow("user1", 8, endpoint=None), (True, 0))
++        self.assertEqual(limiter.allow("user1", 9, endpoint=None), (False, 0))
++
++    def test_audit_log_fixed(self):
++        with tempfile.NamedTemporaryFile(delete=False) as tmp:
++            audit_path = tmp.name
++        
++        try:
++            limiter = RateLimiter(2, 10, burst=1, audit_path=audit_path)
++            limiter.allow("user1", 5, endpoint="A")
++            limiter.allow("user1", 6, endpoint="A")
++            
++            with open(audit_path, 'r') as f:
++                lines = f.readlines()
++            
++            self.assertEqual(len(lines), 2)
++            
++            l1 = json.loads(lines[0])
++            self.assertEqual(l1['ts'], 5)
++            self.assertEqual(l1['key'], 'user1')
++            self.assertEqual(l1['endpoint'], 'A')
++            self.assertTrue(l1['allowed'])
++            self.assertEqual(l1['remaining'], 2) # 3 - 1 = 2
++
++            l2 = json.loads(lines[1])
++            self.assertEqual(l2['ts'], 6)
++            self.assertEqual(l2['key'], 'user1')
++            self.assertEqual(l2['endpoint'], 'A')
++            self.assertTrue(l2['allowed'])
++            self.assertEqual(l2['remaining'], 1) # 3 - 2 = 1
++
++        finally:
++            if os.path.exists(audit_path):
++                os.remove(audit_path)
++
++class TestCLI(unittest.TestCase):
++    def test_cli_flow(self):
++        # Mock stdin
++        input_data = '{"key": "user1", "ts": 5, "endpoint": "A"}\n{"key": "user1", "ts": 6, "endpoint": "A"}\n'
++        sys.stdin = io.StringIO(input_data)
++        
++        from contextlib import redirect_stdout
++        f = io.StringIO()
++        with redirect_stdout(f):
++            main(['--limit', '2', '--window', '10', '--burst', '1'])
++        
++        output = f.getvalue().strip().split('\n')
++        self.assertEqual(len(output), 2)
++        
++        l1 = json.loads(output[0])
++        self.assertEqual(l1['key'], 'user1')
++        self.assertEqual(l1['endpoint'], 'A')
++        self.assertTrue(l1['allowed'])
++        self.assertEqual(l1['remaining'], 2)
++
++        l2 = json.loads(output[1])
++        self.assertEqual(l2['key'], 'user1')
++        self.assertEqual(l2['endpoint'], 'A')
++        self.assertTrue(l2['allowed'])
++        self.assertEqual(l2['remaining'], 1)
++
++if __name__ == '__main__':
++    unittest.main()

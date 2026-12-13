@@ -1,0 +1,32 @@
+
+[legacy]
+Traceback (most recent call last):
+  File "<string>", line 5, in <module>
+    assert p.returncode == 0, p.stdout + p.stderr
+           ^^^^^^^^^^^^^^^^^
+AssertionError: ..E..
+======================================================================
+ERROR: test_exponential_backoff_and_dlq (test_new_features.NewFeatureTests.test_exponential_backoff_and_dlq)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/tests/test_new_features.py", line 42, in test_exponential_backoff_and_dlq
+    q.fail('j1', 'error1', now=10.0, tenant_id='t1')
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/queue.py", line 67, in fail
+    job['next_run_at'] = now + next_delay(job['attempts'], job['base_delay'])
+                               ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/dsh-bench-hard-gemma4-26b-mlx-3way-r1/runs/jobqueue-dsh/repo/jobqueue/retry.py", line 5, in next_delay
+    raise ValueError('attempt must be >= 1')
+ValueError: attempt must be >= 1
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.003s
+
+FAILED (errors=1)
+
+
+[isolation]
+
+[retry_dlq]
+
+[cli_persistence]
