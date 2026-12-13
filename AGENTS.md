@@ -17,7 +17,7 @@ Bu dosya, bu repoda çalışan kodlama ajanları (Codex, Claude Code ve diğerle
 3. `docs/architecture.md` ve `docs/concepts.md`
 4. O an üzerinde çalışılan fazla ilgili belgeler: `harness.md`, `context-engineering.md`, `llm.md`, `plugin-api.md`, `config.md`, `tech-notes.md`
 
-`project_definition.md` aynı mimarinin İngilizce özetidir; kural içermez.
+`guides/project_definition.md` aynı mimarinin İngilizce özetidir; kural içermez.
 
 Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çelişkiyi kullanıcıya da bildir.
 

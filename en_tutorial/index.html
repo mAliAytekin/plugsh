@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dsh — Interactive Harness Architecture &amp; Developer Guide</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="brand-badge">dsh</span>
+          <div>
+            <div>dev-shell-harness</div>
+            <div class="brand-sub">Interactive Guide</div>
+          </div>
+        </div>
+        <button class="theme-btn" id="themeToggle" type="button" title="Toggle theme">☀︎ Light</button>
+      </div>
+
+      <nav aria-label="Sections">
+        <div class="nav-group-label">Fundamentals &amp; Architecture</div>
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="#overview"><span class="nav-num">01</span>Overview &amp; Layers</a></li>
+          <li><a class="nav-link" href="#concepts"><span class="nav-num">02</span>Concepts &amp; Permissions</a></li>
+          <li><a class="nav-link" href="#loop"><span class="nav-num">03</span>Agent Loop (Simulator)</a></li>
+          <li><a class="nav-link" href="#context"><span class="nav-num">04</span>KV Cache &amp; Context</a></li>
+        </ul>
+
+        <div class="nav-group-label" style="margin-top:14px;">Extensibility &amp; Reference</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#extend"><span class="nav-num">05</span>Plugins, Skills, Agents &amp; MCP</a></li>
+          <li><a class="nav-link" href="#commands"><span class="nav-num">06</span>Commands &amp; CLI Reference</a></li>
+          <li><a class="nav-link" href="#compare"><span class="nav-num">07</span>Harness Comparison</a></li>
+          <li><a class="nav-link" href="#quiz"><span class="nav-num">08</span>Quick Quiz</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-stats">
+        <div><strong>Terminal-Bench 2.1:</strong> 65/89 (73.03%)</div>
+        <div><strong>KV Cache Hit:</strong> 98.51% (176.6M tok)</div>
+        <div><strong>Cold-start (-p):</strong> 76.4 ms</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Hero -->
+      <header class="hero" id="overview">
+        <div class="hero-eyebrow">TypeScript · Bun · Cordis v4 · Single Binary</div>
+        <h1>How <code>dev-shell-harness</code> (<code>dsh</code>) Works</h1>
+        <p>
+          <code>dsh</code> is a micro-kernel CLI coding agent (harness) built around the philosophy <strong>"Everything is a plugin."</strong>
+          In this interactive guide, click through the architecture layers, step through the live agent loop simulator, test the fail-closed permission engine, and scaffold your own plugin, skill, subagent, or MCP server.
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val green">65 / 89</div>
+            <div class="kpi-lbl">Terminal-Bench 2.1 (73.03%)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val accent">98.51%</div>
+            <div class="kpi-lbl">KV Cache Hit Rate (D-85/D-89)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val purple">76.4 ms</div>
+            <div class="kpi-lbl">Compiled <code>-p</code> cold start</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">0 I/O</div>
+            <div class="kpi-lbl">No fs/net/shell in <code>src/core/</code></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Video Explainer -->
+      <section id="video">
+        <div class="section-head">
+          <span class="section-tag">VIDEO WALKTHROUGH</span>
+          <h2>Architecture &amp; End-to-End Code Review (<code>/review</code>)</h2>
+        </div>
+        <p class="lead">
+          Watch the narrated walkthrough covering the 4-layer micro-kernel architecture and how a concrete code review task (<code>--profile=review</code> + isolated <code>reviewer</code> subagent + parallel reads + <code>TurnLedger</code> + KV cache protection) executes end to end.
+        </p>
+        <div class="card" style="padding:14px;">
+          <video controls preload="metadata" style="width:100%;border-radius:10px;display:block;background:#0b0f17;" src="en_dsh-architecture-and-code-review.mp4">
+            Your browser does not support HTML5 video. <a href="en_dsh-architecture-and-code-review.mp4">Download video</a>.
+          </video>
+        </div>
+      </section>
+
+      <!-- 01. Architecture -->
+      <section id="arch">
+        <div class="section-head">
+          <span class="section-tag">01 · ARCHITECTURE</span>
+          <h2>4-Layer Micro-Kernel &amp; Boot Sequence</h2>
+        </div>
+        <p class="lead">
+          Click any layer or service below to inspect its exact source file, strict isolation boundary, and hot-unload (<code>/plugins off</code>) lifecycle.
+        </p>
+
+        <div class="arch-grid">
+          <div class="arch-stack" id="archStack">
+            <div class="arch-layer selected" data-layer="bootstrap">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Layer 4 · Bootstrap &amp; CLI</span>
+                <span class="pill blue">src/index.ts</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="parseArgs">parseArgs()</button>
+                <button class="chip" type="button" data-service="projectTrust">Project Trust</button>
+                <button class="chip" type="button" data-service="bootOrder">8-Step Boot Order</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="plugins">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Layer 3 · Plugins &amp; Dynamic Loaders</span>
+                <span class="pill green">src/plugins/ + .dsh/*</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="agentLoop">agent-loop</button>
+                <button class="chip" type="button" data-service="turnHooks">loop-guard · completion-gate</button>
+                <button class="chip" type="button" data-service="contextPlugins">context/* (KV Pipeline)</button>
+                <button class="chip" type="button" data-service="permissions">permissions (Fail-Closed)</button>
+                <button class="chip" type="button" data-service="toolsBase">tools-base</button>
+                <button class="chip" type="button" data-service="llmProviders">llm/* + router</button>
+                <button class="chip" type="button" data-service="loaders">loaders/* (ext, skills, mcp)</button>
+                <button class="chip" type="button" data-service="watchers">watch · web · notify · store</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="core">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Layer 2 · Isolated Pure Core</span>
+                <span class="pill amber">src/core/ · ZERO I/O</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="coreTools">ctx.tools</button>
+                <button class="chip" type="button" data-service="coreLlm">ctx.llm</button>
+                <button class="chip" type="button" data-service="coreSecrets">ctx.secrets</button>
+                <button class="chip" type="button" data-service="coreSession">ctx.session / tmp / config</button>
+                <button class="chip" type="button" data-service="corePlugins">ctx.plugins / agents / commands</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="cordis">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Layer 1 · Cordis v4 Micro-Kernel</span>
+                <span class="pill purple">Context · Service · Fiber · effect</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="cordisEffect">ctx.effect() Auto Cleanup</button>
+                <button class="chip" type="button" data-service="cordisInject">inject &amp; Hot-Reload</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector" id="archInspector"></div>
+        </div>
+
+        <div class="callout warn" style="margin-top:18px;">
+          <strong>5 Unbreakable Architectural Invariants:</strong>
+          (1) <code>src/core/</code> never imports <code>node:fs</code>, <code>child_process</code>, HTTP, or terminal I/O.
+          (2) Code never hardcodes model names; it declares <code>needs</code>/<code>prefer</code> and lets <code>router</code> decide.
+          (3) <code>ctx.ui</code> is the sole owner of terminal input (no plugin reads <code>process.stdin</code>).
+          (4) Secrets (<code>identity.json</code>, API keys) register with <code>ctx.secrets</code> and never leak into prompts, logs, or tmp files.
+          (5) Every registration runs inside <code>ctx.effect</code>, so <code>/plugins off</code> unloads cleanly with zero leaks.
+        </div>
+      </section>
+
+      <!-- 02. Concepts & Permissions -->
+      <section id="concepts">
+        <div class="section-head">
+          <span class="section-tag">02 · CONCEPTS &amp; AUTHORITY</span>
+          <h2>Kitchen Analogy, Decision Wizard &amp; Permission Simulator</h2>
+        </div>
+        <p class="lead">
+          Every primitive in <code>dsh</code> is separated by two questions: <strong>Who triggers it?</strong> (model, user, or timer) and <strong>Where does it run?</strong> (main conversation or isolated store).
+        </p>
+
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Concept</th>
+                <th>Kitchen Analogy</th>
+                <th>Triggered By</th>
+                <th>Runs Where</th>
+                <th>Impact on Main Context</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tool</strong></td>
+                <td>Knife: chef uses it and sees the result immediately</td>
+                <td>Model</td>
+                <td>Main conversation</td>
+                <td>Result enters main history (secret-masked &amp; truncated)</td>
+              </tr>
+              <tr>
+                <td><strong>Subagent</strong></td>
+                <td>Sous-chef in the side room: works on their own bench, brings back the finished dish</td>
+                <td>Model (<code>task</code>), command, or <code>@name</code></td>
+                <td>Isolated memory store</td>
+                <td><strong>Only the final report</strong> enters main context (reading 30 files never bloats main chat)</td>
+              </tr>
+              <tr>
+                <td><strong>Primary Agent (Mode)</strong></td>
+                <td>Chef's working mode: <code>plan</code> (read-only) ↔ <code>build</code> (edit &amp; run)</td>
+                <td>User (<code>/mode</code>, Shift+Tab)</td>
+                <td>Main conversation</td>
+                <td>Swaps system prompt &amp; tool subset while keeping conversation history</td>
+              </tr>
+              <tr>
+                <td><strong>Command</strong></td>
+                <td>Menu button: template, TS code, or subagent launcher</td>
+                <td>User (<code>/name</code>)</td>
+                <td>Depends on type</td>
+                <td>Template: user message; Code: UI/state; Agent: isolated report</td>
+              </tr>
+              <tr>
+                <td><strong>Skill</strong></td>
+                <td>Recipe book on the shelf: opened only when needed</td>
+                <td>Model (<code>skill</code> tool)</td>
+                <td>Runs no code</td>
+                <td>Only name + one-line description sits in prompt; full body loads on demand</td>
+              </tr>
+              <tr>
+                <td><strong>Watcher</strong></td>
+                <td>Oven timer: rings in the background while you work</td>
+                <td>Timer (<code>ctx.watch</code>)</td>
+                <td>Outside agent loop</td>
+                <td>Zero context impact; sends notifications (<code>ctx.notify</code>) &amp; serves web UI (<code>ctx.web</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Plugin</strong></td>
+                <td>Equipment crate: bundles any combination of the above</td>
+                <td>Profile / <code>/plugins on</code></td>
+                <td>Cordis Fiber</td>
+                <td>Container; disabling it cleanly drops every registration it made</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px;">
+          <div class="card">
+            <h3 style="margin-top:0;">Which One Should I Build? (Decision Wizard)</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+              Pick what you want to achieve and see the exact <code>dsh</code> primitive and file path to use:
+            </p>
+            <div class="wizard-box">
+              <div class="field">
+                <label for="wizNeed">What do you want to build?</label>
+                <select id="wizNeed">
+                  <option value="skill">Teach team conventions or a long runbook to the model only when relevant</option>
+                  <option value="tool">Add a fast single-step operation returning a concise result directly to the model</option>
+                  <option value="subagent">Offload multi-file inspection/auditing without bloating the main conversation</option>
+                  <option value="cmd">Give the user a /slash shortcut for a recurring prompt or subagent</option>
+                  <option value="watcher">Run periodic background checks (Grafana, CI, inbox) and notify proactively</option>
+                  <option value="plugin">Bundle custom TypeScript tools, slash commands, a local web UI, and config together</option>
+                  <option value="mcp">Attach tools from an existing external stdio MCP server without writing code</option>
+                </select>
+              </div>
+              <div class="wizard-result" id="wizardResult"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top:0;">Three-Layer Authority Intersection</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+              For any tool call to execute, it must pass <strong>all three</strong> layers in sequence:
+            </p>
+            <pre><code>Effective Tools = Profile Policy
+                ∩ Active Mode (plan / build)
+                ∩ Permission Gate (fail-closed)</code></pre>
+            <ul style="font-size:13.5px;color:var(--text-muted);padding-left:18px;margin-top:12px;">
+              <li><strong>Profile (<code>--profile</code>):</strong> Hard boundary. The <code>review</code> profile only allows <code>tags: [read]</code>; even switching to <code>/mode build</code> cannot unlock write tools.</li>
+              <li><strong>Mode (<code>/mode</code>):</strong> Switches instantly mid-conversation (<code>plan</code> ↔ <code>build</code>).</li>
+              <li><strong>Permissions (<code>permissions</code>):</strong> Required plugin, cannot be disabled. If it fails to load, every non-<code>read</code> tool is rejected even with <code>--yes</code> (<strong>D-63 Fail-Closed</strong>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Permissions Simulator -->
+        <div class="card">
+          <h3 style="margin-top:0;">Live Authority &amp; Permission Gate Simulator</h3>
+          <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+            Change the profile, active mode, tool call, and execution mode to watch <code>dsh</code>'s 7-step rule chain (<code>deny → tmp → autoApproveTags → allow → --yes → prompt</code>) evaluate in real time.
+          </p>
+          <div class="perm-controls">
+            <div class="field">
+              <label for="permProfile">Profile</label>
+              <select id="permProfile">
+                <option value="default">default (all tags)</option>
+                <option value="review">review (tags: [read] only)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permMode">Active Mode</label>
+              <select id="permMode">
+                <option value="build">build (all tools)</option>
+                <option value="plan">plan (read-only)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permCall">Tool Call</label>
+              <select id="permCall">
+                <option value="read_src">read_file: src/index.ts [read]</option>
+                <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
+                <option value="write_tmp">write_file: ~/.dsh/sessions/.../tmp/a.py [write]</option>
+                <option value="edit_src">edit_file: src/app.ts [write]</option>
+                <option value="shell_git">shell: git status [exec]</option>
+                <option value="shell_pipe">shell: git status &amp;&amp; rm -rf /tmp/x [exec]</option>
+                <option value="task_exp">task: explorer [agent]</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permModeRun">Run Mode</label>
+              <select id="permModeRun">
+                <option value="interactive">Interactive REPL</option>
+                <option value="yes">Non-interactive (-p --yes)</option>
+                <option value="noninteractive">Non-interactive (-p, no --yes)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="perm-steps" id="permSteps"></div>
+        </div>
+      </section>
+
+      <!-- 03. Agent Loop Simulator -->
+      <section id="loop">
+        <div class="section-head">
+          <span class="section-tag">03 · ALGORITHM</span>
+          <h2>Interactive Agent Loop (<code>runLoop</code>) Simulator</h2>
+        </div>
+        <p class="lead">
+          Pick one of 4 real scenarios and step through <code>src/plugins/agent-loop.ts</code>. Watch pseudocode lines light up alongside live <code>TurnLedger</code> metrics (<code>epoch</code>, <code>stuck</code>), KV cache hit rate, and <code>log.jsonl</code> entries.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:12px;">
+            <div class="btn-row" id="scenarioBtns">
+              <button class="btn active" type="button" data-scenario="healthy">1. Parallel Read + Fix (D-80)</button>
+              <button class="btn" type="button" data-scenario="loopguard">2. loop-guard &amp; loop-break (D-77/D-88)</button>
+              <button class="btn" type="button" data-scenario="gate">3. completion-gate Nudge (D-78)</button>
+              <button class="btn" type="button" data-scenario="kvcache">4. KV Cache &amp; task-state (D-85/D-89)</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn" id="simPrev" type="button">← Prev</button>
+              <button class="btn primary" id="simNext" type="button">Next Step →</button>
+              <button class="btn" id="simPlay" type="button">▶ Play</button>
+              <button class="btn" id="simReset" type="button">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="pseudo-box" id="pseudoBox"></div>
+
+            <div class="sim-state">
+              <div class="step-narration" id="simNarration"></div>
+
+              <div class="ledger-box">
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;">
+                  Live TurnLedger &amp; Cache State
+                </div>
+                <div class="ledger-metrics">
+                  <div class="metric-mini">
+                    <span>Step / Epoch</span>
+                    <strong id="simStepEpoch">0 / 0</strong>
+                  </div>
+                  <div class="metric-mini">
+                    <span>Stuck Score</span>
+                    <strong id="simStuck">0</strong>
+                  </div>
+                  <div class="metric-mini">
+                    <span>KV Cache Hit</span>
+                    <strong id="simCache" style="color:var(--green);">—</strong>
+                  </div>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-muted);">
+                  <strong>Changed Files:</strong> <span id="simChanged">none</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">
+                  <strong>Active Tools:</strong> <span id="simTools">all (read, write, exec, task)</span>
+                </div>
+              </div>
+
+              <div>
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;">
+                  Session Log (<code>log.jsonl</code>)
+                </div>
+                <div class="log-feed" id="simLogs"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. Context Engineering & KV Cache -->
+      <section id="context">
+        <div class="section-head">
+          <span class="section-tag">04 · CONTEXT ENGINEERING</span>
+          <h2>Why 98.51% KV Cache Hit Rate? (<code>D-85</code> &amp; <code>D-89</code>)</h2>
+        </div>
+        <p class="lead">
+          <code>dsh</code> never mutates persistent <code>history</code> in place. Before every LLM request it constructs a read-only <strong>request view (<code>view</code>)</strong>. Toggle below to compare the old approach against <code>D-89</code>.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
+            <div class="btn-row">
+              <button class="btn active" id="kvBtnAfter" type="button">✓ After D-89 (Current dsh)</button>
+              <button class="btn" id="kvBtnBefore" type="button">✗ Old Approach (Synthetic user Msg)</button>
+            </div>
+            <span class="pill green" id="kvBadge">KV Cache Hit: 98.5% · 0 resets</span>
+          </div>
+
+          <div id="kvExplanation" style="font-size:14px;color:var(--text-muted);margin-bottom:10px;"></div>
+          <div class="msg-stream" id="kvStream"></div>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px;">
+          <div class="card">
+            <h3 style="margin-top:0;">1. <code>tool-result</code> Stage</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              <code>secret-masker</code> (order 5) masks known secrets first. Then <code>truncate</code> keeps head + tail (tail-weighted for shell) and writes the <strong>full raw output to session <code>ctx.tmp</code></strong>.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">2. <code>prepare</code> Stage</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              Operates only on the outgoing request view: <code>prune</code> replaces old huge outputs with one-line summaries pointing to tmp files; <code>vision</code> keeps the last 3 tool images; <code>task-state</code> attaches to the trailing <code>tool</code> message only when stuck.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">3. <code>overflow</code> &amp; <code>compact</code></h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              When token estimate reaches <code>compactAt</code>, <code>compact-summary</code> writes a task-oriented summary (goal, failed attempts, changed files, next step) tagged <code>origin: 'harness'</code>. Fully reversible via <code>/compact undo</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. Extensibility & Code Generator -->
+      <section id="extend">
+        <div class="section-head">
+          <span class="section-tag">05 · EXTENSIBILITY</span>
+          <h2>How to Add a Plugin, Skill, Agent, Command, or MCP Server</h2>
+        </div>
+        <p class="lead">
+          Select a tab and customize the name &amp; description to generate copy-ready code with the exact target path under <code>./.dsh/</code> or <code>~/.dsh/</code>.
+        </p>
+
+        <div class="card">
+          <div class="tabs" id="extTabs">
+            <button class="btn active" type="button" data-ext="plugin">External Plugin (.dsh/ext/*.ts)</button>
+            <button class="btn" type="button" data-ext="skill">Skill (SKILL.md)</button>
+            <button class="btn" type="button" data-ext="agent">Markdown Agent (.dsh/agents/*.md)</button>
+            <button class="btn" type="button" data-ext="command">Markdown Command (.dsh/commands/*.md)</button>
+            <button class="btn" type="button" data-ext="mcp">MCP Server (mcp.json)</button>
+            <button class="btn" type="button" data-ext="watcher">Watcher &amp; Web Plugin</button>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="field">
+              <label for="extName">Name (kebab-case)</label>
+              <input id="extName" type="text" value="release-helper">
+            </div>
+            <div class="field">
+              <label for="extDesc">Short Description</label>
+              <input id="extDesc" type="text" value="Automates release notes and changelog verification">
+            </div>
+          </div>
+
+          <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
+
+          <div class="code-header">
+            <span id="extFilePath">~/.dsh/ext/release-helper.ts</span>
+            <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Copy</button>
+          </div>
+          <pre><code id="extCode"></code></pre>
+        </div>
+
+        <div class="callout good" style="margin-top:16px;">
+          <strong>Security &amp; Precedence Rule:</strong>
+          Project-local <code>./.dsh/</code> definitions override global <code>~/.dsh/</code> entries of the same name (except <code>identity.json</code>, which is strictly global). Project code plugins (<code>.dsh/ext/*.ts</code>) and <code>mcp.json</code> require <strong>SHA-256 hash approval</strong>; if a single byte changes, <code>dsh</code> re-prompts before loading.
+        </div>
+      </section>
+
+      <!-- 06. Commands & CLI Reference -->
+      <section id="commands">
+        <div class="section-head">
+          <span class="section-tag">06 · COMMANDS &amp; CLI</span>
+          <h2>CLI Flags, 21 Built-in Slash Commands &amp; Ctrl+C</h2>
+        </div>
+        <p class="lead">
+          Search or filter all CLI flags and built-in slash commands below.
+        </p>
+
+        <div class="card" style="margin-bottom:18px;">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:12px;">
+            <div style="flex:1;min-width:220px;max-width:380px;">
+              <input id="cmdSearch" type="text" placeholder="Search commands or flags (e.g., compact, skill, resume, watch)...">
+            </div>
+            <div class="btn-row" id="cmdCats">
+              <button class="btn active" type="button" data-cat="all">All</button>
+              <button class="btn" type="button" data-cat="cli">CLI Flags</button>
+              <button class="btn" type="button" data-cat="session">Session &amp; Context</button>
+              <button class="btn" type="button" data-cat="control">Mode, Model &amp; Plugins</button>
+              <button class="btn" type="button" data-cat="tools">Skills, Memory &amp; Tools</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:240px;">Command / Flag</th>
+                  <th style="width:120px;">Category</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody id="cmdTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Ctrl+C &amp; Crash Resilience (<code>D-47</code> / <code>D-56</code>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>State</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>While model is streaming</strong></td>
+                  <td>Aborts the stream; partial text is saved to history and <code>log.jsonl</code> with an interruption marker.</td>
+                </tr>
+                <tr>
+                  <td><strong>While a tool is running</strong></td>
+                  <td>Propagates <code>AbortSignal</code> and terminates the shell process tree; appends <code>[cancelled by the user]</code> for every unanswered <code>tool_call</code> so provider history stays valid.</td>
+                </tr>
+                <tr>
+                  <td><strong>If the process crashes</strong></td>
+                  <td>Because <code>tool-start</code> is fsynced before execution, <code>dsh --resume</code> repairs any truncated tail line and inserts an "unknown result" placeholder so the model can verify state.</td>
+                </tr>
+                <tr>
+                  <td><strong>Idle at prompt</strong></td>
+                  <td>Clears non-empty input; if empty, warns on first press and exits cleanly on a second press within 1.5s.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. Comparison & Terminal-Bench 2.1 -->
+      <section id="compare">
+        <div class="section-head">
+          <span class="section-tag">07 · COMPARISON &amp; BENCHMARKS</span>
+          <h2>How <code>dsh</code> Differs from Other Harnesses &amp; Terminal-Bench 2.1</h2>
+        </div>
+        <p class="lead">
+          Standing on the official 89-task <strong>Terminal-Bench 2.1</strong> benchmark using the same model (<code>deepseek-flash</code>, <code>reasoning_effort=max</code>) and methodological differences:
+        </p>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-top:0;">Terminal-Bench 2.1 (89 Tasks · <code>pass@1</code> · DeepSeek V4 Flash)</h3>
+          <div class="bar-list" id="benchBars"></div>
+          <p style="font-size:12.5px;color:var(--text-dim);margin:14px 0 0;">
+            * Codex CLI, Apache Maka, Pi, DeepSeek reference harness, and OpenCode baselines come from Apache Maka's published 9-arm evaluation (<code>terminal-bench-2.1-deepseek-v4-flash-nine-arm.md</code>); <code>dsh</code> is our 89/89 local Docker run (<code>benchmark/en_terminal-bench-2.1.md</code>).
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dimension</th>
+                <th>Pi</th>
+                <th>OpenCode</th>
+                <th><code>dsh</code> (This Repo)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Design Philosophy</strong></td>
+                <td>Radical minimalism (4 core tools, &lt;1k-token system prompt)</td>
+                <td>Feature-rich monolithic coding agent</td>
+                <td><strong>Micro-kernel + hot-unloadable plugins</strong> (every policy is a separate plugin)</td>
+              </tr>
+              <tr>
+                <td><strong>KV Cache Strategy</strong></td>
+                <td>Naturally high via minimal history</td>
+                <td>Heavier system prompt + tool definitions (~3× input tokens)</td>
+                <td><strong>View/history split + <code>D-89</code> trailing-tool injection (98.51% hit)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Loop Protection</strong></td>
+                <td>Lightweight / model-driven</td>
+                <td>Step &amp; context caps</td>
+                <td><strong>Workspace-fingerprinted <code>TurnLedger</code> + <code>loop-guard</code> + <code>loop-break</code></strong></td>
+              </tr>
+              <tr>
+                <td><strong>Completion Verification</strong></td>
+                <td>None</td>
+                <td>Prompt guidance</td>
+                <td><strong>Evidence-based <code>completion-gate</code> (<code>beforeFinish</code> hook)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Security &amp; Secrets</strong></td>
+                <td>Basic workspace scope</td>
+                <td>Project permissions</td>
+                <td><strong>Fail-closed <code>permissions</code> + <code>ctx.secrets</code> + <code>identity.json</code> + SHA-256 ext approval</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Extensibility</strong></td>
+                <td>Lightweight extensions/skills</td>
+                <td>MCP + custom commands</td>
+                <td><strong>Runtime <code>.dsh/ext/*.ts</code> inside single binary + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 08. Interactive Quiz -->
+      <section id="quiz">
+        <div class="section-head">
+          <span class="section-tag">08 · KNOWLEDGE CHECK</span>
+          <h2>5-Question Quick Comprehension Quiz</h2>
+        </div>
+        <p class="lead">
+          Verify your grasp of <code>dsh</code>'s core architectural invariants. Instant explanations appear after each pick.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
+            <strong id="quizScore">Score: 0 / 5</strong>
+            <button class="btn" id="quizReset" type="button">↺ Reset Quiz</button>
+          </div>
+          <div class="quiz-card" id="quizContainer"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

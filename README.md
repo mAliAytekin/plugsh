@@ -1,5 +1,7 @@
 # `dsh` — Eklenti Tabanlı CLI Kodlama Ajanı (Harness)
 
+**Türkçe** · [English](en_README.md)
+
 **"Everything is a plugin."**  
 TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile geliştirilmiş, tek dosyalık binary olarak paketlenebilen çapraz platform (macOS / Linux / Windows) CLI kodlama ajanı.
 
@@ -130,9 +132,32 @@ Tüm global (`~/.dsh` veya `$DSH_HOME`) ve proje (`.dsh/`) dizin yolları tek me
 | `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | `/skills new\|add`, Dashboard veya dosya ekleme ile |
 | `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | `/remember` kullanıldığında ve global kimlik dosyası oluşturulduğunda |
 
+## Benchmark & Terminal-Bench 2.1
+
+Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pass@1`)** benchmark'ında aynı model (`deepseek-flash`, `reasoning_effort=max`) ile `dsh` ve yayınlanan diğer harness sonuçları:
+
+| Harness | Skor (`pass@1`) | Başarı Oranı | KV Cache Hit | Kaynak |
+|---|---:|---:|---:|---|
+| **Codex CLI** | 73 / 89 | **%82,0** | — | Yayınlanan 9-harness raporu (Apache Maka) |
+| **Apache Maka** | 69 / 89 | **%77,5** | — | Yayınlanan 9-harness raporu |
+| **Pi** | 66 / 89 | **%74,2** | — | Yayınlanan 9-harness raporu |
+| **`dsh` (bu repo)** | **65 / 89** | **%73,03** | **%98,51** | [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) |
+| **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | Yayınlanan 9-harness raporu |
+| **OpenCode** | 58 / 89 | **%65,2** | — | Yayınlanan 9-harness raporu |
+
+- 89 görevlik tam Terminal-Bench 2.1 raporu: [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) ([EN](benchmark/en_terminal-bench-2.1.md))
+- Tüm sentetik + çoklu model benchmark özeti (`pilot`, `complex`, `hard`, `perf`): [`benchmark/all_benchmark.md`](benchmark/all_benchmark.md) ([EN](benchmark/en_all_benchmark.md))
+
 ## Belgeler
 
-- AI ajanları (Codex, Claude, Cursor vb.) ve geliştiriciler için mimari özet: [`project_definition.md`](project_definition.md)
-- Pratik kullanım, kavramlar tablosu ve adım adım genişletme rehberi: [`tutorial.md`](tutorial.md)
-- AI ile vibecoding plugin geliştirme prompt şablonu: [`plugin-dev-prompt.md`](plugin-dev-prompt.md)
-- Tüm mimari belgeler, karar kaydı ve yol haritası: [`docs/README.md`](docs/README.md)
+- Etkileşimli HTML rehber & sesli mimari videosu: [`tutorial/index.html`](tutorial/index.html) ([EN](en_tutorial/index.html))
+- Pratik kullanım, kavramlar tablosu ve adım adım genişletme rehberi: [`guides/tutorial.md`](guides/tutorial.md) ([EN](guides/en_tutorial.md))
+- AI ajanları (Codex, Claude, Cursor vb.) ve geliştiriciler için İngilizce mimari özet: [`guides/project_definition.md`](guides/project_definition.md)
+- AI ile vibecoding plugin geliştirme prompt şablonu: [`guides/plugin-dev-prompt.md`](guides/plugin-dev-prompt.md) ([EN](guides/en_plugin-dev-prompt.md))
+- Tüm iç tasarım belgeleri, karar kaydı (`D-01`–`D-90`) ve yol haritası: [`docs/README.md`](docs/README.md)
+
+## Geliştirme Süreci
+
+- **Mimari & Tasarım:** Mehmet Ali Aytekin + Claude Opus 5.5
+- **Kod & Mimari İnceleme (Review):** Kimi 3.1 Pro
+- **Geliştirme, Hata Ayıklama, Benchmark & Dokümantasyon:** Gemini 4 Neon
