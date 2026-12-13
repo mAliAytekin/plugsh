@@ -1,56 +1,56 @@
-# `dsh` — Eklenti Tabanlı CLI Kodlama Ajanı (Harness)
+# `dsh` — Plugin-Based CLI Coding Agent (Harness)
 
-**Türkçe** · [English](en_README.md)
+**English** · [Türkçe](tr_README.md)
 
 **"Everything is a plugin."**  
-TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile geliştirilmiş, tek dosyalık binary olarak paketlenebilen çapraz platform (macOS / Linux / Windows) CLI kodlama ajanı.
+A cross-platform (macOS / Linux / Windows) CLI coding agent built on TypeScript + Bun with the **Cordis v4** (`4.0.0-rc.15`) micro-kernel, compilable into a single standalone binary.
 
-## Özellikler
+## Features
 
-- **İzole Çekirdek & Hot-Unload:** `src/core/` sıfır I/O içerir; tüm eklenti kayıtları `ctx.effect` ile yönetilir (`/plugins off <ad>` ile anında kapanır).
-- **Üç Katmanlı Yetki:** `Profil` (başlangıç sınırı) → `Mod` (`plan` / `build`, Shift+Tab ile geçiş) → `İzin` (fail-closed `permissions` kapısı, `deny > tmp > autoApproveTags > allow > --yes > sor`).
-- **Çoklu LLM Sağlayıcı & Yetenek Tabanlı Router:**
-  - Sağlayıcı eklentileri: `ollama` (yerel `/api/chat` NDJSON), `bifrost`, `openrouter`, `openai-compat` (vLLM, LM Studio vb.).
-  - Kod somut model adı bilmez; `needs` / `prefer` / `require` bildirir. Akış öncesi hatalarda otomatik yedek modele geçer; `require: ['local']` ile hassas verinin harici buluta çıkmasını engeller.
-- **Context Engineering Pipeline:** `prompt` (static/dynamic + prompt cache koruması), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
-- **Ajan döngüsü korumaları:** Tur defteri ve tur kancaları (`ctx.agent.registerTurnHook`); `loop-guard` kanıtlanmış özdeş tekrarları not eder ve üçüncüsünü çalıştırmaz, `completion-gate` kaynak kod değişip kontrol çalıştırılmadan bitirilmek istendiğinde bir kez hatırlatır, salt-okunur araçlar paralel çalışır, araç hataları bir sonraki adımı söyler. İsteğe bağlı: takılmada model yükseltme ve otomatik inceleme (`explorer`, `reviewer`, `test-investigator` alt-ajanları).
-- **Dayanıklı Oturum Günlüğü:** `~/.dsh/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `dsh --resume [id]` ile kaldığı yerden devam.
-- **Alt-Ajanlar, Kalıcı Hafıza ve Görsel Köprüsü:** Paralel `task` alt-ajanları, oturumlar arası `memory` notları, vision desteklemeyen modeller için görsel köprüsü ve `look_at_image`.
-- **Genişletilebilirlik:**
-  - Kodsuz içerik: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`
-  - Çalışma anında harici eklentiler: `.dsh/ext/*.ts` (derlenmiş binary'de bile yeniden derlemeden yüklenir)
-  - Stdio **MCP köprüsü** (`mcp.json`) + araç görselleri (`D-38`)
-  - Kurumsal kimlik & gizli bilgi servisi (`identity.json`, `ctx.secrets`)
-  - Arka plan **izleyicileri** (`ctx.watch`, `ctx.web`, `ctx.notify`, `ctx.store`)
+- **Isolated Core & Hot-Unload:** `src/core/` contains zero I/O; all plugin registrations are managed via `ctx.effect` and unload cleanly on `/plugins off <name>`.
+- **Three-Layer Authority:** `Profile` (startup boundary) → `Mode` (`plan` / `build`, toggle with Shift+Tab) → `Permissions` (fail-closed gate: `deny > tmp > autoApproveTags > allow > --yes > prompt`).
+- **Multi-Provider LLM & Capability-Based Router:**
+  - Provider plugins: `ollama` (local `/api/chat` NDJSON), `bifrost`, `openrouter`, `openai-compat` (vLLM, LM Studio, etc.).
+  - Code never hardcodes concrete model names; it declares `needs` / `prefer` / `require`. Falls back automatically on pre-stream errors; `require: ['local']` keeps sensitive data from leaving local providers.
+- **Context Engineering Pipeline:** `prompt` (static/dynamic + KV prompt cache preservation), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
+- **Agent Loop Guards:** Turn ledger and turn hooks (`ctx.agent.registerTurnHook`); `loop-guard` annotates proven identical repeats, skips the third call, and breaks consecutive skip loops (`D-88`); `completion-gate` nudges once when source code changed without a passing check (`D-78`); read-only tools execute in parallel (`D-80`); actionable English tool errors guide the next step (`D-75`). Optional: stuck-turn model escalation and automated code review (`explorer`, `reviewer`, `test-investigator` subagents).
+- **Durable Session Log:** Append-only `~/.dsh/sessions/<id>/log.jsonl` with synchronous `tool-start` / `tool-end` writes and crash recovery via `dsh --resume [id]`.
+- **Subagents, Persistent Memory & Vision Bridge:** Parallel `task` subagents, cross-session `memory` notes, and a vision bridge (`look_at_image`) for non-vision models.
+- **Extensibility:**
+  - Code-free markdown extensions: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`
+  - Runtime external TypeScript plugins: `.dsh/ext/*.ts` (loaded even inside the compiled single binary without rebuilding)
+  - Stdio **MCP bridge** (`mcp.json`) + tool image support (`D-38`)
+  - Corporate identity & secret masking service (`identity.json`, `ctx.secrets`)
+  - Background **watchers** (`ctx.watch`, `ctx.web`, `ctx.notify`, `ctx.store`)
 
-## Kurulum ve Çalıştırma
+## Installation & Running
 
 ```sh
 npm install
 npm run typecheck
 npm test
 
-# Geliştirme modunda etkileşimli başlat
+# Start interactive mode in development
 npm run dev
 
-# Belirli bir model veya salt-okunur profille başlat
+# Start with a specific model or read-only profile
 npm run dev -- --model=qwen2.5:7b
 npm run dev -- --profile=review
 
-# Tek seferlik (etkileşimsiz) çalıştırma
-npm run dev -- -p "src/core altındaki dosyaları özetle"
+# Single-shot (non-interactive) execution
+npm run dev -- -p "Summarize the files under src/core"
 
-# Önceki oturuma devam et
+# Resume a previous session
 npm run dev -- --resume
 ```
 
-Gerçek `~/.dsh` klasörünüze dokunmadan denemek için `DSH_HOME` kullanabilirsiniz:
+Use `DSH_HOME` to test cleanly without touching your real `~/.dsh` directory:
 
 ```sh
 DSH_HOME=/tmp/dsh-test npm run dev
 ```
 
-## Tek Dosyalık Binary Derleme
+## Single-Binary Compilation
 
 ```sh
 npm run build:darwin-arm64    # macOS Apple Silicon → dist/dsh-darwin-arm64
@@ -59,35 +59,35 @@ npm run build:linux-x64       # Linux x64           → dist/dsh-linux-x64
 npm run build:linux-x64-musl  # Alpine x64          → dist/dsh-linux-x64-musl
 npm run build:linux-arm64     # Linux arm64         → dist/dsh-linux-arm64
 npm run build:windows-x64     # Windows x64         → dist/dsh-windows-x64.exe
-npm run build:all             # Tüm hedefleri derler
+npm run build:all             # Build all six targets
 ```
 
-Alpine x64 üzerinde musl binary’si sistemde `libstdc++` gerektirir. Platformunuzun binary’sini dosya okuma ve harici eklenti yükleme testiyle doğrulamak için `npm run smoke:binary -- <binary-yolu>` çalıştırabilirsiniz. Test geçici bir çalışma alanı ve yerel sahte Ollama sunucusu kullanır.
+The Alpine x64 musl binary requires `libstdc++` on the host. Verify a compiled binary with a file-read and external-plugin smoke test via `npm run smoke:binary -- <binary-path>` (runs in an isolated temporary workspace with a local mock Ollama server).
 
-## Temel Slash Komutları
+## Core Slash Commands
 
-| Komut | Açıklama |
+| Command | Description |
 |---|---|
-| `/help` | Tüm komutları listeler |
-| `/mode [plan \| build]` | Çalışma modunu değiştirir (kısayol: **Shift+Tab**) |
-| `/model [id \| auto]` | Model kataloğunu listeler veya model sabitler |
-| `/tools` | Aktif profildeki araçları listeler |
-| `/plugins [on \| off <ad>]` | Eklentileri çalışma anında açar/kapatır |
-| `/context [pipeline \| dump]` | Token dağılımı, pipeline adımları ve son istek dökümü |
-| `/compact [odak \| undo]` | Geçmişi özetler veya son özetlemeyi geri alır |
-| `/sessions` | Oturumları listeler (`dsh --resume <id>`) |
-| `/memory` · `/remember <not>` | Kalıcı hafıza notlarını yönetir |
-| `/mcp [restart <ad>]` | MCP sunucularını gösterir / yeniden başlatır |
-| `/watch [pause \| off \| on]` | Arka plan izleyicilerini yönetir |
-| `/dashboard [open \| url]` | Yerel web kontrol panelini açar (`plugins`, `config`, `skills`, `commands`, `agents`, `tools`) |
-| `/skills [new \| add \| show \| remove \| reload]` | Skill'leri listeler, oluşturur, ekler ve yeniler |
-| `/theme [ad [--save] \| preview]` | Terminal temasını anında değiştirir |
-| `/whoami` · `/trust [revoke]` | Kimlik alanları ve proje güven durumu |
-| `/clear [screen]` · `/retry` · `/tmp` · `/exit` | Ekran/oturum kontrolü |
+| `/help` | List all available slash commands |
+| `/mode [plan \| build]` | Show or switch active mode (shortcut: **Shift+Tab**) |
+| `/model [id \| auto]` | List model catalog or pin/unpin a model |
+| `/tools` | List tools exposed under the active profile & mode |
+| `/plugins [on \| off <name>]` | Enable or hot-unload plugins at runtime |
+| `/context [pipeline \| dump]` | Show token breakdown, pipeline stages, or dump the last request |
+| `/compact [focus \| undo]` | Summarize history or undo the last compaction |
+| `/sessions` | List saved sessions for this workspace (`dsh --resume <id>`) |
+| `/memory` · `/remember <note>` | Manage persistent memory notes |
+| `/mcp [restart <name>]` | Show MCP server status or restart a server |
+| `/watch [pause \| off \| on]` | Manage background watchers |
+| `/dashboard [open \| url]` | Open the local web dashboard (`plugins`, `config`, `skills`, `commands`, `agents`, `tools`) |
+| `/skills [new \| add \| show \| remove \| reload]` | List, scaffold, import, inspect, remove, or reload skills |
+| `/theme [name [--save] \| preview]` | Switch or preview terminal color themes |
+| `/whoami` · `/trust [revoke]` | Inspect masked identity fields and project trust status |
+| `/clear [screen]` · `/retry` · `/tmp` · `/exit` | Screen, retry, tmp directory, and session exit controls |
 
-## Harici Eklenti Yazmak (`.dsh/ext/*.ts`)
+## Writing an External Plugin (`.dsh/ext/*.ts`)
 
-Binary'yi yeniden derlemeden `~/.dsh/ext/` (global) veya `./.dsh/ext/` (proje, hash onaylı) altına bir `.ts` dosyası bırakarak yeni araç, komut, widget, prompt bölümü veya izleyici ekleyebilirsiniz:
+Drop a `.ts` file into `~/.dsh/ext/` (global) or `./.dsh/ext/` (project, SHA-256 hash-approved) to add tools, commands, widgets, prompt sections, or watchers without recompiling the binary:
 
 ```ts
 export default {
@@ -96,68 +96,68 @@ export default {
   apply(ctx: any) {
     ctx.tools.register({
       name: 'hello_world',
-      description: 'Örnek araç',
+      description: 'Sample greeting tool',
       parameters: { type: 'object', properties: {} },
       tags: ['read'],
-      execute: () => 'Merhaba dsh!',
+      execute: () => 'Hello dsh!',
     })
     ctx.commands.register({
       name: 'hello',
-      description: 'Selam verir',
-      run: () => ctx.ui.success('Merhaba!'),
+      description: 'Prints a greeting',
+      run: () => ctx.ui.success('Hello!'),
     })
   },
 }
 ```
 
-Hazır örnekler:
-- [examples/git-info.ts](examples/git-info.ts): Header widget, dinamik prompt bölümü ve `/git` komutu.
-- [examples/grafana-watch.ts](examples/grafana-watch.ts): Periyodik Grafana alarm/metrik izleyicisi, yerel web dashboard'u ve `grafana_alerts` / `grafana_metric` araçları.
-- [examples/my-tasks.ts](examples/my-tasks.ts): JSON tabanlı görev takip web uygulaması (`ctx.web` + SSE), `/tasks` CLI komutu ve AI araçları.
+Ready-made examples:
+- [examples/git-info.ts](examples/git-info.ts): Header widget, dynamic prompt section, and `/git` command.
+- [examples/grafana-watch.ts](examples/grafana-watch.ts): Periodic Grafana alert/metric watcher, local web dashboard, and `grafana_alerts` / `grafana_metric` tools.
+- [examples/my-tasks.ts](examples/my-tasks.ts): JSON-backed task tracker web app (`ctx.web` + SSE), `/tasks` CLI command, and AI tools.
 
-## Dizin Yapısı ve Yapılandırma Kaynakları
+## Directory Layout & Configuration Sources
 
-Tüm global (`~/.dsh` veya `$DSH_HOME`) ve proje (`.dsh/`) dizin yolları tek merkezde, [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`) içinde belirlenir; diğer tüm eklentiler yolları `ctx.config.paths` üzerinden alır:
+All global (`~/.dsh` or `$DSH_HOME`) and project (`.dsh/`) paths are resolved in one place: [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`). All other plugins read paths via `ctx.config.paths`:
 
-- **Global dizin önceliği:** `options.globalDir` → `process.env.DSH_HOME` → `~/.dsh`
-- **Proje dizini:** `<workspace>/.dsh` *(yalnızca proje güven onayı verildikten sonra aktif olur; aynı addaki ayar ve içeriklerde proje globali ezer)*
+- **Global directory precedence:** `options.globalDir` → `process.env.DSH_HOME` → `~/.dsh`
+- **Project directory:** `<workspace>/.dsh` *(active only after project trust approval; project files override global definitions with the same name)*
 
-| Alt dizin / dosya | Kod kaynağı | Ne zaman oluşur? |
+| Subdirectory / File | Source Module | When It Is Created |
 |---|---|---|
-| `plugins/<ad>.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`load`) | Herhangi bir eklenti `ctx.config.load(ad, defaults)` çağırdığında dosya yoksa otomatik yaratılır (`harness.json` varsayılanı [`src/index.ts`](src/index.ts)) |
-| `sessions/` · `tmp/` · `trust.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) | Oturum başladığında ve proje güven onayı kaydedildiğinde |
-| `data/<eklenti>/*.json` | [`src/plugins/store.ts`](src/plugins/store.ts) | Bir eklenti `ctx.store` ile veri kaydettiğinde |
-| `history` | [`src/plugins/ui.ts`](src/plugins/ui.ts) | Etkileşimli REPL'de komut girildiğinde (gizli değerler maskelenerek) |
-| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dsh/AGENTS.md` + proje `AGENTS.md` (`CLAUDE.md`) elle veya Dashboard → **AGENTS.md** sekmesinden kaydedildiğinde |
-| `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | `/skills new\|add`, Dashboard veya dosya ekleme ile |
-| `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | `/remember` kullanıldığında ve global kimlik dosyası oluşturulduğunda |
+| `plugins/<name>.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`load`) | Auto-created with defaults whenever a plugin calls `ctx.config.load(name, defaults)` (`harness.json` defaults live in [`src/index.ts`](src/index.ts)) |
+| `sessions/` · `tmp/` · `trust.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) | On session start and when project trust is recorded |
+| `data/<plugin>/*.json` | [`src/plugins/store.ts`](src/plugins/store.ts) | When a plugin persists data via `ctx.store` |
+| `history` | [`src/plugins/ui.ts`](src/plugins/ui.ts) | When commands are entered in the interactive REPL (secrets masked) |
+| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dsh/AGENTS.md` + project `AGENTS.md` (`CLAUDE.md`) edited manually or via Dashboard → **AGENTS.md** |
+| `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | Via `/skills new\|add`, Dashboard, or adding files directly |
+| `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | When `/remember` is used or the global identity file is created |
 
-## Benchmark & Terminal-Bench 2.1
+## Benchmarks & Terminal-Bench 2.1
 
-Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pass@1`)** benchmark'ında aynı model (`deepseek-flash`, `reasoning_effort=max`) ile `dsh` ve yayınlanan diğer harness sonuçları:
+Official **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 tasks, `pass@1`)** comparison using the same model (`deepseek-flash`, `reasoning_effort=max`):
 
-| Harness | Skor (`pass@1`) | Başarı Oranı | KV Cache Hit | Kaynak |
+| Harness | Score (`pass@1`) | Pass Rate | KV Cache Hit | Source |
 |---|---:|---:|---:|---|
-| **Codex CLI** | 73 / 89 | **%82,0** | — | Yayınlanan 9-harness raporu (Apache Maka) |
-| **Apache Maka** | 69 / 89 | **%77,5** | — | Yayınlanan 9-harness raporu |
-| **Pi** | 66 / 89 | **%74,2** | — | Yayınlanan 9-harness raporu |
-| **`dsh` (bu repo)** | **65 / 89** | **%73,03** | **%98,51** | [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) |
-| **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | Yayınlanan 9-harness raporu |
-| **OpenCode** | 58 / 89 | **%65,2** | — | Yayınlanan 9-harness raporu |
+| **Codex CLI** | 73 / 89 | **82.0%** | — | Published 9-arm report (Apache Maka) |
+| **Apache Maka** | 69 / 89 | **77.5%** | — | Published 9-arm report |
+| **Pi** | 66 / 89 | **74.2%** | — | Published 9-arm report |
+| **`dsh` (this repo)** | **65 / 89** | **73.03%** | **98.51%** | [`benchmark/en_terminal-bench-2.1.md`](benchmark/en_terminal-bench-2.1.md) |
+| **DeepSeek reference harness** | 65 / 89 | **73.0%** | — | Published 9-arm report |
+| **OpenCode** | 58 / 89 | **65.2%** | — | Published 9-arm report |
 
-- 89 görevlik tam Terminal-Bench 2.1 raporu: [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) ([EN](benchmark/en_terminal-bench-2.1.md))
-- Tüm sentetik + çoklu model benchmark özeti (`pilot`, `complex`, `hard`, `perf`): [`benchmark/all_benchmark.md`](benchmark/all_benchmark.md) ([EN](benchmark/en_all_benchmark.md))
+- Full 89-task Terminal-Bench 2.1 report: [`benchmark/en_terminal-bench-2.1.md`](benchmark/en_terminal-bench-2.1.md) ([TR](benchmark/terminal-bench-2.1.md))
+- All synthetic + multi-model benchmark runs (`pilot`, `complex`, `hard`, `perf`): [`benchmark/en_all_benchmark.md`](benchmark/en_all_benchmark.md) ([TR](benchmark/all_benchmark.md))
 
-## Belgeler
+## Documentation
 
-- Etkileşimli HTML rehber & sesli mimari videosu: [`tutorial/index.html`](tutorial/index.html) ([EN](en_tutorial/index.html))
-- Pratik kullanım, kavramlar tablosu ve adım adım genişletme rehberi: [`guides/tutorial.md`](guides/tutorial.md) ([EN](guides/en_tutorial.md))
-- AI ajanları (Codex, Claude, Cursor vb.) ve geliştiriciler için İngilizce mimari özet: [`guides/project_definition.md`](guides/project_definition.md)
-- AI ile vibecoding plugin geliştirme prompt şablonu: [`guides/plugin-dev-prompt.md`](guides/plugin-dev-prompt.md) ([EN](guides/en_plugin-dev-prompt.md))
-- Tüm iç tasarım belgeleri, karar kaydı (`D-01`–`D-90`) ve yol haritası: [`docs/README.md`](docs/README.md)
+- Interactive HTML guide & narrated architecture video: [`en_tutorial/index.html`](en_tutorial/index.html) ([TR](tutorial/index.html))
+- Practical usage, concepts table, and step-by-step extension guide: [`guides/en_tutorial.md`](guides/en_tutorial.md) ([TR](guides/tutorial.md))
+- Architectural summary for AI agents (Codex, Claude, Cursor, etc.) and developers: [`guides/project_definition.md`](guides/project_definition.md)
+- Prompt template for AI-assisted plugin development: [`guides/en_plugin-dev-prompt.md`](guides/en_plugin-dev-prompt.md) ([TR](guides/plugin-dev-prompt.md))
+- Full internal design docs, decision log (`D-01`–`D-90`), and roadmap (Turkish): [`docs/README.md`](docs/README.md)
 
-## Geliştirme Süreci
+## Development Credits
 
-- **Mimari & Tasarım:** Mehmet Ali Aytekin + Claude Opus 5.5
-- **Kod & Mimari İnceleme (Review):** Kimi 3.1 Pro
-- **Geliştirme, Hata Ayıklama, Benchmark & Dokümantasyon:** Gemini 4 Neon
+- **Architecture & Design:** Mehmet Ali Aytekin + Claude Opus 5.5
+- **Code & Architecture Review:** Kimi 3.1 Pro
+- **Development, Debugging, Benchmarking & Documentation:** Gemini 4 Neon
