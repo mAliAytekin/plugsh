@@ -1,8 +1,27 @@
+# Dependencies & build outputs
 node_modules/
 dist/
+
+# OS & editor artifacts
 .DS_Store
+
+# Python bytecode & local venvs
+__pycache__/
+*.py[cod]
+.venv/
+
+# Logs (keep tracked synthetic benchmark evidence logs)
 *.log
-# Benchmark evidence linked from the reports
 !benchmark/**/*.log
+
+# Local API keys & secrets
 llm.key.md
 nvidia.key
+*.key
+*.key.md
+.env
+.env.*
+!.env.example
+
+# Heavy Harbor / Terminal-Bench raw trial artifacts (keep summary.json)
+benchmark/tbench*/jobs/

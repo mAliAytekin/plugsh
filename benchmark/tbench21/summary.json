@@ -1,0 +1,259 @@
+{
+  "dataset": "terminal-bench/terminal-bench-2-1",
+  "model": "deepseek-flash",
+  "reasoning_effort": "max",
+  "max_output_tokens": 16384,
+  "max_steps": 120,
+  "passed": 65,
+  "total": 89,
+  "pass_rate_pct": 73.03,
+  "input_tokens": 176651508,
+  "cache_tokens": 174011904,
+  "cache_hit_pct": 98.51,
+  "output_tokens": 3547708,
+  "requests": 3312,
+  "cost_usd": 3.0466,
+  "cost_per_pass_usd": 0.0469,
+  "fail_reasons": {
+    "AgentTimeoutError": 12,
+    "NonZeroAgentExitCodeError": 4,
+    "VerifierFailed": 8
+  },
+  "failed_tasks": [
+    {
+      "task": "adaptive-rejection-sampler",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 54,
+      "cost_usd": 0.0792
+    },
+    {
+      "task": "caffe-cifar-10",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 54,
+      "cost_usd": 0.0401
+    },
+    {
+      "task": "code-from-image",
+      "source": "full89",
+      "reason": "NonZeroAgentExitCodeError",
+      "requests": 32,
+      "cost_usd": 0.0252
+    },
+    {
+      "task": "configure-git-webserver",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 23,
+      "cost_usd": 0.015
+    },
+    {
+      "task": "extract-moves-from-video",
+      "source": "full89",
+      "reason": "NonZeroAgentExitCodeError",
+      "requests": 28,
+      "cost_usd": 0.0102
+    },
+    {
+      "task": "filter-js-from-html",
+      "source": "full89",
+      "reason": "NonZeroAgentExitCodeError",
+      "requests": 120,
+      "cost_usd": 0.1164
+    },
+    {
+      "task": "gcode-to-text",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 48,
+      "cost_usd": 0.0459
+    },
+    {
+      "task": "gpt2-codegolf",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 62,
+      "cost_usd": 0.0556
+    },
+    {
+      "task": "install-windows-3.11",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 64,
+      "cost_usd": 0.0399
+    },
+    {
+      "task": "make-doom-for-mips",
+      "source": "full89",
+      "reason": "NonZeroAgentExitCodeError",
+      "requests": 120,
+      "cost_usd": 0.115
+    },
+    {
+      "task": "mcmc-sampling-stan",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 48,
+      "cost_usd": 0.0318
+    },
+    {
+      "task": "model-extraction-relu-logits",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 7,
+      "cost_usd": 0.0152
+    },
+    {
+      "task": "overfull-hbox",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 22,
+      "cost_usd": 0.0077
+    },
+    {
+      "task": "protein-assembly",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 42,
+      "cost_usd": 0.0633
+    },
+    {
+      "task": "pytorch-model-cli",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 34,
+      "cost_usd": 0.024
+    },
+    {
+      "task": "qemu-alpine-ssh",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 45,
+      "cost_usd": 0.0362
+    },
+    {
+      "task": "qemu-startup",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 55,
+      "cost_usd": 0.0422
+    },
+    {
+      "task": "regex-chess",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 8,
+      "cost_usd": 0.0332
+    },
+    {
+      "task": "rstan-to-pystan",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 57,
+      "cost_usd": 0.0307
+    },
+    {
+      "task": "sanitize-git-repo",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 35,
+      "cost_usd": 0.0217
+    },
+    {
+      "task": "torch-pipeline-parallelism",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 34,
+      "cost_usd": 0.0602
+    },
+    {
+      "task": "torch-tensor-parallelism",
+      "source": "full89",
+      "reason": "VerifierFailed",
+      "requests": 47,
+      "cost_usd": 0.036
+    },
+    {
+      "task": "train-fasttext",
+      "source": "full89",
+      "reason": "AgentTimeoutError",
+      "requests": 24,
+      "cost_usd": 0.0163
+    },
+    {
+      "task": "winning-avg-corewars",
+      "source": "retry14",
+      "reason": "VerifierFailed",
+      "requests": 69,
+      "cost_usd": 0.0942
+    }
+  ],
+  "passed_tasks": [
+    "bn-fit-modify",
+    "break-filter-js-from-html",
+    "build-cython-ext",
+    "build-pmars",
+    "build-pov-ray",
+    "cancel-async-tasks",
+    "chess-best-move",
+    "circuit-fibsqrt",
+    "cobol-modernization",
+    "compile-compcert",
+    "constraints-scheduling",
+    "count-dataset-tokens",
+    "crack-7z-hash",
+    "custom-memory-heap-crash",
+    "db-wal-recovery",
+    "distribution-search",
+    "dna-assembly",
+    "dna-insert",
+    "extract-elf",
+    "feal-differential-cryptanalysis",
+    "feal-linear-cryptanalysis",
+    "financial-document-processor",
+    "fix-code-vulnerability",
+    "fix-git",
+    "fix-ocaml-gc",
+    "git-leak-recovery",
+    "git-multibranch",
+    "headless-terminal",
+    "hf-model-inference",
+    "kv-store-grpc",
+    "large-scale-text-editing",
+    "largest-eigenval",
+    "llm-inference-batching-scheduler",
+    "log-summary-date-ranges",
+    "mailman",
+    "make-mips-interpreter",
+    "merge-diff-arc-agi-task",
+    "modernize-scientific-stack",
+    "mteb-leaderboard",
+    "mteb-retrieve",
+    "multi-source-data-merger",
+    "nginx-request-logging",
+    "openssl-selfsigned-cert",
+    "password-recovery",
+    "path-tracing",
+    "path-tracing-reverse",
+    "polyglot-c-py",
+    "polyglot-rust-c",
+    "portfolio-optimization",
+    "prove-plus-comm",
+    "pypi-server",
+    "pytorch-model-recovery",
+    "query-optimize",
+    "raman-fitting",
+    "regex-log",
+    "reshard-c4-data",
+    "sam-cell-seg",
+    "schemelike-metacircular-eval",
+    "sparql-university",
+    "sqlite-db-truncate",
+    "sqlite-with-gcov",
+    "tune-mjcf",
+    "video-processing",
+    "vulnerable-secret",
+    "write-compressor"
+  ]
+}

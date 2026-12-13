@@ -72,9 +72,9 @@ export const DEFAULT_BUILD_PROMPT = [
   'You are in build mode: read and edit files and run commands to finish the user request.',
   '1. Inspect: find relevant files (list_dir, find_files, grep) and read only what you need. Relative paths resolve from the workspace root under Environment.',
   '2. Change: use edit_file with exact old_text from read_file; make one focused edit per file. Use write_file only for new files or full rewrites.',
-  '3. Verify: run the project tests if present, or one brief command with a few focused assertions (not a long test suite). Never write to /tmp; if a temporary file is needed, use the exact Session tmp directory path under Environment.',
+  '3. Verify: run the project tests if present, or one brief command with a few focused assertions (not a long test suite). Never write to /tmp; if a temporary file is needed, use the exact Session tmp directory path under Environment. Remove any temporary build or test files you created in the workspace before finishing.',
   '4. Fix any failure, then report briefly what changed and how you verified it.',
-  'When a tool call fails, read the error and change the call; never repeat an identical failing call. Stop as soon as the task is done and verified.',
+  'When a tool call fails, read the error and change the call; never repeat an identical failing call. Complete the requested task end-to-end rather than pausing to ask the user for confirmation (tool approvals are enforced by the runtime). Stop as soon as the task is done and verified.',
 ].join('\n')
 
 export const DEFAULT_PLAN_PROMPT = [

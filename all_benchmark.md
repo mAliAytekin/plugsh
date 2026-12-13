@@ -51,6 +51,24 @@
 
 ---
 
-## 4. Net Sonuç
+## 4. Resmi Endüstri Benchmark'ı: Terminal-Bench 2.1 (89 Görev)
 
-Küçük yerel modellerle (`qwen3.5:4b`, `gemma4:e4b`) ve yavaş/düşünmeli uçlarla (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) yapılan stres testleri, `dsh` içindeki beş gerçek altyapı hatasını (KV önbelleğini sıfırlayan sahte `user` mesajı `D-85/D-89`, çıktı tavanı kesilmesi `D-86`, `reasoning_content` geri-gönderimi `D-87`, zaman-farklı tekrar döngüsü `D-88` ve 3 saniyelik `-p` çıkış gecikmesi) tek tek ortaya çıkarıp kapatmamızı sağladı. Bu düzeltmelerden sonra `dsh`, güçlü ve hızlı bir kodlama modelinde (`deepseek-flash`) hem tekli hem 3 tekrarlı zor benchmarklarda **%100 görev ve kararlılık başarısı (`5/5` ve `9/9`, `pass^3 = 1.0`, `0` önbellek sıfırlaması)** yakalayarak toplam sürede birinci oldu, `Pi` ile başa baş hız/verimlilik bandına yerleşti ve `OpenCode`'a kıyasla **~%40 daha hızlı ve ~3 kat daha az girdi tokenıyla** çalıştı. Kısacası harness katmanı artık darboğaz olmaktan çıktı; nihai başarıyı doğrudan seçilen modelin kodlama kapasitesi ve üretim hızı (tok/sn) belirliyor.
+Harbor (`0.28.0`) + Docker üzerinde `terminal-bench/terminal-bench-2-1` (89 görev, `pass@1`, `deepseek-flash`, `reasoning_effort=max`, `max_output_tokens=16384`, `maxSteps=120`) koşusu tamamlandı (`benchmark/tbench21/summary.json`). Ana koşuda geçici ağ/DNS kopması ve CLI bayrağı (`-p` → `--prompt=`) yüzünden başlayamayan 14 görev ayrıca telafi edilerek (`13/14` geçiş) 89/89 temiz sonuç birleştirildi.
+
+| Harness | Terminal-Bench 2.1 (`pass@1`) | Başarı Oranı | Toplam Token | KV Cache Hit | Toplam Maliyet | Kaynak |
+|---|---:|---:|---:|---:|---:|---|
+| **Codex CLI** | 73 / 89 | **%82,0** | ~259,9M | — | ~\$2,11 | Yayınlanan 9-harness raporu (Apache Maka) |
+| **Apache Maka** | 69 / 89 | **%77,5** | — | — | — | Yayınlanan 9-harness raporu |
+| **Pi** | 66 / 89 | **%74,2** | — | — | ~\$1,30 | Yayınlanan 9-harness raporu |
+| **`dsh` (bu repo)** | **65 / 89** | **%73,0** | **180,2M** | **%98,51** | **\$3,05** | Yerel Docker tam koşu (`full89` + `retry14`) |
+| **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | — | — | Yayınlanan 9-harness raporu |
+| **OpenCode** | 58 / 89 | **%65,2** | ~166,4M | — | ~\$1,75 | Yayınlanan 9-harness raporu |
+
+- **Başarısız 24 görevin dağılımı:** `12` `AgentTimeoutError` (ağır CPU/QEMU/Stan/Caffe/FastText görevleri `reasoning_effort=max` ile yerel Docker süre sınırına takıldı), `8` `VerifierFailed`, `4` `NonZeroAgentExitCodeError` (`2` tanesi 120 adım sınırı). Bu 24 görevin 5'i yayınlanan 9 harness'ın tamamının kaldığı ortak imkânsız görevlerdir (`extract-moves-from-video`, `filter-js-from-html`, `gcode-to-text`, `make-doom-for-mips`, `torch-pipeline-parallelism`).
+- **D-90 etkisi:** 2.0 pilotunda kalan `polyglot-c-py`, `cancel-async-tasks` ve `db-wal-recovery` görevlerinin üçü de 2.1 tam koşusunda geçti.
+
+---
+
+## 5. Net Sonuç
+
+Küçük yerel modellerle (`qwen3.5:4b`, `gemma4:e4b`) ve yavaş/düşünmeli uçlarla (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) yapılan stres testleri, `dsh` içindeki altı gerçek altyapı/prompt iyileştirmesini (`D-85`–`D-90` ve 3 saniyelik `-p` çıkış gecikmesi) ortaya çıkarıp kapatmamızı sağladı. Bu düzeltmelerden sonra `dsh`, güçlü ve hızlı bir kodlama modelinde (`deepseek-flash`) hem sentetik zor benchmarklarda (**%100 görev ve kararlılık başarısı, `pass^3 = 1.0`**) hem de resmi **Terminal-Bench 2.1 (89 görev)** kıyaslamasında **65/89 (%73,03) ve %98,51 KV önbellek isabeti** ile DeepSeek'in kendi referans harness'ını yakaladı, **OpenCode'u (%65,2) 7 görev farkla geçti** ve **Pi'nin (%74,2) yalnızca 1 görev gerisinde** yer aldı. Kısacası harness katmanı artık darboğaz değil; endüstri standartlarında rekabetçi bir seviyede.

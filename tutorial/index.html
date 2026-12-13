@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>dsh — Etkileşimli Harness Mimarisi ve Geliştirici Rehberi</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="brand-badge">dsh</span>
+          <div>
+            <div>dev-shell-harness</div>
+            <div class="brand-sub">Etkileşimli Rehber</div>
+          </div>
+        </div>
+        <button class="theme-btn" id="themeToggle" type="button" title="Tema değiştir">☀︎ Açık</button>
+      </div>
+
+      <nav aria-label="Bölümler">
+        <div class="nav-group-label">Temeller &amp; Mimari</div>
+        <ul class="nav-list">
+          <li><a class="nav-link active" href="#overview"><span class="nav-num">01</span>Genel Bakış &amp; Katmanlar</a></li>
+          <li><a class="nav-link" href="#concepts"><span class="nav-num">02</span>Kavramlar &amp; Yetkiler</a></li>
+          <li><a class="nav-link" href="#loop"><span class="nav-num">03</span>Ajan Döngüsü (Simülatör)</a></li>
+          <li><a class="nav-link" href="#context"><span class="nav-num">04</span>KV Önbellek &amp; Bağlam</a></li>
+        </ul>
+
+        <div class="nav-group-label" style="margin-top:14px;">Genişletme &amp; Kullanım</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#extend"><span class="nav-num">05</span>Plugin, Skill, Agent &amp; MCP</a></li>
+          <li><a class="nav-link" href="#commands"><span class="nav-num">06</span>Komutlar &amp; CLI Referansı</a></li>
+          <li><a class="nav-link" href="#compare"><span class="nav-num">07</span>Diğer Harness'larla Kıyas</a></li>
+          <li><a class="nav-link" href="#quiz"><span class="nav-num">08</span>Kendini Sına (Quiz)</a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-stats">
+        <div><strong>Terminal-Bench 2.1:</strong> 65/89 (%73,03)</div>
+        <div><strong>KV Cache Hit:</strong> %98,51 (176,6M tok)</div>
+        <div><strong>Cold-start (-p):</strong> 76,4 ms</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Hero -->
+      <header class="hero" id="overview">
+        <div class="hero-eyebrow">TypeScript · Bun · Cordis v4 · Tek Dosyalık Binary</div>
+        <h1>dev-shell-harness (<code>dsh</code>) Nasıl Çalışır?</h1>
+        <p>
+          <code>dsh</code>, <strong>"Everything is a plugin"</strong> felsefesi üzerine kurulu, mikro-çekirdekli bir CLI kodlama ajanı (harness) çerçevesidir.
+          Bu etkileşimli rehberde mimari katmanları tıklayarak inceleyebilir, ajan döngüsünü adım adım çalıştırabilir, izin motorunu test edebilir ve kendi eklenti/skill/ajan iskeletini üretebilirsin.
+        </p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-val green">65 / 89</div>
+            <div class="kpi-lbl">Terminal-Bench 2.1 (%73,03)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val accent">%98,51</div>
+            <div class="kpi-lbl">KV Önbellek İsabeti (D-85/D-89)</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val purple">76,4 ms</div>
+            <div class="kpi-lbl">Derlenmiş <code>-p</code> soğuk başlangıç</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-val">0 I/O</div>
+            <div class="kpi-lbl"><code>src/core/</code> içinde fs/net/shell yok</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Video Explainer -->
+      <section id="video">
+        <div class="section-head">
+          <span class="section-tag">VİDEO ANLATIM · 1:51</span>
+          <h2>Mimari &amp; Örnek Kod İnceleme (<code>/review</code>) Akışı</h2>
+        </div>
+        <p class="lead">
+          4 katmanlı mikro-çekirdek mimarisini ve uçtan uca bir kod inceleme görevinin (<code>--profile=review</code> + <code>reviewer</code> alt-ajanı + paralel okuma + <code>TurnLedger</code> + KV önbellek koruması) içeride nasıl aktığını sesli anlatımla izle.
+        </p>
+        <div class="card" style="padding:14px;">
+          <video controls preload="metadata" style="width:100%;border-radius:10px;display:block;background:#0b0f17;" src="dsh-mimari-ve-code-review.mp4">
+            Tarayıcınız HTML5 video etiketini desteklemiyor. <a href="dsh-mimari-ve-code-review.mp4">Videoyu indir</a>.
+          </video>
+        </div>
+      </section>
+
+      <!-- 01. Architecture -->
+      <section id="arch">
+        <div class="section-head">
+          <span class="section-tag">01 · MİMARİ</span>
+          <h2>4 Katmanlı Mikro-Çekirdek &amp; Açılış Akışı</h2>
+        </div>
+        <p class="lead">
+          Aşağıdaki herhangi bir katmana veya servise tıkla; hangi dosyada yaşadığını, ihlal edilmeyen sınırlarını ve sıcak-kapatma (<code>/plugins off</code>) davranışını incele.
+        </p>
+
+        <div class="arch-grid">
+          <div class="arch-stack" id="archStack">
+            <div class="arch-layer selected" data-layer="bootstrap">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Katman 4 · Bootstrap &amp; CLI</span>
+                <span class="pill blue">src/index.ts</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="parseArgs">parseArgs()</button>
+                <button class="chip" type="button" data-service="projectTrust">Proje Güveni</button>
+                <button class="chip" type="button" data-service="bootOrder">8 Adımlı Açılış</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="plugins">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Katman 3 · Eklentiler &amp; Yükleyiciler</span>
+                <span class="pill green">src/plugins/ + .dsh/*</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="agentLoop">agent-loop</button>
+                <button class="chip" type="button" data-service="turnHooks">loop-guard · completion-gate</button>
+                <button class="chip" type="button" data-service="contextPlugins">context/* (KV Pipeline)</button>
+                <button class="chip" type="button" data-service="permissions">permissions (Fail-Closed)</button>
+                <button class="chip" type="button" data-service="toolsBase">tools-base</button>
+                <button class="chip" type="button" data-service="llmProviders">llm/* + router</button>
+                <button class="chip" type="button" data-service="loaders">loaders/* (ext, skills, mcp)</button>
+                <button class="chip" type="button" data-service="watchers">watch · web · notify · store</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="core">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Katman 2 · İzole Çekirdek (Saf TypeScript)</span>
+                <span class="pill amber">src/core/ · I/O YOK</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="coreTools">ctx.tools</button>
+                <button class="chip" type="button" data-service="coreLlm">ctx.llm</button>
+                <button class="chip" type="button" data-service="coreSecrets">ctx.secrets</button>
+                <button class="chip" type="button" data-service="coreSession">ctx.session / tmp / config</button>
+                <button class="chip" type="button" data-service="corePlugins">ctx.plugins / agents / commands</button>
+              </div>
+            </div>
+
+            <div class="arch-layer" data-layer="cordis">
+              <div class="arch-layer-top">
+                <span class="arch-layer-title">Katman 1 · Cordis v4 Mikro-Çekirdek</span>
+                <span class="pill purple">Context · Service · Fiber · effect</span>
+              </div>
+              <div class="chip-row">
+                <button class="chip" type="button" data-service="cordisEffect">ctx.effect() Otomatik Temizlik</button>
+                <button class="chip" type="button" data-service="cordisInject">inject &amp; Sıcak Yenileme</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector" id="archInspector">
+            <!-- JS populates -->
+          </div>
+        </div>
+
+        <div class="callout warn" style="margin-top:18px;">
+          <strong>İhlal Edilmeyen 5 Mimari Kural:</strong>
+          (1) <code>src/core/</code> içinde asla <code>node:fs</code>, <code>child_process</code>, HTTP veya terminal I/O bulunmaz.
+          (2) Kod somut model adı bilmez; <code>needs</code>/<code>prefer</code> bildirir, <code>router</code> seçer.
+          (3) Terminal girdisinin tek sahibi <code>ctx.ui</code>'dır.
+          (4) Gizli değerler (<code>identity.json</code>, API anahtarları) <code>ctx.secrets.register</code> ile kaydedilir ve modele/günlüğe/tmp'ye sızmaz.
+          (5) Her eklenti kaydı <code>ctx.effect</code> üzerinden yapılır; <code>/plugins off</code> her şeyi sıfır sızıntıyla düşürür.
+        </div>
+      </section>
+
+      <!-- 02. Concepts & Permissions -->
+      <section id="concepts">
+        <div class="section-head">
+          <span class="section-tag">02 · KAVRAMLAR &amp; YETKİLER</span>
+          <h2>Mutfak Benzetmesi, Karar Sihirbazı ve İzin Simülatörü</h2>
+        </div>
+        <p class="lead">
+          <code>dsh</code>'taki her yapı iki sorunun cevabıyla ayrışır: <strong>Kim tetikler?</strong> (model mi, kullanıcı mı, zamanlayıcı mı) ve <strong>Nerede çalışır?</strong> (ana konuşmada mı, izole bir konuşmada mı).
+        </p>
+
+        <div class="table-wrap" style="margin-bottom:20px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kavram</th>
+                <th>Mutfak Benzetmesi</th>
+                <th>Kim Tetikler?</th>
+                <th>Nerede Çalışır?</th>
+                <th>Ana Context'e Etkisi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tool</strong></td>
+                <td>Bıçak: aşçı kullanır, sonucu anında görür</td>
+                <td>Model</td>
+                <td>Ana konuşma</td>
+                <td>Sonuç doğrudan ana geçmişe girer (kırpılır + maskelenir)</td>
+              </tr>
+              <tr>
+                <td><strong>Subagent</strong></td>
+                <td>Yan odadaki yardımcı aşçı: kendi tezgâhında çalışır, sadece tabağı getirir</td>
+                <td>Model (<code>task</code>), komut veya <code>@ad</code></td>
+                <td>İzole bellek deposu</td>
+                <td>Ana context'e <strong>yalnızca son rapor</strong> girer (30 dosya okuması ana bağlamı şişirmez)</td>
+              </tr>
+              <tr>
+                <td><strong>Primary Agent (Mod)</strong></td>
+                <td>Aşçının çalışma biçimi: <code>plan</code> (sadece oku) ↔ <code>build</code> (uygula)</td>
+                <td>Kullanıcı (<code>/mode</code>, Shift+Tab)</td>
+                <td>Ana konuşma</td>
+                <td>System prompt ve araç alt kümesi değişir, geçmiş korunur</td>
+              </tr>
+              <tr>
+                <td><strong>Command</strong></td>
+                <td>Menüdeki düğme: şablon, TS kodu veya agent başlatıcı</td>
+                <td>Kullanıcı (<code>/ad</code>)</td>
+                <td>Türüne göre değişir</td>
+                <td>Şablon: kullanıcı mesajı; Kod: UI/durum; Agent: izole rapor</td>
+              </tr>
+              <tr>
+                <td><strong>Skill</strong></td>
+                <td>Raftaki tarif kitabı: gerektiğinde açılır</td>
+                <td>Model (<code>skill</code> aracıyla)</td>
+                <td>Kod çalıştırmaz</td>
+                <td>Başta yalnızca adı + tek satır açıklaması durur; açılınca içeriği girer</td>
+              </tr>
+              <tr>
+                <td><strong>Watcher (İzleyici)</strong></td>
+                <td>Fırın zamanlayıcısı: arka planda çalar</td>
+                <td>Zamanlayıcı (<code>ctx.watch</code>)</td>
+                <td>Ajan döngüsü dışında</td>
+                <td>Context'e dokunmaz; bildirim (<code>ctx.notify</code>) ve yerel web (<code>ctx.web</code>) üretir</td>
+              </tr>
+              <tr>
+                <td><strong>Plugin</strong></td>
+                <td>Ekipman kolisi: yukarıdakilerin hepsini paketler</td>
+                <td>Profil / <code>/plugins on</code></td>
+                <td>Cordis Fiber</td>
+                <td>Taşıyıcıdır; kapatılınca tüm kayıtları düşer</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px;">
+          <!-- Interactive Decision Wizard -->
+          <div class="card">
+            <h3 style="margin-top:0;">Hangisini Yazmalıyım? (Karar Sihirbazı)</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+              Aşağıdan ihtiyacına uyan seçeneği seç, <code>dsh</code>'ta hangi kavramı ve dosya yolunu kullanman gerektiğini anında gör:
+            </p>
+            <div class="wizard-box">
+              <div class="field">
+                <label for="wizNeed">Ne yapmak istiyorsun?</label>
+                <select id="wizNeed">
+                  <option value="skill">Takımın/projenin kurallarını veya uzun bir rehberi modele yalnızca gerektiğinde öğretmek</option>
+                  <option value="tool">Modelin çağırıp küçük/hızlı bir çıktı alacağı tek adımlık bir işlem eklemek</option>
+                  <option value="subagent">Çok dosya okuyan/inceleyen ağır bir işi ana bağlamı şişirmeden yaptırmak</option>
+                  <option value="cmd">Kullanıcının /komut yazarak tekrar eden bir prompt'u veya alt-ajanı başlatması</option>
+                  <option value="watcher">Ben sormadan arka planda periyodik kontrol (Grafana, CI, gelen kutusu) yapıp haber vermek</option>
+                  <option value="plugin">Özel TypeScript araçları + slash komutları + web paneli + ayar dosyasını birlikte sunmak</option>
+                  <option value="mcp">Hazır bir harici stdio MCP sunucusunun araçlarını dsh içine bağlamak</option>
+                </select>
+              </div>
+              <div class="wizard-result" id="wizardResult"></div>
+            </div>
+          </div>
+
+          <!-- Three-layer authority summary -->
+          <div class="card">
+            <h3 style="margin-top:0;">3 Katmanlı Yetki Kesişimi</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+              Bir aracın çalışabilmesi için üç kapının <strong>hepsinden</strong> geçmesi gerekir:
+            </p>
+            <pre><code>Kullanılabilir Araçlar = Profil Politikası
+                       ∩ Aktif Mod (plan / build)
+                       ∩ İzin Kapısı (fail-closed)</code></pre>
+            <ul style="font-size:13.5px;color:var(--text-muted);padding-left:18px;margin-top:12px;">
+              <li><strong>Profil (<code>--profile</code>):</strong> Sert sınırdır. <code>review</code> profili yalnızca <code>tags: [read]</code> geçirir; <code>/mode build</code> deseniz bile yazma araçları modele hiç sunulmaz.</li>
+              <li><strong>Mod (<code>/mode</code>):</strong> Konuşma sırasında anında değişir (<code>plan</code> ↔ <code>build</code>).</li>
+              <li><strong>İzin (<code>permissions</code>):</strong> Zorunlu eklentidir, kapatılamaz. Yüklenemezse tüm <code>read</code> dışı araçlar otomatik reddedilir (<strong>D-63 Fail-Closed</strong>).</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Permissions Simulator -->
+        <div class="card">
+          <h3 style="margin-top:0;">Canlı Yetki &amp; İzin Kapısı Simülatörü</h3>
+          <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
+            Profil, mod, çağrılan araç ve <code>--yes</code> bayrağını değiştir; <code>dsh</code> izin motorunun (<code>deny → tmp → autoApproveTags → allow → --yes → sor</code>) gerçek kararını gör.
+          </p>
+          <div class="perm-controls">
+            <div class="field">
+              <label for="permProfile">Profil</label>
+              <select id="permProfile">
+                <option value="default">default (tüm etiketler)</option>
+                <option value="review">review (yalnızca tags: [read])</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permMode">Aktif Mod</label>
+              <select id="permMode">
+                <option value="build">build (tüm araçlar)</option>
+                <option value="plan">plan (salt-okunur)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permCall">Araç Çağrısı</label>
+              <select id="permCall">
+                <option value="read_src">read_file: src/index.ts [read]</option>
+                <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
+                <option value="write_tmp">write_file: ~/.dsh/sessions/.../tmp/a.py [write]</option>
+                <option value="edit_src">edit_file: src/app.ts [write]</option>
+                <option value="shell_git">shell: git status [exec]</option>
+                <option value="shell_pipe">shell: git status && rm -rf /tmp/x [exec]</option>
+                <option value="task_exp">task: explorer [agent]</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="permModeRun">Çalışma Biçimi</label>
+              <select id="permModeRun">
+                <option value="interactive">Etkileşimli REPL</option>
+                <option value="yes">Etkileşimsiz (-p --yes)</option>
+                <option value="noninteractive">Etkileşimsiz (-p, --yes yok)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="perm-steps" id="permSteps"></div>
+        </div>
+      </section>
+
+      <!-- 03. Agent Loop Simulator -->
+      <section id="loop">
+        <div class="section-head">
+          <span class="section-tag">03 · ALGORİTMA</span>
+          <h2>Harness / Ajan Döngüsü (<code>runLoop</code>) Etkileşimli Simülatörü</h2>
+        </div>
+        <p class="lead">
+          Bir senaryo seç ve adım adım ilerle. Sol tarafta <code>src/plugins/agent-loop.ts</code> pseudocode satırlarının nasıl ateşlendiğini, sağ tarafta ise <code>TurnLedger</code> (<code>epoch</code>, <code>stuck</code>), KV önbellek isabetini ve <code>log.jsonl</code> kayıtlarını canlı izle.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:12px;">
+            <div class="btn-row" id="scenarioBtns">
+              <button class="btn active" type="button" data-scenario="healthy">1. Paralel Read + Düzeltme (D-80)</button>
+              <button class="btn" type="button" data-scenario="loopguard">2. loop-guard &amp; loop-break (D-77/D-88)</button>
+              <button class="btn" type="button" data-scenario="gate">3. completion-gate Dürtüsü (D-78)</button>
+              <button class="btn" type="button" data-scenario="kvcache">4. KV Cache &amp; task-state (D-85/D-89)</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn" id="simPrev" type="button">← Geri</button>
+              <button class="btn primary" id="simNext" type="button">Sonraki Adım →</button>
+              <button class="btn" id="simPlay" type="button">▶ Oynat</button>
+              <button class="btn" id="simReset" type="button">↺ Sıfırla</button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="pseudo-box" id="pseudoBox"></div>
+
+            <div class="sim-state">
+              <div class="step-narration" id="simNarration"></div>
+
+              <div class="ledger-box">
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-dim);margin-bottom:8px;">
+                  Canlı TurnLedger &amp; Önbellek Durumu
+                </div>
+                <div class="ledger-metrics">
+                  <div class="metric-mini">
+                    <span>Adım / Epoch</span>
+                    <strong id="simStepEpoch">0 / 0</strong>
+                  </div>
+                  <div class="metric-mini">
+                    <span>Stuck Puanı</span>
+                    <strong id="simStuck">0</strong>
+                  </div>
+                  <div class="metric-mini">
+                    <span>KV Cache Hit</span>
+                    <strong id="simCache" style="color:var(--green);">—</strong>
+                  </div>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-muted);">
+                  <strong>Değişen Dosyalar:</strong> <span id="simChanged">yok</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">
+                  <strong>Aktif Araçlar:</strong> <span id="simTools">tümü (read, write, exec, task)</span>
+                </div>
+              </div>
+
+              <div>
+                <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--text-dim);margin-bottom:6px;">
+                  Oturum Günlüğü (<code>log.jsonl</code>)
+                </div>
+                <div class="log-feed" id="simLogs"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. Context Engineering & KV Cache -->
+      <section id="context">
+        <div class="section-head">
+          <span class="section-tag">04 · BAĞLAM MÜHENDİSLİĞİ</span>
+          <h2>Neden %98,51 KV Önbellek İsabeti? (<code>D-85</code> &amp; <code>D-89</code>)</h2>
+        </div>
+        <p class="lead">
+          <code>dsh</code> kalıcı geçmişe (<code>history</code>) asla yerinde düzenleme yapmaz. Her model isteğinde salt-okunur bir <strong>istek görünümü (<code>view</code>)</strong> üretir. Aşağıdaki anahtarla eski yaklaşım ile <code>D-89</code> sonrası farkı karşılaştır.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
+            <div class="btn-row">
+              <button class="btn active" id="kvBtnAfter" type="button">✓ D-89 Sonrası (Güncel dsh)</button>
+              <button class="btn" id="kvBtnBefore" type="button">✗ Eski Yöntem (Sahte user Mesajı)</button>
+            </div>
+            <span class="pill green" id="kvBadge">KV Cache Hit: %98,5 · 0 sıfırlama</span>
+          </div>
+
+          <div id="kvExplanation" style="font-size:14px;color:var(--text-muted);margin-bottom:10px;"></div>
+          <div class="msg-stream" id="kvStream"></div>
+        </div>
+
+        <div class="grid-3" style="margin-top:16px;">
+          <div class="card">
+            <h3 style="margin-top:0;">1. <code>tool-result</code> Hattı</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              Önce <code>secret-masker</code> (order 5) bilinen gizli değerleri maskeler. Ardından <code>truncate</code> baş + sonu koruyarak (shell için kuyruk ağırlıklı) kırpar ve <strong>tam çıktıyı oturum <code>tmp</code> klasörüne yazar</strong>.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">2. <code>prepare</code> Hattı</h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              Yalnızca giden isteğin görünümünde çalışır: <code>prune</code> eski büyük araç çıktılarını tmp yoluna işaret eden tek satıra indirir; <code>vision</code> son 3 araç görselini korur; <code>task-state</code> yalnızca takılmada son <code>tool</code> mesajına eklenir.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">3. <code>overflow</code> &amp; <code>compact</code></h3>
+            <p style="font-size:13.5px;color:var(--text-muted);margin-bottom:0;">
+              Bağlam eşiği (<code>compactAt</code>) aşılınca <code>compact-summary</code> hedef, başarısız denemeler, değişen dosyalar ve sıradaki adımı içeren görev-odaklı özet üretir (<code>origin: 'harness'</code>). <code>/compact undo</code> ile geri alınabilir.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. Extensibility & Code Generator -->
+      <section id="extend">
+        <div class="section-head">
+          <span class="section-tag">05 · GENİŞLETME REHBERİ</span>
+          <h2>Plugin, Skill, Agent, Komut ve MCP Nasıl Eklenir?</h2>
+        </div>
+        <p class="lead">
+          Bir sekme seç, adını ve açıklamasını özelleştir; doğrudan kopyalayıp projene (<code>./.dsh/</code>) veya genel klasörüne (<code>~/.dsh/</code>) koyabileceğin çalışan kod anında oluşsun.
+        </p>
+
+        <div class="card">
+          <div class="tabs" id="extTabs">
+            <button class="btn active" type="button" data-ext="plugin">Harici Plugin (.dsh/ext/*.ts)</button>
+            <button class="btn" type="button" data-ext="skill">Skill (SKILL.md)</button>
+            <button class="btn" type="button" data-ext="agent">Markdown Agent (.dsh/agents/*.md)</button>
+            <button class="btn" type="button" data-ext="command">Markdown Komut (.dsh/commands/*.md)</button>
+            <button class="btn" type="button" data-ext="mcp">MCP Sunucusu (mcp.json)</button>
+            <button class="btn" type="button" data-ext="watcher">İzleyici &amp; Web Eklentisi</button>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:14px;">
+            <div class="field">
+              <label for="extName">Ad (kebab-case)</label>
+              <input id="extName" type="text" value="release-helper">
+            </div>
+            <div class="field">
+              <label for="extDesc">Kısa Açıklama</label>
+              <input id="extDesc" type="text" value="Sürüm notlarını ve değişiklik kontrolünü otomatikleştirir">
+            </div>
+          </div>
+
+          <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
+
+          <div class="code-header">
+            <span id="extFilePath">~/.dsh/ext/release-helper.ts</span>
+            <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Kopyala</button>
+          </div>
+          <pre><code id="extCode"></code></pre>
+        </div>
+
+        <div class="callout good" style="margin-top:16px;">
+          <strong>Güvenlik ve Öncelik Kuralı:</strong>
+          Proje içi <code>./.dsh/</code> dosyaları aynı adlı genel <code>~/.dsh/</code> tanımlarını ezer (ancak <code>identity.json</code> yalnızca globaldir). Proje içi kod eklentileri (<code>.dsh/ext/*.ts</code>) ve <code>mcp.json</code> dosyaları <strong>SHA-256 hash onayı</strong> gerektirir; dosya 1 bayt bile değişirse <code>dsh</code> yeniden onay sorar.
+        </div>
+      </section>
+
+      <!-- 06. Commands & CLI Reference -->
+      <section id="commands">
+        <div class="section-head">
+          <span class="section-tag">06 · KOMUTLAR &amp; CLI</span>
+          <h2>CLI Bayrakları, 21 Yerleşik Slash Komutu ve Ctrl+C</h2>
+        </div>
+        <p class="lead">
+          Aşağıdaki arama kutusuyla tüm CLI seçeneklerini ve yerleşik slash komutlarını anında filtrele.
+        </p>
+
+        <div class="card" style="margin-bottom:18px;">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:12px;">
+            <div style="flex:1;min-width:220px;max-width:380px;">
+              <input id="cmdSearch" type="text" placeholder="Komut veya bayrak ara (ör. compact, skill, resume, watch)...">
+            </div>
+            <div class="btn-row" id="cmdCats">
+              <button class="btn active" type="button" data-cat="all">Tümü</button>
+              <button class="btn" type="button" data-cat="cli">CLI Bayrakları</button>
+              <button class="btn" type="button" data-cat="session">Oturum &amp; Bağlam</button>
+              <button class="btn" type="button" data-cat="control">Mod, Model &amp; Eklenti</button>
+              <button class="btn" type="button" data-cat="tools">Skill, Hafıza &amp; Araçlar</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:220px;">Komut / Bayrak</th>
+                  <th style="width:120px;">Kategori</th>
+                  <th>Ne İşe Yarar?</th>
+                </tr>
+              </thead>
+              <tbody id="cmdTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Ctrl+C ve Çökme Dayanıklılığı (<code>D-47</code> / <code>D-56</code>)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>An</th>
+                  <th>Davranış</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Model akış yaparken</strong></td>
+                  <td>Akış iptal edilir; o ana kadar gelen metin <code>[kullanıcı tarafından kesildi]</code> notuyla geçmişe ve günlüğe kaydedilir.</td>
+                </tr>
+                <tr>
+                  <td><strong>Araç çalışırken</strong></td>
+                  <td><code>AbortSignal</code> ile süreç ağacı öldürülür; yanıtlanmamış her <code>tool_call</code> için <code>[cancelled by the user]</code> sonucu yazılarak API tutarlılığı korunur.</td>
+                </tr>
+                <tr>
+                  <td><strong>Süreç aniden çökerse</strong></td>
+                  <td><code>tool-start</code> araçtan önce <code>fsync</code> ile yazıldığı için <code>dsh --resume</code> bozuk kuyruğu onarır ve yarım kalan çağrıya "sonucu bilinmiyor" ekleyip devam eder.</td>
+                </tr>
+                <tr>
+                  <td><strong>Boşta</strong></td>
+                  <td>Satır doluysa temizler; boşsa ilk basışta uyarır, 1,5 sn içindeki ikinci basışta çıkış yapar.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. Comparison & Terminal-Bench 2.1 -->
+      <section id="compare">
+        <div class="section-head">
+          <span class="section-tag">07 · KARŞILAŞTIRMA &amp; BENCHMARK</span>
+          <h2>Diğer Harness'lardan Farkı &amp; Terminal-Bench 2.1 Sonuçları</h2>
+        </div>
+        <p class="lead">
+          Aynı model (<code>deepseek-flash</code>, <code>reasoning_effort=max</code>) ve aynı 89 görevlik resmi <strong>Terminal-Bench 2.1</strong> seti üzerinde <code>dsh</code>'ın konumu ve yöntemsel farkları:
+        </p>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-top:0;">Terminal-Bench 2.1 (89 Görev · <code>pass@1</code> · DeepSeek V4 Flash)</h3>
+          <div class="bar-list" id="benchBars"></div>
+          <p style="font-size:12.5px;color:var(--text-dim);margin:14px 0 0;">
+            * Codex CLI, Apache Maka, Pi, DeepSeek referans harness ve OpenCode rakamları Apache Maka'nın yayınladığı 9-harness karşılaştırma raporundan (<code>terminal-bench-2.1-deepseek-v4-flash-nine-arm.md</code>), <code>dsh</code> sonucu ise bu repodaki 89/89 Docker koşusundan (<code>terminal-bench-2.1.md</code>) alınmıştır.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Özellik</th>
+                <th>Pi</th>
+                <th>OpenCode</th>
+                <th><code>dsh</code> (Bu Repo)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Tasarım Felsefesi</strong></td>
+                <td>Radikal minimalizm (4 araç, &lt;1k token sistem prompt'u)</td>
+                <td>Özellik zengini büyük monolitik kodlama ajanı</td>
+                <td><strong>Mikro-çekirdek + sıcak-kapatılabilir eklentiler</strong> (her kural ayrı plugin)</td>
+              </tr>
+              <tr>
+                <td><strong>KV Önbellek Koruması</strong></td>
+                <td>Minimal geçmiş sayesinde doğal olarak yüksek</td>
+                <td>Geniş prompt + araç yükü (~3× fazla girdi tokenı)</td>
+                <td><strong>Görünüm/geçmiş ayrımı + <code>D-89</code> son-tool enjeksiyonu (%98,51 hit)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Döngü Koruması</strong></td>
+                <td>Hafif / model inisiyatifinde</td>
+                <td>Adım ve bağlam sınırları</td>
+                <td><strong>Workspace parmak izli <code>TurnLedger</code> + <code>loop-guard</code> + <code>loop-break</code></strong></td>
+              </tr>
+              <tr>
+                <td><strong>Doğrulama Kapısı</strong></td>
+                <td>Yok</td>
+                <td>Prompt yönlendirmesi</td>
+                <td><strong>Kanıt temelli <code>completion-gate</code> (<code>beforeFinish</code> kancası)</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Güvenlik &amp; Gizli Maskeleme</strong></td>
+                <td>Basit çalışma dizini</td>
+                <td>Proje izinleri</td>
+                <td><strong>Fail-closed <code>permissions</code> + <code>ctx.secrets</code> + <code>identity.json</code> + SHA-256 ext onayı</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Genişletilebilirlik</strong></td>
+                <td>Hafif eklenti/skill</td>
+                <td>MCP + özel komutlar</td>
+                <td><strong>Tek binary içinde runtime <code>.dsh/ext/*.ts</code> + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 08. Interactive Quiz -->
+      <section id="quiz">
+        <div class="section-head">
+          <span class="section-tag">08 · KENDİNİ SINA</span>
+          <h2>5 Soruluk Hızlı Anlama Kontrolü</h2>
+        </div>
+        <p class="lead">
+          <code>dsh</code>'ın temel mimari kararlarını ne kadar kavradığını test et. Her cevaptan sonra nedenini hemen görebilirsin.
+        </p>
+
+        <div class="card">
+          <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
+            <strong id="quizScore">Skor: 0 / 5</strong>
+            <button class="btn" id="quizReset" type="button">↺ Testi Sıfırla</button>
+          </div>
+          <div class="quiz-card" id="quizContainer"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
