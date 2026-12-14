@@ -63,6 +63,8 @@ export const TR_MESSAGES: LocaleMessages = {
   'agent.subagent.aborted': '[{name}] iptal edildi',
   'agent.subagent.error': '[{name}] hata: {error}',
   'agent.no_prev_msg': 'Yeniden denenecek önceki kullanıcı mesajı yok.',
+  'llm.catalog.empty':
+    'Model kataloğu boş. Yerel Ollama başlatın ya da OpenRouter (OPENROUTER_API_KEY + plugins/openrouter.json) veya OpenAI uyumlu bir API (plugins/openai-compat.json — DeepSeek, vLLM vb.) bağlayın. Ayarları tarayıcıdan düzenlemek için /dashboard kullanabilirsiniz.',
 }
 
 export const EN_MESSAGES: LocaleMessages = {
@@ -119,6 +121,8 @@ export const EN_MESSAGES: LocaleMessages = {
   'agent.subagent.aborted': '[{name}] aborted',
   'agent.subagent.error': '[{name}] error: {error}',
   'agent.no_prev_msg': 'No previous user message to retry.',
+  'llm.catalog.empty':
+    'Model catalog is empty. Start local Ollama, or connect OpenRouter (OPENROUTER_API_KEY + plugins/openrouter.json) or an OpenAI-compatible API (plugins/openai-compat.json — DeepSeek, vLLM, etc.). Run /dashboard to edit configs in your browser.',
 }
 
 export interface I18nPluginOptions {

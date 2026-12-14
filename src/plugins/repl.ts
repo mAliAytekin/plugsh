@@ -133,7 +133,7 @@ export class ReplService extends Service {
 
         const models = ctx.llm.models()
         if (models.length === 0) {
-          ctx.ui.warn('Model kataloğu boş. Ollama çalışıyor mu?')
+          ctx.ui.warn(ctx.i18n.t('llm.catalog.empty'))
           return
         }
         const pinned = ctx.llm.pinned

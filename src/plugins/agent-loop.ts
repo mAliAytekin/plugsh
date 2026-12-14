@@ -84,10 +84,16 @@ export const DEFAULT_PLAN_PROMPT = [
   'List risks and open questions. Implementation starts after the user switches to build mode.',
 ].join('\n')
 
-function formatRouteFailure(res: Exclude<RouteResult, { ok: true }>): string {
+function formatRouteFailure(
+  res: Exclude<RouteResult, { ok: true }>,
+  emptyMsg?: string,
+): string {
   switch (res.reason) {
     case 'empty':
-      return 'Model kataloğu boş; Bifrost/Ollama erişilebilir mi, router.json dolu mu?'
+      return (
+        emptyMsg ??
+        'Model kataloğu boş. Yerel Ollama başlatın ya da OpenRouter (OPENROUTER_API_KEY + plugins/openrouter.json) veya OpenAI uyumlu bir API (plugins/openai-compat.json — DeepSeek, vLLM vb.) bağlayın. Ayarları tarayıcıdan düzenlemek için /dashboard kullanabilirsiniz.'
+      )
     case 'caps':
       return `Gereken yetenekleri (${res.missing.join(', ')}) taşıyan model yok; router.json veya sağlayıcı ayarlarını kontrol edin.`
     case 'require':
@@ -623,7 +629,7 @@ export class AgentService extends Service {
 
       if (opts.signal.aborted) return { text: '', steps: 0, stopped: 'aborted' }
       if (!routed.ok) {
-        const msg = formatRouteFailure(routed)
+        const msg = formatRouteFailure(routed, ctx.i18n?.t('llm.catalog.empty'))
         if (opts.output === 'stream') ctx.ui.error(msg)
         return { text: '', steps: 0, stopped: 'error', error: msg }
       }
