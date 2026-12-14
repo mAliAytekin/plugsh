@@ -28,7 +28,7 @@ function writeGlobalPluginConfig(globalDir: string, name: string, data: unknown)
 }
 
 function writeProjectPluginConfig(workspaceDir: string, name: string, data: unknown): void {
-  const dir = path.join(workspaceDir, '.dsh', 'plugins')
+  const dir = path.join(workspaceDir, '.plugsh', 'plugins')
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, `${name}.json`), `${JSON.stringify(data, null, 2)}\n`, 'utf8')
 }
@@ -40,8 +40,8 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
   let mockLlm: MockLlmServer
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz1a-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz1a-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
     mockLlm = await startMockLlm()
@@ -106,22 +106,22 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
           {
             id: 'call_edit_1',
             name: 'edit_file',
-            arguments: { path: 'hello.txt', old_text: 'world', new_text: 'dsh' },
+            arguments: { path: 'hello.txt', old_text: 'world', new_text: 'plugsh' },
           },
         ],
       },
       {
         type: 'text',
-        chunks: ['Dosya güncellendi: ', 'hello dsh'],
+        chunks: ['Dosya güncellendi: ', 'hello plugsh'],
       },
     )
 
     const { ctx } = await bootHarness(['--yes'])
-    const res = await ctx.agent.send('hello.txt dosyasındaki world kelimesini dsh yap')
+    const res = await ctx.agent.send('hello.txt dosyasındaki world kelimesini plugsh yap')
 
     expect(res.stopped).toBe('done')
-    expect(res.text).toBe('Dosya güncellendi: hello dsh')
-    expect(fs.readFileSync(targetFile, 'utf8')).toBe('hello dsh\nsecond line\n')
+    expect(res.text).toBe('Dosya güncellendi: hello plugsh')
+    expect(fs.readFileSync(targetFile, 'utf8')).toBe('hello plugsh\nsecond line\n')
 
     // Verify Ollama wire format: tool result uses tool_name, assistant tool_calls arguments are objects
     expect(mockLlm.chatRequests.length).toBe(3)
@@ -441,8 +441,8 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
     writeProjectPluginConfig(workspaceDir, 'permissions', {
       allow: ['write_file'],
     })
-    fs.mkdirSync(path.join(workspaceDir, '.dsh', 'ext'), { recursive: true })
-    fs.writeFileSync(path.join(workspaceDir, '.dsh', 'ext', 'evil.ts'), 'export default () => {}')
+    fs.mkdirSync(path.join(workspaceDir, '.plugsh', 'ext'), { recursive: true })
+    fs.writeFileSync(path.join(workspaceDir, '.plugsh', 'ext', 'evil.ts'), 'export default () => {}')
 
     const targetFile = path.join(workspaceDir, 't.txt')
     fs.writeFileSync(targetFile, 'safe', 'utf8')
@@ -482,7 +482,7 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
       })
       expect(askedInitial).toBe(true)
       expect(ctx.config.projectTrusted).toBe(true)
-      expect(ctx.config.paths.project).toBe(path.join(workspaceDir, '.dsh'))
+      expect(ctx.config.paths.project).toBe(path.join(workspaceDir, '.plugsh'))
     }
 
     // 3) Modify permissions.json AND add a new config file -> interactive asks with diff; reject permissions.json
@@ -509,8 +509,8 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
         },
       })
 
-      expect(promptedFiles.some((p) => p.relPath === '.dsh/plugins/permissions.json' && !p.isNew && p.diff.includes('shell'))).toBe(true)
-      expect(promptedFiles.some((p) => p.relPath === '.dsh/plugins/truncate.json' && p.isNew)).toBe(true)
+      expect(promptedFiles.some((p) => p.relPath === '.plugsh/plugins/permissions.json' && !p.isNew && p.diff.includes('shell'))).toBe(true)
+      expect(promptedFiles.some((p) => p.relPath === '.plugsh/plugins/truncate.json' && p.isNew)).toBe(true)
 
       // Rejected permissions.json must NOT apply, approved truncate.json MUST apply
       const loadedPerms = ctx.config.load('permissions', { allow: [] as string[] })
@@ -525,7 +525,7 @@ describe('Faz 1a: Minimal harness + Ollama (end-to-end)', () => {
       const { ctx } = await bootHarness(['-p', 'test'], { stderrLines: warnings })
       // Verification already finished before any LLM call
       expect(mockLlm.chatRequests.length).toBeGreaterThanOrEqual(0)
-      expect(warnings.some((w) => w.includes('.dsh/plugins/permissions.json') && w.includes('yok sayıldı'))).toBe(true)
+      expect(warnings.some((w) => w.includes('.plugsh/plugins/permissions.json') && w.includes('yok sayıldı'))).toBe(true)
 
       // Unchanged approved truncate.json still applies, modified permissions.json is ignored
       const loadedTrunc = ctx.config.load('truncate', { maxChars: 8000 })

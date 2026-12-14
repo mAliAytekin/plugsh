@@ -1,5 +1,5 @@
 {
-  "name": "dsh",
+  "name": "plugsh",
   "version": "0.1.0",
   "description": "Plugin-based CLI coding agent (harness) built on Cordis v4 and Bun",
   "type": "module",
@@ -10,12 +10,12 @@
     "test": "bun test",
     "bench:perf": "bun test/perf.bench.ts",
     "smoke:binary": "bun test/package-smoke.ts",
-    "build:darwin-arm64": "bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/dsh-darwin-arm64",
-    "build:darwin-x64": "bun build src/index.ts --compile --target=bun-darwin-x64 --outfile dist/dsh-darwin-x64",
-    "build:linux-x64": "bun build src/index.ts --compile --target=bun-linux-x64 --outfile dist/dsh-linux-x64",
-    "build:linux-x64-musl": "bun build src/index.ts --compile --target=bun-linux-x64-musl --outfile dist/dsh-linux-x64-musl",
-    "build:linux-arm64": "bun build src/index.ts --compile --target=bun-linux-arm64 --outfile dist/dsh-linux-arm64",
-    "build:windows-x64": "bun build src/index.ts --compile --target=bun-windows-x64 --outfile dist/dsh-windows-x64.exe",
+    "build:darwin-arm64": "bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/plugsh-darwin-arm64",
+    "build:darwin-x64": "bun build src/index.ts --compile --target=bun-darwin-x64 --outfile dist/plugsh-darwin-x64",
+    "build:linux-x64": "bun build src/index.ts --compile --target=bun-linux-x64 --outfile dist/plugsh-linux-x64",
+    "build:linux-x64-musl": "bun build src/index.ts --compile --target=bun-linux-x64-musl --outfile dist/plugsh-linux-x64-musl",
+    "build:linux-arm64": "bun build src/index.ts --compile --target=bun-linux-arm64 --outfile dist/plugsh-linux-arm64",
+    "build:windows-x64": "bun build src/index.ts --compile --target=bun-windows-x64 --outfile dist/plugsh-windows-x64.exe",
     "build:all": "npm run build:darwin-arm64 && npm run build:darwin-x64 && npm run build:linux-x64 && npm run build:linux-x64-musl && npm run build:linux-arm64 && npm run build:windows-x64"
   },
   "dependencies": {

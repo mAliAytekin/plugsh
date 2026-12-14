@@ -16,7 +16,7 @@ Durum işaretleri: `[ ]` yapılmadı · `[~]` devam ediyor · `[x]` bitti. Bir f
 - [x] Test altyapısı: `bun test`
 
 **Kabul kriterleri:**
-- `dsh --help` çalışır.
+- `plugsh --help` çalışır.
 - Bilinmeyen bir profil verilince mevcut profiller listelenir.
 - Hata veren bir eklenti raporlanır ama açılış durmaz.
 - Registry testi: eklenti kapatılınca kaydettiği araç ve komutlar silinir.
@@ -29,7 +29,7 @@ Hedef: yerel Ollama ile uçtan uca çalışan, kullanılabilir bir ajan. Router 
 - [x] `core/llm.ts`: standart mesaj formatı, `ProviderError`, sağlayıcı registry'si, model kataloğu, akış birleştirme, retry, akış ortasında kopma kuralı, router arayüzü ve varsayılan seçim (`route()` asenkron, `RouteResult` döner)
 - [x] `plugins/llm/ollama.ts`: `/api/chat` NDJSON, `num_ctx`, `keep_alive`, argüman nesnesi ↔ metin dönüşümü, `tool_name`, `/api/tags` + `/api/show` keşfi, hataların `ProviderError`'a çevrilmesi
 - [x] `plugins/ui.ts`: blok blok markdown, header, paneller, spinner, `readLine`/`choose` (soru kuyruğu ile), araç renderer'ları, diff renklendirme
-- [x] Proje güveni: `config.setProjectTrust`, `trust.json`, açılıştaki güven sorusu, `/trust`, proje `.dsh/plugins/*.json` dosyalarının hash onayı (D-57)
+- [x] Proje güveni: `config.setProjectTrust`, `trust.json`, açılıştaki güven sorusu, `/trust`, proje `.plugsh/plugins/*.json` dosyalarının hash onayı (D-57)
 - [x] `plugins/context-manager.ts`: mesaj deposu, `prompt` ve `tool-result` aşamaları, doğrulayıcı
 - [x] `context/env-info.ts`, `context/instructions.ts`, `context/truncate.ts`
 - [x] `plugins/agent-loop.ts`: `runLoop` (henüz alt-ajan yok), `send`, `interrupt`, `/retry`, araçların sıralı çalışması ve sonuçların orijinal sırayla eklenmesi
@@ -60,9 +60,9 @@ Hedef: yerel Ollama ile uçtan uca çalışan, kullanılabilir bir ajan. Router 
   - 5xx ve 429 hatasında, henüz bir event gelmediyse yeniden denenir.
   - Akış ortasında kopmada yeniden denenmez; kısmi metin `[bağlantı kesildi]` notuyla kalır ve tamamlanmamış araç çağrıları çalıştırılmaz.
 - Güven testleri:
-  - Güvenilmeyen projede `./.dsh/plugins/permissions.json` içindeki `allow` listesi uygulanmaz.
+  - Güvenilmeyen projede `./.plugsh/plugins/permissions.json` içindeki `allow` listesi uygulanmaz.
   - Güvenilmeyen projede `ext` dosyası yüklenmez.
-  - Güvenilen projede `.dsh/plugins/permissions.json` değişince açılışta fark gösterilerek tekrar sorulur; reddedilirse dosya uygulanmaz. Yeni eklenen bir proje ayar dosyası için de sorulur.
+  - Güvenilen projede `.plugsh/plugins/permissions.json` değişince açılışta fark gösterilerek tekrar sorulur; reddedilirse dosya uygulanmaz. Yeni eklenen bir proje ayar dosyası için de sorulur.
   - Etkileşimsiz modda (`-p`) değişmiş proje ayar dosyası yok sayılır, değişmemiş ve onaylanmış dosyalar kullanılır, `stderr`'e uyarı yazılır; kontrol ilk model isteğinden önce biter (D-60).
 - Ollama'nın nesne biçimindeki araç argümanları doğru dönüştürülür; araç sonuçları `tool_name` alanıyla gönderilir.
 - Elle doğrulanacak: yerel Ollama ile, araç desteği olan bir modelle (örneğin `qwen2.5-coder`) bir tur.
@@ -125,7 +125,7 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 - Ardışık iki istekte system prompt birebir aynıdır (önbellek testi; dinamik bölümler yalnızca `<state>` bloğunda).
 - Kırpılan bir çıktının tamamı tmp'deki dosyada bulunur ve kırpma notunda dosyanın yolu yazar.
 - `write_file` ile oturum tmp klasörüne yazmak onay istemez; proje dizinine yazmak ister.
-- `tmpKeepDays`'ten eski `tmp/` klasörleri ve `logKeepDays`'ten eski oturumlar açılışta silinir (test `DEV_SHELL_HOME` ile geçici dizinde çalışır).
+- `tmpKeepDays`'ten eski `tmp/` klasörleri ve `logKeepDays`'ten eski oturumlar açılışta silinir (test `PLUGSH_HOME` ile geçici dizinde çalışır).
 - Devam testleri:
   - `edit_file` çalışırken süreç öldürülür (`tool-start` var, `tool-end` yok). `--resume` sonrası ilk istek geçerlidir ve o çağrının sonucu "oturum kesildi, sonucu bilinmiyor" metnidir.
   - Devam edilen oturumun geçmişi, kesintiden önceki geçmişle (kesik çağrının sonucu hariç) aynıdır.
@@ -167,7 +167,7 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 ## Faz 4: İçerik yükleyicileri, harici eklentiler ve MCP
 
 - [x] `loaders/md-agents.ts`, `loaders/md-commands.ts` (şablon ve agent komutu), `loaders/skills.ts` (skill aracı + prompt indeksi)
-- [x] `loaders/ext.ts`: `.dsh/ext/*.ts` dosyalarının yüklenmesi; proje `ext` dosyaları için hash onayı (değişen ya da yeni dosyada tekrar sorulur); hataların raporlanması
+- [x] `loaders/ext.ts`: `.plugsh/ext/*.ts` dosyalarının yüklenmesi; proje `ext` dosyaları için hash onayı (değişen ya da yeni dosyada tekrar sorulur); hataların raporlanması
 - [x] Global ve proje klasörlerinde aynı ad olunca projedekinin geçerli olması
 - [x] Örnek bir harici eklenti: `git-info` (widget, prompt bölümü, komut)
 - [x] `loaders/mcp.ts` (D-36, D-37):
@@ -190,11 +190,11 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 - Güvenilen bir projede `ext` dosyası değişince yüklenmeden önce tekrar onay istenir.
 - Sahte MCP sunucusunun araçları `<sunucu>_<araç>` adıyla modele sunulur ve çağrılabilir. MCP'nin `isError` sonucu modele hata sonucu olarak döner, döngü kırılmaz.
 - MCP sunucusu çökerse araçları registry'den düşer, kullanıcıya bir bilgi satırı basılır ve döngü sürer.
-- `mcp` eklentisi kapatılınca ya da dsh çıkınca sunucu süreçleri sonlanır. (Windows'ta elle doğrulanacak.)
+- `mcp` eklentisi kapatılınca ya da plugsh çıkınca sunucu süreçleri sonlanır. (Windows'ta elle doğrulanacak.)
 - Güvenilen bir projede `mcp.json`'daki bir sunucunun komutu değişince sunucu başlatılmadan önce tekrar onay istenir.
 - Gizli bir değer içeren araç çıktısı geçmişe, modele ve tmp'ye `[gizli: <alan>]` olarak girer.
 - `allow` listesinde olmayan bir eklentinin `secret()` çağrısı hata verir.
-- Proje `./.dsh/plugins/identity.json` dosyası güvenilen projede bile okunmaz.
+- Proje `./.plugsh/plugins/identity.json` dosyası güvenilen projede bile okunmaz.
 - `exposeToModel` kapalı alanlar system prompt'ta bulunmaz.
 - Görsel döndüren bir araçta:
   - Vision destekli modelin **istek görünümünde** görsel, araç sonuçlarından hemen sonraki `user` mesajında bulunur.
@@ -299,7 +299,7 @@ Yerel 4B modelle tek tekrarlı beş görev ölçümü 6/20 kabul grubu ve 0/5 ta
 - İzleyiciler için arka plan süreci (`--daemon`), açılışta başlatma (launchd, systemd, Görev Zamanlayıcı), `store` kilidi ve `/watch`'ın arka plan sürecine bağlanması
 - `notify` için Teams/Slack webhook kanalı
 - İzleyicinin bir bildirimden sonra ajanı kendiliğinden başlatması (açıkça açılan ayar, yalnızca okuma yapan modda)
-- Harici eklentiler için `dsh-types.d.ts`
+- Harici eklentiler için `plugsh-types.d.ts`
 - Anthropic'in yerel API'si
 - LLM ile sınıflandırma yapan router adımı ("derin düşünme gerekli mi?")
 - Araç çağırmayı desteklemeyen modeller için yedek yol (Q-10)

@@ -16,12 +16,12 @@ describe('External plugin: my-tasks (web app + JSON store + CLI + tools)', () =>
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-my-tasks-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-my-tasks-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
-    // Install examples/my-tasks.ts into isolated DEV_SHELL_HOME/ext/
+    // Install examples/my-tasks.ts into isolated PLUGSH_HOME/ext/
     const extDir = path.join(globalDir, 'ext')
     fs.mkdirSync(extDir, { recursive: true })
     fs.copyFileSync(

@@ -28,7 +28,7 @@ export interface IdentityFieldMeta {
 
 /**
  * Corporate identity & secret manager (D-40, D-52).
- * Reads ONLY global `~/.dev-shell-harness/plugins/identity.json` — project configs are never loaded.
+ * Reads ONLY global `~/.plugsh/plugins/identity.json` — project configs are never loaded.
  */
 export class IdentityService extends Service {
   static inject = ['config', 'secrets', 'context', 'commands', 'ui']

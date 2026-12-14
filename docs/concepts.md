@@ -120,7 +120,7 @@ Bir aracın kullanılabilmesi için önce profilde izinli, sonra aktif modda aç
 
 ### Örnek akış
 
-1. `dsh` komutu `default` profille başlar.
+1. `plugsh` komutu `default` profille başlar.
 2. Konuşma `plan` modunda başlar; tasarım konuşulur.
 3. Kullanıcı `/mode build` der. Aynı konuşma devam eder ve model artık uygulamaya geçer.
 4. Program `--profile=review` ile başlatılsaydı, profilin araç politikası (`tools: { tags: [read] }`) yazma araçlarını engellerdi. Bu araçlar registry'de kayıtlı kalır, ama modele hiç sunulmaz ve çağrılamaz; hangi moda geçilirse geçilsin açılamaz.

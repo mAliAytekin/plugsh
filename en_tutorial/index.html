@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>dsh — Interactive Harness Architecture &amp; Developer Guide</title>
+  <title>plugsh — Interactive Harness Architecture &amp; Developer Guide</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,9 +14,9 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-title">
-          <span class="brand-badge">dsh</span>
+          <span class="brand-badge">plugsh</span>
           <div>
-            <div>dev-shell-harness</div>
+            <div>plugsh</div>
             <div class="brand-sub">Interactive Guide</div>
           </div>
         </div>
@@ -53,9 +53,9 @@
       <!-- Hero -->
       <header class="hero" id="overview">
         <div class="hero-eyebrow">TypeScript · Bun · Cordis v4 · Single Binary</div>
-        <h1>How <code>dev-shell-harness</code> (<code>dsh</code>) Works</h1>
+        <h1>How <code>plugsh</code> (<code>plugsh</code>) Works</h1>
         <p>
-          <code>dsh</code> is a micro-kernel CLI coding agent (harness) built around the philosophy <strong>"Everything is a plugin."</strong>
+          <code>plugsh</code> is a micro-kernel CLI coding agent (harness) built around the philosophy <strong>"Everything is a plugin."</strong>
           In this interactive guide, click through the architecture layers, step through the live agent loop simulator, test the fail-closed permission engine, and scaffold your own plugin, skill, subagent, or MCP server.
         </p>
         <div class="kpi-grid">
@@ -121,7 +121,7 @@
             <div class="arch-layer" data-layer="plugins">
               <div class="arch-layer-top">
                 <span class="arch-layer-title">Layer 3 · Plugins &amp; Dynamic Loaders</span>
-                <span class="pill green">src/plugins/ + .dsh/*</span>
+                <span class="pill green">src/plugins/ + .plugsh/*</span>
               </div>
               <div class="chip-row">
                 <button class="chip" type="button" data-service="agentLoop">agent-loop</button>
@@ -181,7 +181,7 @@
           <h2>Kitchen Analogy, Decision Wizard &amp; Permission Simulator</h2>
         </div>
         <p class="lead">
-          Every primitive in <code>dsh</code> is separated by two questions: <strong>Who triggers it?</strong> (model, user, or timer) and <strong>Where does it run?</strong> (main conversation or isolated store).
+          Every primitive in <code>plugsh</code> is separated by two questions: <strong>Who triggers it?</strong> (model, user, or timer) and <strong>Where does it run?</strong> (main conversation or isolated store).
         </p>
 
         <div class="table-wrap" style="margin-bottom:20px;">
@@ -253,7 +253,7 @@
           <div class="card">
             <h3 style="margin-top:0;">Which One Should I Build? (Decision Wizard)</h3>
             <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
-              Pick what you want to achieve and see the exact <code>dsh</code> primitive and file path to use:
+              Pick what you want to achieve and see the exact <code>plugsh</code> primitive and file path to use:
             </p>
             <div class="wizard-box">
               <div class="field">
@@ -292,7 +292,7 @@
         <div class="card">
           <h3 style="margin-top:0;">Live Authority &amp; Permission Gate Simulator</h3>
           <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
-            Change the profile, active mode, tool call, and execution mode to watch <code>dsh</code>'s 7-step rule chain (<code>deny → tmp → autoApproveTags → allow → --yes → prompt</code>) evaluate in real time.
+            Change the profile, active mode, tool call, and execution mode to watch <code>plugsh</code>'s 7-step rule chain (<code>deny → tmp → autoApproveTags → allow → --yes → prompt</code>) evaluate in real time.
           </p>
           <div class="perm-controls">
             <div class="field">
@@ -314,7 +314,7 @@
               <select id="permCall">
                 <option value="read_src">read_file: src/index.ts [read]</option>
                 <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
-                <option value="write_tmp">write_file: ~/.dev-shell-harness/sessions/.../tmp/a.py [write]</option>
+                <option value="write_tmp">write_file: ~/.plugsh/sessions/.../tmp/a.py [write]</option>
                 <option value="edit_src">edit_file: src/app.ts [write]</option>
                 <option value="shell_git">shell: git status [exec]</option>
                 <option value="shell_pipe">shell: git status &amp;&amp; rm -rf /tmp/x [exec]</option>
@@ -411,13 +411,13 @@
           <h2>Why 98.51% KV Cache Hit Rate? (<code>D-85</code> &amp; <code>D-89</code>)</h2>
         </div>
         <p class="lead">
-          <code>dsh</code> never mutates persistent <code>history</code> in place. Before every LLM request it constructs a read-only <strong>request view (<code>view</code>)</strong>. Toggle below to compare the old approach against <code>D-89</code>.
+          <code>plugsh</code> never mutates persistent <code>history</code> in place. Before every LLM request it constructs a read-only <strong>request view (<code>view</code>)</strong>. Toggle below to compare the old approach against <code>D-89</code>.
         </p>
 
         <div class="card">
           <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
             <div class="btn-row">
-              <button class="btn active" id="kvBtnAfter" type="button">✓ After D-89 (Current dsh)</button>
+              <button class="btn active" id="kvBtnAfter" type="button">✓ After D-89 (Current plugsh)</button>
               <button class="btn" id="kvBtnBefore" type="button">✗ Old Approach (Synthetic user Msg)</button>
             </div>
             <span class="pill green" id="kvBadge">KV Cache Hit: 98.5% · 0 resets</span>
@@ -456,15 +456,15 @@
           <h2>How to Add a Plugin, Skill, Agent, Command, or MCP Server</h2>
         </div>
         <p class="lead">
-          Select a tab and customize the name &amp; description to generate copy-ready code with the exact target path under <code>./.dsh/</code> or <code>~/.dev-shell-harness/</code>.
+          Select a tab and customize the name &amp; description to generate copy-ready code with the exact target path under <code>./.plugsh/</code> or <code>~/.plugsh/</code>.
         </p>
 
         <div class="card">
           <div class="tabs" id="extTabs">
-            <button class="btn active" type="button" data-ext="plugin">External Plugin (.dsh/ext/*.ts)</button>
+            <button class="btn active" type="button" data-ext="plugin">External Plugin (.plugsh/ext/*.ts)</button>
             <button class="btn" type="button" data-ext="skill">Skill (SKILL.md)</button>
-            <button class="btn" type="button" data-ext="agent">Markdown Agent (.dsh/agents/*.md)</button>
-            <button class="btn" type="button" data-ext="command">Markdown Command (.dsh/commands/*.md)</button>
+            <button class="btn" type="button" data-ext="agent">Markdown Agent (.plugsh/agents/*.md)</button>
+            <button class="btn" type="button" data-ext="command">Markdown Command (.plugsh/commands/*.md)</button>
             <button class="btn" type="button" data-ext="mcp">MCP Server (mcp.json)</button>
             <button class="btn" type="button" data-ext="watcher">Watcher &amp; Web Plugin</button>
           </div>
@@ -483,7 +483,7 @@
           <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
 
           <div class="code-header">
-            <span id="extFilePath">~/.dev-shell-harness/ext/release-helper.ts</span>
+            <span id="extFilePath">~/.plugsh/ext/release-helper.ts</span>
             <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Copy</button>
           </div>
           <pre><code id="extCode"></code></pre>
@@ -491,7 +491,7 @@
 
         <div class="callout good" style="margin-top:16px;">
           <strong>Security &amp; Precedence Rule:</strong>
-          Project-local <code>./.dsh/</code> definitions override global <code>~/.dev-shell-harness/</code> entries of the same name (except <code>identity.json</code>, which is strictly global). Project code plugins (<code>.dsh/ext/*.ts</code>) and <code>mcp.json</code> require <strong>SHA-256 hash approval</strong>; if a single byte changes, <code>dsh</code> re-prompts before loading.
+          Project-local <code>./.plugsh/</code> definitions override global <code>~/.plugsh/</code> entries of the same name (except <code>identity.json</code>, which is strictly global). Project code plugins (<code>.plugsh/ext/*.ts</code>) and <code>mcp.json</code> require <strong>SHA-256 hash approval</strong>; if a single byte changes, <code>plugsh</code> re-prompts before loading.
         </div>
       </section>
 
@@ -554,7 +554,7 @@
                 </tr>
                 <tr>
                   <td><strong>If the process crashes</strong></td>
-                  <td>Because <code>tool-start</code> is fsynced before execution, <code>dsh --resume</code> repairs any truncated tail line and inserts an "unknown result" placeholder so the model can verify state.</td>
+                  <td>Because <code>tool-start</code> is fsynced before execution, <code>plugsh --resume</code> repairs any truncated tail line and inserts an "unknown result" placeholder so the model can verify state.</td>
                 </tr>
                 <tr>
                   <td><strong>Idle at prompt</strong></td>
@@ -570,7 +570,7 @@
       <section id="compare">
         <div class="section-head">
           <span class="section-tag">07 · COMPARISON &amp; BENCHMARKS</span>
-          <h2>How <code>dsh</code> Differs from Other Harnesses &amp; Terminal-Bench 2.1</h2>
+          <h2>How <code>plugsh</code> Differs from Other Harnesses &amp; Terminal-Bench 2.1</h2>
         </div>
         <p class="lead">
           Standing on the official 89-task <strong>Terminal-Bench 2.1</strong> benchmark using the same model (<code>deepseek-flash</code>, <code>reasoning_effort=max</code>) and methodological differences:
@@ -591,7 +591,7 @@
                 <th>Dimension</th>
                 <th>Pi</th>
                 <th>OpenCode</th>
-                <th><code>dsh</code> (This Repo)</th>
+                <th><code>plugsh</code> (This Repo)</th>
               </tr>
             </thead>
             <tbody>
@@ -629,7 +629,7 @@
                 <td><strong>Extensibility</strong></td>
                 <td>Lightweight extensions/skills</td>
                 <td>MCP + custom commands</td>
-                <td><strong>Runtime <code>.dsh/ext/*.ts</code> inside single binary + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
+                <td><strong>Runtime <code>.plugsh/ext/*.ts</code> inside single binary + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
               </tr>
             </tbody>
           </table>
@@ -643,7 +643,7 @@
           <h2>5-Question Quick Comprehension Quiz</h2>
         </div>
         <p class="lead">
-          Verify your grasp of <code>dsh</code>'s core architectural invariants. Instant explanations appear after each pick.
+          Verify your grasp of <code>plugsh</code>'s core architectural invariants. Instant explanations appear after each pick.
         </p>
 
         <div class="card">

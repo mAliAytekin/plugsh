@@ -6,7 +6,7 @@
 ┌──────────────────────────────────────────────────────────────┐
 │ src/index.ts: bootstrap (argümanlar, profil, eklenti yükleme) │
 ├──────────────────────────────────────────────────────────────┤
-│ Eklentiler (src/plugins, .dsh/ext, .dsh/agents|commands|skills)│
+│ Eklentiler (src/plugins, .plugsh/ext, .plugsh/agents|commands|skills)│
 │  ui · agent-loop · repl · context-manager · context/* ·       │
 │  permissions · tools-base · loaders/* · config-fs · ...       │
 ├──────────────────────────────────────────────────────────────┤
@@ -22,7 +22,7 @@
 ## Klasör yapısı (kesin)
 
 ```text
-dev-shell-harness/
+plugsh/
 ├── package.json
 ├── tsconfig.json
 ├── prompt.md                    # Ana spec
@@ -47,13 +47,13 @@ dev-shell-harness/
     │   └── llm.ts               # LLMService: standart mesaj formatı, sağlayıcı registry'si, model kataloğu,
     │                            #   router arayüzü, akış birleştirme, retry/timeout (HTTP yok, sağlayıcılarda)
     └── plugins/
-        ├── config-fs.ts         # ConfigService, TmpService ve SessionLog'un disk uygulaması (~/.dev-shell-harness + ./.dsh, oturum klasörü)
+        ├── config-fs.ts         # ConfigService, TmpService ve SessionLog'un disk uygulaması (~/.plugsh + ./.plugsh, oturum klasörü)
         ├── identity.ts          # identity.json → ctx.identity: kimlik alanları, gizli değerler, maskeleme (D-40)
         ├── memory.ts            # hafıza: memory_* araçları, indeks prompt bölümü, /memory, /remember (D-39)
         ├── watch.ts             # izleyici zamanlayıcısı: ctx.watch, /watch (D-44)
         ├── web.ts               # tek yerel web sunucusu: ctx.web (127.0.0.1 + token, D-45)
         ├── notify.ts            # bildirimler: ctx.notify (terminal, işletim sistemi, D-45)
-        ├── store.ts             # kalıcı eklenti durumu: ctx.store (~/.dev-shell-harness/data/<eklenti>/, D-45)
+        ├── store.ts             # kalıcı eklenti durumu: ctx.store (~/.plugsh/data/<eklenti>/, D-45)
         ├── llm/
         │   ├── lib/
         │   │   └── openai-wire.ts   # eklenti DEĞİL: OpenAI protokolü (SSE, dönüşümler, hata eşleme) ortak kodu
@@ -80,11 +80,11 @@ dev-shell-harness/
         ├── repl.ts              # Etkileşimli döngü + yerleşik komutlar
         ├── tools-base.ts        # shell, read_file, write_file, edit_file, list_dir, grep, find_files
         └── loaders/
-            ├── md-agents.ts     # .dsh/agents/*.md → agents registry
-            ├── md-commands.ts   # .dsh/commands/*.md → commands registry
-            ├── skills.ts        # .dsh/skills/*/SKILL.md → skill aracı + prompt indeksi
+            ├── md-agents.ts     # .plugsh/agents/*.md → agents registry
+            ├── md-commands.ts   # .plugsh/commands/*.md → commands registry
+            ├── skills.ts        # .plugsh/skills/*/SKILL.md → skill aracı + prompt indeksi
             ├── mcp.ts           # mcp.json → stdio MCP sunucuları; araçları ctx.tools'a kaydeder
-            └── ext.ts           # .dsh/ext/*.ts → çalışma anında import edilen kod eklentileri
+            └── ext.ts           # .plugsh/ext/*.ts → çalışma anında import edilen kod eklentileri
 ```
 
 Yeni bir eklenti eklendiğinde bu ağaç da güncellenir.
@@ -132,7 +132,7 @@ Yeni bir eklenti eklendiğinde bu ağaç da güncellenir.
 2. `new Context()` ile kök context oluşturulur, ardından `secrets` (`core/secrets.ts`) ve `config-fs` yüklenir.
 3. `config.load('harness')` okunur ve profil çözülür (profil yoksa hata verip mevcut profiller listelenir).
 4. Kalan çekirdek servisler yüklenir: `plugins`, `tools`, `commands`, `agents`. Profilin araç politikası `tools` servisine verilir.
-5. `ui` yüklenir. Proje kökünde `./.dsh` varsa güven kontrolü yapılır ve `config.setProjectTrust(...)` çağrılır (`config.md` "Proje güveni"). Profil bu noktadan önce yalnızca global `harness.json`'dan çözülür. Proje güvenilirse `harness.json` yeniden okunur; proje profili değiştirirse yeni profil kullanılır ve `tools` politikası güncellenir. Ardından oturum, geçici dosya ve LLM servisleri oluşturulur. Oturum temizliği ve LLM zaman aşımı ilk açılışta onaylanan ayarlarla çalışır.
+5. `ui` yüklenir. Proje kökünde `./.plugsh` varsa güven kontrolü yapılır ve `config.setProjectTrust(...)` çağrılır (`config.md` "Proje güveni"). Profil bu noktadan önce yalnızca global `harness.json`'dan çözülür. Proje güvenilirse `harness.json` yeniden okunur; proje profili değiştirirse yeni profil kullanılır ve `tools` politikası güncellenir. Ardından oturum, geçici dosya ve LLM servisleri oluşturulur. Oturum temizliği ve LLM zaman aşımı ilk açılışta onaylanan ayarlarla çalışır.
 6. Profildeki diğer eklentiler sırayla `plugins.enable(name)` ile yüklenir. `identity` sağlayıcılardan önce, sağlayıcılar ve router `agent-loop`'tan önce gelir. Model keşfi arka planda yapılır ve açılışı bekletmez; ilk `route()` çağrısı en fazla `discoveryTimeoutMs` kadar bekler (`llm.md` §4). Hata veren eklenti raporlanır ama açılış durmaz. Ancak `ui`, `agent-loop` ya da `repl` (etkileşimli modda) yüklenemezse program çıkar.
 7. `--resume` verildiyse `context-manager` geçmişi günlükten yeniden kurar (`context-engineering.md` "Oturum günlüğü").
 8. `-p "..."` verildiyse tek seferlik çalışılır ve çıkış kodu döner. Verilmediyse `repl.start()` çağrılır. CLI her iki modun sonunda kök fiberı kapatır ve eklenti temizliklerini bekler.

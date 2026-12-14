@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>dsh — Etkileşimli Harness Mimarisi ve Geliştirici Rehberi</title>
+  <title>plugsh — Etkileşimli Harness Mimarisi ve Geliştirici Rehberi</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,9 +14,9 @@
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-title">
-          <span class="brand-badge">dsh</span>
+          <span class="brand-badge">plugsh</span>
           <div>
-            <div>dev-shell-harness</div>
+            <div>plugsh</div>
             <div class="brand-sub">Etkileşimli Rehber</div>
           </div>
         </div>
@@ -53,9 +53,9 @@
       <!-- Hero -->
       <header class="hero" id="overview">
         <div class="hero-eyebrow">TypeScript · Bun · Cordis v4 · Tek Dosyalık Binary</div>
-        <h1>dev-shell-harness (<code>dsh</code>) Nasıl Çalışır?</h1>
+        <h1>plugsh (<code>plugsh</code>) Nasıl Çalışır?</h1>
         <p>
-          <code>dsh</code>, <strong>"Everything is a plugin"</strong> felsefesi üzerine kurulu, mikro-çekirdekli bir CLI kodlama ajanı (harness) çerçevesidir.
+          <code>plugsh</code>, <strong>"Everything is a plugin"</strong> felsefesi üzerine kurulu, mikro-çekirdekli bir CLI kodlama ajanı (harness) çerçevesidir.
           Bu etkileşimli rehberde mimari katmanları tıklayarak inceleyebilir, ajan döngüsünü adım adım çalıştırabilir, izin motorunu test edebilir ve kendi eklenti/skill/ajan iskeletini üretebilirsin.
         </p>
         <div class="kpi-grid">
@@ -121,7 +121,7 @@
             <div class="arch-layer" data-layer="plugins">
               <div class="arch-layer-top">
                 <span class="arch-layer-title">Katman 3 · Eklentiler &amp; Yükleyiciler</span>
-                <span class="pill green">src/plugins/ + .dsh/*</span>
+                <span class="pill green">src/plugins/ + .plugsh/*</span>
               </div>
               <div class="chip-row">
                 <button class="chip" type="button" data-service="agentLoop">agent-loop</button>
@@ -183,7 +183,7 @@
           <h2>Mutfak Benzetmesi, Karar Sihirbazı ve İzin Simülatörü</h2>
         </div>
         <p class="lead">
-          <code>dsh</code>'taki her yapı iki sorunun cevabıyla ayrışır: <strong>Kim tetikler?</strong> (model mi, kullanıcı mı, zamanlayıcı mı) ve <strong>Nerede çalışır?</strong> (ana konuşmada mı, izole bir konuşmada mı).
+          <code>plugsh</code>'taki her yapı iki sorunun cevabıyla ayrışır: <strong>Kim tetikler?</strong> (model mi, kullanıcı mı, zamanlayıcı mı) ve <strong>Nerede çalışır?</strong> (ana konuşmada mı, izole bir konuşmada mı).
         </p>
 
         <div class="table-wrap" style="margin-bottom:20px;">
@@ -256,7 +256,7 @@
           <div class="card">
             <h3 style="margin-top:0;">Hangisini Yazmalıyım? (Karar Sihirbazı)</h3>
             <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
-              Aşağıdan ihtiyacına uyan seçeneği seç, <code>dsh</code>'ta hangi kavramı ve dosya yolunu kullanman gerektiğini anında gör:
+              Aşağıdan ihtiyacına uyan seçeneği seç, <code>plugsh</code>'ta hangi kavramı ve dosya yolunu kullanman gerektiğini anında gör:
             </p>
             <div class="wizard-box">
               <div class="field">
@@ -268,7 +268,7 @@
                   <option value="cmd">Kullanıcının /komut yazarak tekrar eden bir prompt'u veya alt-ajanı başlatması</option>
                   <option value="watcher">Ben sormadan arka planda periyodik kontrol (Grafana, CI, gelen kutusu) yapıp haber vermek</option>
                   <option value="plugin">Özel TypeScript araçları + slash komutları + web paneli + ayar dosyasını birlikte sunmak</option>
-                  <option value="mcp">Hazır bir harici stdio MCP sunucusunun araçlarını dsh içine bağlamak</option>
+                  <option value="mcp">Hazır bir harici stdio MCP sunucusunun araçlarını plugsh içine bağlamak</option>
                 </select>
               </div>
               <div class="wizard-result" id="wizardResult"></div>
@@ -296,7 +296,7 @@
         <div class="card">
           <h3 style="margin-top:0;">Canlı Yetki &amp; İzin Kapısı Simülatörü</h3>
           <p style="font-size:13.5px;color:var(--text-muted);margin-top:0;">
-            Profil, mod, çağrılan araç ve <code>--yes</code> bayrağını değiştir; <code>dsh</code> izin motorunun (<code>deny → tmp → autoApproveTags → allow → --yes → sor</code>) gerçek kararını gör.
+            Profil, mod, çağrılan araç ve <code>--yes</code> bayrağını değiştir; <code>plugsh</code> izin motorunun (<code>deny → tmp → autoApproveTags → allow → --yes → sor</code>) gerçek kararını gör.
           </p>
           <div class="perm-controls">
             <div class="field">
@@ -318,7 +318,7 @@
               <select id="permCall">
                 <option value="read_src">read_file: src/index.ts [read]</option>
                 <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
-                <option value="write_tmp">write_file: ~/.dev-shell-harness/sessions/.../tmp/a.py [write]</option>
+                <option value="write_tmp">write_file: ~/.plugsh/sessions/.../tmp/a.py [write]</option>
                 <option value="edit_src">edit_file: src/app.ts [write]</option>
                 <option value="shell_git">shell: git status [exec]</option>
                 <option value="shell_pipe">shell: git status && rm -rf /tmp/x [exec]</option>
@@ -415,13 +415,13 @@
           <h2>Neden %98,51 KV Önbellek İsabeti? (<code>D-85</code> &amp; <code>D-89</code>)</h2>
         </div>
         <p class="lead">
-          <code>dsh</code> kalıcı geçmişe (<code>history</code>) asla yerinde düzenleme yapmaz. Her model isteğinde salt-okunur bir <strong>istek görünümü (<code>view</code>)</strong> üretir. Aşağıdaki anahtarla eski yaklaşım ile <code>D-89</code> sonrası farkı karşılaştır.
+          <code>plugsh</code> kalıcı geçmişe (<code>history</code>) asla yerinde düzenleme yapmaz. Her model isteğinde salt-okunur bir <strong>istek görünümü (<code>view</code>)</strong> üretir. Aşağıdaki anahtarla eski yaklaşım ile <code>D-89</code> sonrası farkı karşılaştır.
         </p>
 
         <div class="card">
           <div class="btn-row" style="justify-content:space-between;margin-bottom:14px;">
             <div class="btn-row">
-              <button class="btn active" id="kvBtnAfter" type="button">✓ D-89 Sonrası (Güncel dsh)</button>
+              <button class="btn active" id="kvBtnAfter" type="button">✓ D-89 Sonrası (Güncel plugsh)</button>
               <button class="btn" id="kvBtnBefore" type="button">✗ Eski Yöntem (Sahte user Mesajı)</button>
             </div>
             <span class="pill green" id="kvBadge">KV Cache Hit: %98,5 · 0 sıfırlama</span>
@@ -460,15 +460,15 @@
           <h2>Plugin, Skill, Agent, Komut ve MCP Nasıl Eklenir?</h2>
         </div>
         <p class="lead">
-          Bir sekme seç, adını ve açıklamasını özelleştir; doğrudan kopyalayıp projene (<code>./.dsh/</code>) veya genel klasörüne (<code>~/.dev-shell-harness/</code>) koyabileceğin çalışan kod anında oluşsun.
+          Bir sekme seç, adını ve açıklamasını özelleştir; doğrudan kopyalayıp projene (<code>./.plugsh/</code>) veya genel klasörüne (<code>~/.plugsh/</code>) koyabileceğin çalışan kod anında oluşsun.
         </p>
 
         <div class="card">
           <div class="tabs" id="extTabs">
-            <button class="btn active" type="button" data-ext="plugin">Harici Plugin (.dsh/ext/*.ts)</button>
+            <button class="btn active" type="button" data-ext="plugin">Harici Plugin (.plugsh/ext/*.ts)</button>
             <button class="btn" type="button" data-ext="skill">Skill (SKILL.md)</button>
-            <button class="btn" type="button" data-ext="agent">Markdown Agent (.dsh/agents/*.md)</button>
-            <button class="btn" type="button" data-ext="command">Markdown Komut (.dsh/commands/*.md)</button>
+            <button class="btn" type="button" data-ext="agent">Markdown Agent (.plugsh/agents/*.md)</button>
+            <button class="btn" type="button" data-ext="command">Markdown Komut (.plugsh/commands/*.md)</button>
             <button class="btn" type="button" data-ext="mcp">MCP Sunucusu (mcp.json)</button>
             <button class="btn" type="button" data-ext="watcher">İzleyici &amp; Web Eklentisi</button>
           </div>
@@ -487,7 +487,7 @@
           <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
 
           <div class="code-header">
-            <span id="extFilePath">~/.dev-shell-harness/ext/release-helper.ts</span>
+            <span id="extFilePath">~/.plugsh/ext/release-helper.ts</span>
             <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Kopyala</button>
           </div>
           <pre><code id="extCode"></code></pre>
@@ -495,7 +495,7 @@
 
         <div class="callout good" style="margin-top:16px;">
           <strong>Güvenlik ve Öncelik Kuralı:</strong>
-          Proje içi <code>./.dsh/</code> dosyaları aynı adlı genel <code>~/.dev-shell-harness/</code> tanımlarını ezer (ancak <code>identity.json</code> yalnızca globaldir). Proje içi kod eklentileri (<code>.dsh/ext/*.ts</code>) ve <code>mcp.json</code> dosyaları <strong>SHA-256 hash onayı</strong> gerektirir; dosya 1 bayt bile değişirse <code>dsh</code> yeniden onay sorar.
+          Proje içi <code>./.plugsh/</code> dosyaları aynı adlı genel <code>~/.plugsh/</code> tanımlarını ezer (ancak <code>identity.json</code> yalnızca globaldir). Proje içi kod eklentileri (<code>.plugsh/ext/*.ts</code>) ve <code>mcp.json</code> dosyaları <strong>SHA-256 hash onayı</strong> gerektirir; dosya 1 bayt bile değişirse <code>plugsh</code> yeniden onay sorar.
         </div>
       </section>
 
@@ -558,7 +558,7 @@
                 </tr>
                 <tr>
                   <td><strong>Süreç aniden çökerse</strong></td>
-                  <td><code>tool-start</code> araçtan önce <code>fsync</code> ile yazıldığı için <code>dsh --resume</code> bozuk kuyruğu onarır ve yarım kalan çağrıya "sonucu bilinmiyor" ekleyip devam eder.</td>
+                  <td><code>tool-start</code> araçtan önce <code>fsync</code> ile yazıldığı için <code>plugsh --resume</code> bozuk kuyruğu onarır ve yarım kalan çağrıya "sonucu bilinmiyor" ekleyip devam eder.</td>
                 </tr>
                 <tr>
                   <td><strong>Boşta</strong></td>
@@ -577,7 +577,7 @@
           <h2>Diğer Harness'lardan Farkı &amp; Terminal-Bench 2.1 Sonuçları</h2>
         </div>
         <p class="lead">
-          Aynı model (<code>deepseek-flash</code>, <code>reasoning_effort=max</code>) ve aynı 89 görevlik resmi <strong>Terminal-Bench 2.1</strong> seti üzerinde <code>dsh</code>'ın konumu ve yöntemsel farkları:
+          Aynı model (<code>deepseek-flash</code>, <code>reasoning_effort=max</code>) ve aynı 89 görevlik resmi <strong>Terminal-Bench 2.1</strong> seti üzerinde <code>plugsh</code>'ın konumu ve yöntemsel farkları:
         </p>
 
         <div class="card" style="margin-bottom:18px;">
@@ -595,7 +595,7 @@
                 <th>Özellik</th>
                 <th>Pi</th>
                 <th>OpenCode</th>
-                <th><code>dsh</code> (Bu Repo)</th>
+                <th><code>plugsh</code> (Bu Repo)</th>
               </tr>
             </thead>
             <tbody>
@@ -633,7 +633,7 @@
                 <td><strong>Genişletilebilirlik</strong></td>
                 <td>Hafif eklenti/skill</td>
                 <td>MCP + özel komutlar</td>
-                <td><strong>Tek binary içinde runtime <code>.dsh/ext/*.ts</code> + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
+                <td><strong>Tek binary içinde runtime <code>.plugsh/ext/*.ts</code> + Skills + MD Agents/Commands + MCP + Watchers + Web</strong></td>
               </tr>
             </tbody>
           </table>
@@ -647,7 +647,7 @@
           <h2>5 Soruluk Hızlı Anlama Kontrolü</h2>
         </div>
         <p class="lead">
-          <code>dsh</code>'ın temel mimari kararlarını ne kadar kavradığını test et. Her cevaptan sonra nedenini hemen görebilirsin.
+          <code>plugsh</code>'ın temel mimari kararlarını ne kadar kavradığını test et. Her cevaptan sonra nedenini hemen görebilirsin.
         </p>
 
         <div class="card">

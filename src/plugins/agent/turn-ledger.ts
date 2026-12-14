@@ -7,7 +7,7 @@ import type { TurnNote, TurnState, TurnToolRecord } from '../../core/types.ts'
 export const FINGERPRINT_IGNORED_DIRS = new Set([
   '.git', '.hg', '.svn', 'node_modules', 'dist', 'build', 'target', 'out', '.next', '.nuxt',
   '__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache', '.tox', '.venv', 'venv',
-  '.gradle', '.idea', '.vscode', 'coverage', '.dsh',
+  '.gradle', '.idea', '.vscode', 'coverage', '.plugsh',
 ])
 
 export const FINGERPRINT_MAX_FILES = 5000

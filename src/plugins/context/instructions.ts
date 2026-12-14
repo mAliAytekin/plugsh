@@ -46,10 +46,10 @@ export const instructionsPlugin = {
       provide() {
         const blocks: string[] = []
 
-        // 1. Global dsh instructions (`~/.dev-shell-harness/AGENTS.md`)
+        // 1. Global plugsh instructions (`~/.plugsh/AGENTS.md`)
         cachedGlobal = readCachedIfChanged(globalFile, cachedGlobal)
         if (cachedGlobal && cachedGlobal.text.length > 0) {
-          blocks.push(`## Global Instructions (dsh AGENTS.md)\n\n${cachedGlobal.text}`)
+          blocks.push(`## Global Instructions (plugsh AGENTS.md)\n\n${cachedGlobal.text}`)
         }
 
         // 2. Project instructions (`<workspace>/AGENTS.md` or fallback `CLAUDE.md`)

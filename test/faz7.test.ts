@@ -90,7 +90,7 @@ describe('Faz 7: agent loop efficiency (unit)', () => {
   let tmp: string
 
   beforeEach(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz7-unit-'))
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz7-unit-'))
   })
   afterEach(() => {
     fs.rmSync(tmp, { recursive: true, force: true })
@@ -274,8 +274,8 @@ describe('Faz 7: agent loop efficiency (end-to-end)', () => {
   }
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz7-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz7-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'repo')
     fs.mkdirSync(workspaceDir, { recursive: true })
     writeGlobalPluginConfig(globalDir, 'llm', { retries: 1, timeoutMs: 15000 })

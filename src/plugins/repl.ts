@@ -60,7 +60,7 @@ export class ReplService extends Service {
           return
         }
         ctx.context.clear()
-        ctx.ui.banner('dsh', [
+        ctx.ui.banner('plugsh', [
           `tema: ${ctx.ui.activeTheme} · mod: ${ctx.agents.active || 'build'} · oturum: ${ctx.session.id}`,
           `workspace: ${ctx.config.paths.workspace}`,
         ])
@@ -310,7 +310,7 @@ export class ReplService extends Service {
         const lines = list.slice(0, 15).map((s) => {
           const date = new Date(s.updatedAt).toISOString().replace('T', ' ').slice(0, 16)
           const mark = s.id === ctx.session.id ? '● ' : '  '
-          return `${mark}${s.id} · ${date} · profil: ${s.profile}\n    devam: dsh --resume ${s.id}`
+          return `${mark}${s.id} · ${date} · profil: ${s.profile}\n    devam: plugsh --resume ${s.id}`
         })
         ctx.ui.panel(`Oturumlar (${list.length})`, lines.join('\n'))
       },

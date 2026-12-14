@@ -1,10 +1,8 @@
-# dsh dokümanları
+# plugsh dokümanları
 
 Bu klasör, projeyi vibecoding ile geliştirirken insan ve kodlama ajanı için ortak referanstır. Ana talimat `../prompt.md`'de; buradaki belgeler o talimatın ayrıntılarını içerir. Ajanların çalışma kuralları `../AGENTS.md`'dedir (`CLAUDE.md` onu içe aktarır).
 
 ## Okuma sırası
-
-[dsh görsel rehberi (PDF)](../output/pdf/dsh-gorsel-rehber.pdf), bir sepet hatası üzerinden ajan döngüsünü, eklentileri, araçları, modları ve izinleri anlatır.
 
 | # | Belge | İçerik |
 |---|---|---|
@@ -17,7 +15,7 @@ Bu klasör, projeyi vibecoding ile geliştirirken insan ve kodlama ajanı için 
 | 4c | [db.md](db.md) | Paylaşılan veritabanı servisi taslağı (Sonra): bağlantılar, Postgres ve Oracle sürücüleri, güvenlik kuralları |
 | 4d | [watchers.md](watchers.md) | İzleyiciler: arka planda periyodik iş yapan eklentiler, `watch`/`web`/`notify`/`store` servisleri, `/watch` |
 | 5 | [plugin-api.md](plugin-api.md) | Eklenti yazma: servis arayüzleri, event'ler, markdown içerik formatları |
-| 6 | [config.md](config.md) | `.dsh` klasör düzeni, ayar birleştirme kuralları, CLI argümanları |
+| 6 | [config.md](config.md) | `.plugsh` klasör düzeni, ayar birleştirme kuralları, CLI argümanları |
 | 7 | [tech-notes.md](tech-notes.md) | Doğrulanmış teknik bilgiler ve tuzaklar |
 | 8 | [roadmap.md](roadmap.md) | Fazlar, görevler, kabul kriterleri ve ilerleme |
 | 9 | [decisions.md](decisions.md) | Karar kaydı ve açık sorular |

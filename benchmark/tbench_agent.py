@@ -285,7 +285,7 @@ class DshAgent(BaseInstalledAgent):
     @override
     def parse_version(self, stdout: str) -> str:
         text = stdout.strip()
-        return text.split()[-1] if text.startswith("dsh ") else text
+        return text.split()[-1] if text.startswith(("plugsh ", "dsh ")) else text
 
     def _target_model_id(self) -> str:
         if self._parsed_model_name:
@@ -307,9 +307,9 @@ class DshAgent(BaseInstalledAgent):
         )
         target = (probe.stdout or "").strip().lower()
         if "aarch64" in target or "arm64" in target:
-            binary_name = "dsh-linux-arm64-musl" if "musl" in target else "dsh-linux-arm64"
+            binary_name = "plugsh-linux-arm64-musl" if "musl" in target else "plugsh-linux-arm64"
         else:
-            binary_name = "dsh-linux-x64-musl" if "musl" in target else "dsh-linux-x64"
+            binary_name = "plugsh-linux-x64-musl" if "musl" in target else "plugsh-linux-x64"
 
         local_binary = DIST_DIR / binary_name
         if not local_binary.is_file():
@@ -439,7 +439,7 @@ class DshAgent(BaseInstalledAgent):
         resume_flag = "--resume " if self._resume else ""
 
         env = {
-            "DEV_SHELL_HOME": "/installed-agent/dsh-home",
+            "PLUGSH_HOME": "/installed-agent/dsh-home",
             "DSH_RELAY_TOKEN": self._relay.relay_token,
             "NO_COLOR": "1",
             "TERM": "dumb",

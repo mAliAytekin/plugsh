@@ -67,8 +67,8 @@ const WINDOWS_TOAST_SCRIPT = [
   '[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null',
   '$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)',
   "$text = $xml.GetElementsByTagName('text')",
-  '[void]$text.Item(0).AppendChild($xml.CreateTextNode($env:DSH_NOTIFY_TITLE))',
-  '[void]$text.Item(1).AppendChild($xml.CreateTextNode($env:DSH_NOTIFY_BODY))',
+  '[void]$text.Item(0).AppendChild($xml.CreateTextNode($env:PLUGSH_NOTIFY_TITLE))',
+  '[void]$text.Item(1).AppendChild($xml.CreateTextNode($env:PLUGSH_NOTIFY_BODY))',
   '$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)',
   // Toasts need a registered AppUserModelID; this is Windows PowerShell's own.
   "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($toast)",
@@ -79,7 +79,7 @@ export function osNotificationCommand(
   platform: NodeJS.Platform,
   n: Pick<Notification, 'title' | 'body'>,
 ): OsNotificationCommand | undefined {
-  const title = `dsh: ${n.title}`
+  const title = `plugsh: ${n.title}`
   const body = n.body ?? ''
   if (platform === 'darwin') {
     return {
@@ -100,7 +100,7 @@ export function osNotificationCommand(
     return {
       command: 'powershell.exe',
       args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', WINDOWS_TOAST_SCRIPT],
-      env: { DSH_NOTIFY_TITLE: title, DSH_NOTIFY_BODY: body },
+      env: { PLUGSH_NOTIFY_TITLE: title, PLUGSH_NOTIFY_BODY: body },
     }
   }
   return undefined
@@ -116,11 +116,11 @@ function defaultSendOsNotification(n: Notification): void {
       windowsHide: true,
       ...(cmd.env ? { env: { ...process.env, ...cmd.env } } : {}),
     })
-    // A missing binary is reported asynchronously; it must not crash dsh.
+    // A missing binary is reported asynchronously; it must not crash plugsh.
     child.on('error', () => {})
     child.unref()
   } catch {
-    // OS notification failures must never interrupt dsh
+    // OS notification failures must never interrupt plugsh
   }
 }
 

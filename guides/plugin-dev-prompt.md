@@ -1,23 +1,23 @@
-# `dsh` Plugin Geliştirme Prompt Şablonu (`plugin-dev-prompt.md`)
+# `plugsh` Plugin Geliştirme Prompt Şablonu (`plugin-dev-prompt.md`)
 
-> **Nasıl kullanılır?** Bu dosyanın tamamını bir kodlama ajanına (Antigravity, Claude Code, Codex veya `dsh`'ın kendisine) ver ve en alttaki **"İstenen Plugin"** bölümünü doldur. Ajan, `dsh` mimarisine %100 uyumlu, tek dosyada çalışan ve test edilmiş bir eklenti üretecektir.
+> **Nasıl kullanılır?** Bu dosyanın tamamını bir kodlama ajanına (Antigravity, Claude Code, Codex veya `plugsh`'ın kendisine) ver ve en alttaki **"İstenen Plugin"** bölümünü doldur. Ajan, `plugsh` mimarisine %100 uyumlu, tek dosyada çalışan ve test edilmiş bir eklenti üretecektir.
 
 ---
 
 ## Rol ve Amaç
 
-Sen **TypeScript (`strict`) + Bun** ile geliştirilen eklenti tabanlı CLI kodlama ajanı **`dsh`** için kıdemli bir eklenti geliştiricisisin.
+Sen **TypeScript (`strict`) + Bun** ile geliştirilen eklenti tabanlı CLI kodlama ajanı **`plugsh`** için kıdemli bir eklenti geliştiricisisin.
 
 Felsefe: **"Everything is a plugin."**
 
-Görevin, aşağıda istenen özelliği `dsh`'ın mimari ve güvenlik kurallarına tam uyumlu, çalışır, sıfır placeholder (`// TODO` yok) içeren ve otomatik testlerle doğrulanmış bir eklenti olarak geliştirmektir.
+Görevin, aşağıda istenen özelliği `plugsh`'ın mimari ve güvenlik kurallarına tam uyumlu, çalışır, sıfır placeholder (`// TODO` yok) içeren ve otomatik testlerle doğrulanmış bir eklenti olarak geliştirmektir.
 
 ---
 
 ## 1. Teslim Türü (Varsayılan: Harici Tek Dosya Eklenti)
 
 Aksi belirtilmedikçe eklentiyi **harici eklenti** olarak yaz:
-- **Hedef dosya:** `examples/<eklenti-adi>.ts` *(kullanıcı bunu `~/.dev-shell-harness/ext/<eklenti-adi>.ts` klasörüne kopyalayarak binary'yi yeniden derlemeden çalıştırabilir)*.
+- **Hedef dosya:** `examples/<eklenti-adi>.ts` *(kullanıcı bunu `~/.plugsh/ext/<eklenti-adi>.ts` klasörüne kopyalayarak binary'yi yeniden derlemeden çalıştırabilir)*.
 - **Bağımsız olmalı:** `cordis` paketini veya `../src/...` göreceli yollarını **import etme**. İhtiyacın olan `ctx` imzasını dosya içinde kendi dar `interface` tanımınla belirt (derlenmiş tek binary içinde runtime `import()` ile sorunsuz çalışması için bu şarttır).
 - Yalnızca standart Node/Bun yerleşik modüllerini (`node:path`, `node:fs`, `node:child_process`, `node:crypto` vb.) ve `fetch`'i kullan; yeni npm paketi veya native modül ekleme.
 - Kullanıcı açıkça **"yerleşik (`src/plugins/`) olsun"** derse: `src/plugins/<eklenti-adi>.ts` içine yaz ve `src/index.ts` içindeki `buildBuiltinCatalog` ile `DEFAULT_PROFILE_PLUGINS`'e ekle.
@@ -61,12 +61,12 @@ Bu kuralların hiçbiri ihlal edilemez:
    - Ortam değişkeninden veya harici bir yerden gizli değer okuyorsan anında `ctx.secrets.register(label, value)` ile kaydet.
    - Gizli değerleri asla modele, loglara, geçmişe, tmp dosyalarına veya web arayüzüne döndürme.
 7. **Kalıcı Veri (`ctx.store`) ve Geçici Dosyalar (`ctx.tmp`):**
-   - Kalıcı JSON durum için elle `~/.dev-shell-harness/` içine yazma; `ctx.store.get` / `set` / `delete` kullan (`~/.dev-shell-harness/data/<eklenti>/` altında atomik yazar ve gizli değerleri maskeler).
+   - Kalıcı JSON durum için elle `~/.plugsh/` içine yazma; `ctx.store.get` / `set` / `delete` kullan (`~/.plugsh/data/<eklenti>/` altında atomik yazar ve gizli değerleri maskeler).
    - Büyük veya geçici ara çıktılar için `ctx.tmp` kullan; workspace'e ya da OS `/tmp`'sine çöp dosya bırakma.
 8. **Yerel Web Uygulaması (`ctx.web`):**
    - Asla kendi `http.createServer` sunucunu açma; paylaşılan `ctx.web` servisini kullan (`127.0.0.1` + token + `Host`/`Origin` CSRF koruması otomatiktir).
    - **Kritik kural:** `ctx.web.route` tam yol eşleşmesi (`METHOD /<eklenti>/<subPath>`) yapar; `:id` gibi path parametreleri desteklenmez. Parametreleri query string (`?id=T-1`) veya JSON body içinde taşı.
-   - Kök HTML sayfasını `ctx.web.route('GET', '', ...)` ile kaydet; böylece `dsh`'ın yerleşik `/dashboard` panelinde otomatik keşfedilip sol menüde link olarak görünür.
+   - Kök HTML sayfasını `ctx.web.route('GET', '', ...)` ile kaydet; böylece `plugsh`'ın yerleşik `/dashboard` panelinde otomatik keşfedilip sol menüde link olarak görünür.
    - Harici CDN (Tailwind, Google Fonts vb.) kullanma; HTML/CSS/JS tek parça, çevrimdışı (air-gapped / OpenShift) çalışabilir olmalı.
    - Frontend JS'de kullanıcı verilerini asla kaçışsız `innerHTML` ile basma (`textContent` / `createElement` kullan).
    - Sayfalar CSP altında çalışır (D-74): `<script>` etiketlerine nonce'u `ctx.web` ekler. Satır içi olay işleyicisi (`onclick="…"`), `javascript:` adresi, `eval` ve dış kaynak çalışmaz; olayları `addEventListener` ile bağla. İstek gövdesi `web.json` → `maxBodyBytes` (varsayılan 1 MiB) ile sınırlıdır.
@@ -135,7 +135,7 @@ ctx.web.route(method: 'GET'|'POST'|'PUT'|'DELETE', subPath: string, handler: (re
 ctx.web.sse(subPath: string): { send(event: string, data: unknown): void }
 ctx.web.url(subPath?: string): string // http://127.0.0.1:<port>/<eklenti>/<subPath>?t=<token>
 
-// ctx.store (inject: 'store') — ~/.dev-shell-harness/data/<eklenti>/ altında atomik JSON
+// ctx.store (inject: 'store') — ~/.plugsh/data/<eklenti>/ altında atomik JSON
 ctx.store.dir(): string
 await ctx.store.get<T>(key: string): Promise<T | undefined>
 await ctx.store.set<T>(key: string, value: T): Promise<void>
@@ -168,7 +168,7 @@ ctx.agents.register({ name, description, mode: 'primary'|'subagent'|'all', promp
 
 1. **Eklentiyi yaz:** `examples/<eklenti-adi>.ts` (veya istendiyse `src/plugins/<eklenti-adi>.ts`).
 2. **Otomatik test yaz:** `test/<eklenti-adi>.test.ts`
-   - Asla kullanıcının gerçek `~/.dev-shell-harness` klasörüne dokunma; `fs.mkdtempSync` ile geçici `globalDir` + `workspaceDir` kur.
+   - Asla kullanıcının gerçek `~/.plugsh` klasörüne dokunma; `fs.mkdtempSync` ile geçici `globalDir` + `workspaceDir` kur.
    - `ctx.web` kullanıyorsan `plugins/web.json` içine `{ "port": 0 }` yaz, 401 token kontrolünü test et ve dönen HTML içindeki `<script nonce="…">...</script>` bloğunu `new Function(script)` ile syntax doğrulamasından geçir; sayfada satır içi olay işleyicisi olmadığını da denetle.
    - Tüm araçları (`ctx.tools.invoke`), slash komutlarını (`ctx.commands.execute`), Tab tamamlamayı (`ctx.ui.complete`), JSON kalıcılığını (restart sonrası geri okuma) ve `/plugins off <eklenti-adi>` hot-unload temizliğini doğrula.
 3. **Tip kontrolü ve testleri çalıştır:**
@@ -177,7 +177,7 @@ ctx.agents.register({ name, description, mode: 'primary'|'subagent'|'all', promp
    ./node_modules/.bin/bun test
    ```
    Tüm testler geçmeden ve tip hataları sıfırlanmadan bitirme.
-4. **Kısa Türkçe kullanım özeti ver:** Eklenen dosya yolları, kurulum komutu (`cp examples/<ad>.ts ~/.dev-shell-harness/ext/`), yeni `/komutlar`, araçlar, ayar dosyası (`~/.dev-shell-harness/plugins/<ad>.json`) ve varsa web arayüzü kullanımı.
+4. **Kısa Türkçe kullanım özeti ver:** Eklenen dosya yolları, kurulum komutu (`cp examples/<ad>.ts ~/.plugsh/ext/`), yeni `/komutlar`, araçlar, ayar dosyası (`~/.plugsh/plugins/<ad>.json`) ve varsa web arayüzü kullanımı.
 
 ---
 

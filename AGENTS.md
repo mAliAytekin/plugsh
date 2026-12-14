@@ -1,10 +1,10 @@
-# AGENTS.md: dev-shell-harness (`dsh`)
+# AGENTS.md: plugsh
 
 This file contains the shared instructions for coding agents working in this repository (Codex, Claude Code, and others). `CLAUDE.md` imports this file. **Rules live only here.**
 
 ## Project
 
-`dsh` is a plugin-based CLI coding agent (harness) for personal use. Key properties:
+`plugsh` is a plugin-based CLI coding agent (harness) for personal use. Key properties:
 - Written in TypeScript and Bun, built on the Cordis v4 micro-kernel.
 - Packaged as a single-file binary with `bun build --compile`.
 - Runs on Linux, macOS, and Windows.
@@ -33,7 +33,7 @@ If you spot a contradiction between documents, `docs/decisions.md` takes precede
 3. **No placeholders.** Never leave `// TODO`, stub implementations, or half-finished work in code. Out-of-scope items go into the roadmap's "Sonra" (Later) section.
 4. **Update docs together.** When an API changes, update `plugin-api.md`; when behavior changes, update the corresponding doc in the same step.
 5. **Record what you verify.** When you verify a library behavior empirically, record what was verified, how it was verified, and the date in `docs/tech-notes.md`. Never mark assumptions as verified.
-6. **Never touch the user's files.** Even tests must never touch the user's real `~/.dev-shell-harness` directory; always use temporary directories and `DEV_SHELL_HOME`.
+6. **Never touch the user's files.** Even tests must never touch the user's real `~/.plugsh` directory; always use temporary directories and `PLUGSH_HOME`.
 
 ## Architectural Rules (Non-Negotiable)
 
@@ -66,11 +66,11 @@ If you spot a contradiction between documents, `docs/decisions.md` takes precede
 Bun is not installed globally; it is a project npm `devDependency` (`node_modules/.bin/bun`).
 
 ```sh
-DEV_SHELL_HOME=<temp-dir> npm run dev -- [args]      # run in development mode
+PLUGSH_HOME=<temp-dir> npm run dev -- [args]      # run in development mode
 npm test                                             # run tests (bun test)
 npm run typecheck                                    # typecheck (tsc --noEmit)
 npm run build:darwin-arm64                           # single target; build:all builds all six targets
-npm run smoke:binary -- dist/dsh-darwin-arm64        # smoke test for compiled binary
+npm run smoke:binary -- dist/plugsh-darwin-arm64        # smoke test for compiled binary
 ```
 
 ## Testing

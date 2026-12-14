@@ -138,7 +138,7 @@ export function createI18nPlugin(opts: I18nPluginOptions = {}) {
       ctx.i18n.registerLocale('en', EN_MESSAGES, { label: 'English' })
 
       const cfg = ctx.config.load<I18nConfig>('i18n', DEFAULT_I18N_CONFIG)
-      const desired = opts.cliLocale ?? process.env.DEV_SHELL_LANG ?? cfg.locale
+      const desired = opts.cliLocale ?? process.env.PLUGSH_LANG ?? cfg.locale
       if (desired && ctx.i18n.hasLocale(desired)) {
         ctx.i18n.setLocale(desired)
       }

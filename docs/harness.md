@@ -126,7 +126,7 @@ Model asla programı çökertmemeli:
 | Boşta, satır doluyken | Satır temizlenir. |
 | Boşta, satır boşken | İlk basışta "çıkmak için tekrar Ctrl+C" uyarısı verilir; 1,5 saniye içinde ikinci basış programı kapatır. |
 
-**Süreç beklenmedik şekilde kapanırsa** (terminal kapandı, makine çöktü): Oturum günlüğü sayesinde `dsh --resume` ile devam edilir. Çalışırken kesilen araç çağrısına "sonucu bilinmiyor" sonucu eklenir, model etkisini kontrol eder (`context-engineering.md` "Oturum günlüğü", D-47).
+**Süreç beklenmedik şekilde kapanırsa** (terminal kapandı, makine çöktü): Oturum günlüğü sayesinde `plugsh --resume` ile devam edilir. Çalışırken kesilen araç çağrısına "sonucu bilinmiyor" sonucu eklenir, model etkisini kontrol eder (`context-engineering.md` "Oturum günlüğü", D-47).
 
 Uygulama: `ui` servisi kesmeyi `bail('ui:interrupt')` ile duyurur. Kesmeyi ele alan dinleyici `true` döner (örneğin `agent-loop` çalışan bir tur varsa). Hiçbir dinleyici ele almazsa `ui` kendi boşta davranışını uygular. Ayrıntı için `tech-notes.md`'deki raw mode notuna bakın.
 

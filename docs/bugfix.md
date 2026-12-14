@@ -1,4 +1,4 @@
-# dsh için öncelikli düzeltmeler
+# plugsh için öncelikli düzeltmeler
 
 ## 1. Sonucu değişmeyen araç çağrılarını fark et
 
@@ -29,7 +29,7 @@ Stok görevinde aynı rezervasyon bellekte doğru tanındı, ancak kayıt diskte
 
 ## Etkiyi ölçme
 
-İlk iki değişikliği ayrı ayrı, aynı model ve süre bütçesiyle değerlendir. Mevcut beş göreve aynı davranışları farklı verilerle sınayan yeni örnekler ekle ve her koşulu birden fazla kez çalıştır. Birincil ölçüt tüm kabul kontrollerini geçen görev sayısıdır. Sonucu değişmeyen tekrar sayısını ve süre sınırına ulaşan koşuları da kaydet. Başlangıç ölçümünde dsh beş görevden birini bütünüyle, 20 kontrol grubundan sekizini geçti. [Karşılaştırma raporu](benchmark/complex/report.md)
+İlk iki değişikliği ayrı ayrı, aynı model ve süre bütçesiyle değerlendir. Mevcut beş göreve aynı davranışları farklı verilerle sınayan yeni örnekler ekle ve her koşulu birden fazla kez çalıştır. Birincil ölçüt tüm kabul kontrollerini geçen görev sayısıdır. Sonucu değişmeyen tekrar sayısını ve süre sınırına ulaşan koşuları da kaydet. Başlangıç ölçümünde plugsh beş görevden birini bütünüyle, 20 kontrol grubundan sekizini geçti. [Karşılaştırma raporu](benchmark/complex/report.md)
 
 ## Deney sonucu
 

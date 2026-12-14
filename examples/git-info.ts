@@ -22,8 +22,8 @@ interface MinimalContext {
 }
 
 /**
- * Example external plugin (`.dsh/ext/git-info.ts`).
- * Demonstrates runtime loading with zero `cordis` import (works inside compiled `dsh` binary).
+ * Example external plugin (`.plugsh/ext/git-info.ts`).
+ * Demonstrates runtime loading with zero `cordis` import (works inside compiled `plugsh` binary).
  */
 export default {
   name: 'git-info',

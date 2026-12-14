@@ -17,8 +17,8 @@ describe('UI plugins: themes, Tab autocomplete, and persistent masked history (D
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-ui-plugins-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-ui-plugins-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(path.join(workspaceDir, 'src', 'plugins'), { recursive: true })
     fs.writeFileSync(path.join(workspaceDir, 'src', 'index.ts'), 'export {}\n')
@@ -154,7 +154,7 @@ describe('UI plugins: themes, Tab autocomplete, and persistent masked history (D
     expect(stillTheme).toEqual(['nord'])
   })
 
-  test('persistent ~/.dev-shell-harness/history masks secrets before writing to disk', async () => {
+  test('persistent ~/.plugsh/history masks secrets before writing to disk', async () => {
     const { ctx } = await boot()
     ctx.secrets.register('CORP_TOKEN', 'my-secret-token-777')
 

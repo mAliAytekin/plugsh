@@ -1,6 +1,6 @@
-# `dsh` Usage & Extensibility Guide (`en_tutorial.md`)
+# `plugsh` Usage & Extensibility Guide (`en_tutorial.md`)
 
-This guide helps you use the **`dsh`** coding agent in day-to-day engineering work and easily add your own **skills**, **commands**, **agents**, **MCP servers**, and **plugins** — **without recompiling the binary**.
+This guide helps you use the **`plugsh`** coding agent in day-to-day engineering work and easily add your own **skills**, **commands**, **agents**, **MCP servers**, and **plugins** — **without recompiling the binary**.
 
 ---
 
@@ -14,13 +14,13 @@ npm run dev
 npm run dev -- --model=qwen2.5:7b
 
 # Start using the compiled single binary
-./dist/dsh-darwin-arm64 --model=qwen2.5:7b
+./dist/plugsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
-Use `DEV_SHELL_HOME` to experiment in a clean sandbox without touching your real `~/.dev-shell-harness` folder:
+Use `PLUGSH_HOME` to experiment in a clean sandbox without touching your real `~/.plugsh` folder:
 
 ```sh
-DEV_SHELL_HOME=/tmp/dsh-demo ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
+PLUGSH_HOME=/tmp/plugsh-demo ./dist/plugsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
 ### Building the Single Binary
@@ -42,18 +42,18 @@ Compile for your target platform (output goes to `dist/`):
 
 | Command | Target | Output |
 |---|---|---|
-| `npm run build:darwin-arm64` | macOS Apple Silicon (M1/M2/M3…) | `dist/dsh-darwin-arm64` |
-| `npm run build:darwin-x64` | macOS Intel | `dist/dsh-darwin-x64` |
-| `npm run build:linux-x64` | Linux x64 (glibc: RHEL, Ubuntu, standard OpenShift images) | `dist/dsh-linux-x64` |
-| `npm run build:linux-x64-musl` | Linux x64 (musl: Alpine / minimal containers, requires `libstdc++`) | `dist/dsh-linux-x64-musl` |
-| `npm run build:linux-arm64` | Linux arm64 | `dist/dsh-linux-arm64` |
-| `npm run build:windows-x64` | Windows x64 | `dist/dsh-windows-x64.exe` |
+| `npm run build:darwin-arm64` | macOS Apple Silicon (M1/M2/M3…) | `dist/plugsh-darwin-arm64` |
+| `npm run build:darwin-x64` | macOS Intel | `dist/plugsh-darwin-x64` |
+| `npm run build:linux-x64` | Linux x64 (glibc: RHEL, Ubuntu, standard OpenShift images) | `dist/plugsh-linux-x64` |
+| `npm run build:linux-x64-musl` | Linux x64 (musl: Alpine / minimal containers, requires `libstdc++`) | `dist/plugsh-linux-x64-musl` |
+| `npm run build:linux-arm64` | Linux arm64 | `dist/plugsh-linux-arm64` |
+| `npm run build:windows-x64` | Windows x64 | `dist/plugsh-windows-x64.exe` |
 | `npm run build:all` | All six targets | `dist/*` |
 
 All targets run the same Bun compile command with different `--target` flags:
 
 ```sh
-npx bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/dsh-darwin-arm64
+npx bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/plugsh-darwin-arm64
 ```
 
 > [!NOTE]
@@ -65,31 +65,31 @@ npx bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/ds
 npm run build:linux-x64        # Standard Linux servers (glibc)
 npm run build:linux-x64-musl   # Alpine / minimal OpenShift container images
 
-scp dist/dsh-linux-x64 user@server:~/bin/dsh
-ssh user@server 'chmod +x ~/bin/dsh && ~/bin/dsh --version'
+scp dist/plugsh-linux-x64 user@server:~/bin/plugsh
+ssh user@server 'chmod +x ~/bin/plugsh && ~/bin/plugsh --version'
 ```
 
-Neither Node nor Bun needs to be installed on the remote server. External plugins (`~/.dev-shell-harness/ext/*.ts`), skills, and commands still load dynamically at runtime without recompiling.
+Neither Node nor Bun needs to be installed on the remote server. External plugins (`~/.plugsh/ext/*.ts`), skills, and commands still load dynamically at runtime without recompiling.
 
-### Running `dsh` from Anywhere (macOS)
+### Running `plugsh` from Anywhere (macOS)
 
 ```sh
 mkdir -p ~/.local/bin
-ln -sf "$PWD/dist/dsh-darwin-arm64" ~/.local/bin/dsh
+ln -sf "$PWD/dist/plugsh-darwin-arm64" ~/.local/bin/plugsh
 # If not in PATH: echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
-dsh
+plugsh
 ```
 
-Because it is a symlink, rebuilding automatically updates the `dsh` command everywhere.
+Because it is a symlink, rebuilding automatically updates the `plugsh` command everywhere.
 
 ---
 
 ## 2. All Concepts Overview
 
-`dsh`'s core philosophy is **"Everything is a plugin."** All extension points below are discovered from two directories, where **project definitions override global ones** with the same name *(project `.dsh/` files require trust approval on first launch)*:
+`plugsh`'s core philosophy is **"Everything is a plugin."** All extension points below are discovered from two directories, where **project definitions override global ones** with the same name *(project `.plugsh/` files require trust approval on first launch)*:
 
-- **Global:** `~/.dev-shell-harness/` *(or `$DEV_SHELL_HOME/`)*
-- **Project-local:** `<project-root>/.dsh/`
+- **Global:** `~/.plugsh/` *(or `$PLUGSH_HOME/`)*
+- **Project-local:** `<project-root>/.plugsh/`
 
 | Concept | Triggered By | Defined At | CLI Command | When to Define / Use |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ Because it is a symlink, rebuilding automatically updates the `dsh` command ever
 | **Command** | User (`/<name>`) | **Code-free:** `commands/<name>.md`<br>**Code:** `ctx.commands.register` | `/help` + `/<name>` | One-word shortcuts for recurring workflows: prompt templates (`/pr-summary`), subagent launchers (`/review`), or TypeScript utilities (`/tasks`, `/theme`, `/clear`). |
 | **Watcher** | Timer (background) | `ctx.watch.register(...)` in a plugin<br>*(example: `examples/grafana-watch.ts`)* | `/watch [pause\|off\|on]` | Periodic background checks + notifications + local web dashboards (Grafana alerts, CI/CD status, queue lag). Independent of mode switches. |
 | **Memory** | User or model (`memory_save`) | `memory.md` (global + project) | `/memory [show\|delete]`<br>`/remember <note>` | Short personal or project preferences remembered across sessions ("run tests with bun"). Never stores secrets. |
-| **Identity & Secrets** | Plugins (`ctx.identity`, `ctx.secrets`) | **Global-only:** `~/.dev-shell-harness/identity.json` | `/whoami` | Corporate email, usercode, DB passwords, API tokens. Automatically masked so secrets never leak to models, logs, history, or `tmp` files. |
+| **Identity & Secrets** | Plugins (`ctx.identity`, `ctx.secrets`) | **Global-only:** `~/.plugsh/identity.json` | `/whoami` | Corporate email, usercode, DB passwords, API tokens. Automatically masked so secrets never leak to models, logs, history, or `tmp` files. |
 
 ---
 
@@ -118,10 +118,10 @@ Because it is a symlink, rebuilding automatically updates the `dsh` command ever
 
 ## 4. Folder Layout
 
-### Runtime (`~/.dev-shell-harness/` and `<project>/.dsh/`)
+### Runtime (`~/.plugsh/` and `<project>/.plugsh/`)
 
 ```text
-~/.dev-shell-harness/           # Global (or $DEV_SHELL_HOME)
+~/.plugsh/           # Global (or $PLUGSH_HOME)
 ├── ext/                        # External TypeScript/JS plugins (*.ts)
 │   └── my-tasks.ts
 ├── skills/                     # Skill directories
@@ -171,7 +171,7 @@ Create and reload skills right inside the CLI (no restart needed):
 /skills remove openshift-deploy
 ```
 
-Example `~/.dev-shell-harness/skills/openshift-deploy/SKILL.md`:
+Example `~/.plugsh/skills/openshift-deploy/SKILL.md`:
 
 ```markdown
 ---
@@ -190,7 +190,7 @@ description: Safe deployment steps for an OpenShift AI cluster
 
 #### 1) Template command (sends a prompt to the main conversation)
 
-File: `~/.dev-shell-harness/commands/pr-summary.md` → Usage: `/pr-summary main`
+File: `~/.plugsh/commands/pr-summary.md` → Usage: `/pr-summary main`
 
 ```markdown
 ---
@@ -204,7 +204,7 @@ Inspect the current git diff against `$ARGUMENTS` and write a concise PR summary
 
 #### 2) Subagent launcher command (runs in an isolated context)
 
-File: `~/.dev-shell-harness/commands/review.md` → Usage: `/review src/plugins/`
+File: `~/.plugsh/commands/review.md` → Usage: `/review src/plugins/`
 
 ```markdown
 ---
@@ -218,7 +218,7 @@ Review these files for bugs, security risks, and readability: $ARGUMENTS
 
 ### C. Defining a Custom Agent / Subagent (`agents/<name>.md`)
 
-File: `~/.dev-shell-harness/agents/reviewer.md`
+File: `~/.plugsh/agents/reviewer.md`
 
 ```markdown
 ---
@@ -239,7 +239,7 @@ You are a strict code reviewer. Inspect files using read-only tools and report c
 
 ### D. Writing an External Plugin (`ext/<name>.ts`)
 
-**No binary rebuild required.** Drop the file into `~/.dev-shell-harness/ext/<name>.ts` (global) or `.dsh/ext/<name>.ts` (project).
+**No binary rebuild required.** Drop the file into `~/.plugsh/ext/<name>.ts` (global) or `.plugsh/ext/<name>.ts` (project).
 
 #### Minimal Plugin Template
 
@@ -266,7 +266,7 @@ export default {
       name: 'hello',
       description: 'Greeting command',
       run(args: string) {
-        ctx.ui.success(`Hello ${args || 'dsh'}!`)
+        ctx.ui.success(`Hello ${args || 'plugsh'}!`)
       },
     })
   },
@@ -283,10 +283,10 @@ export default {
 | `commands` | Register `/slash` commands (`ctx.commands.register`) |
 | `ui` | Panels, themes, header widgets, `Tab` completion, `readLine`/`confirm`/`choose` |
 | `web` | Single shared local server (`127.0.0.1:4545`), token + CSP nonce protection, live SSE (`ctx.web.route`, `ctx.web.sse`, `ctx.web.url`) |
-| `store` | Atomic per-plugin JSON store (`~/.dev-shell-harness/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
-| `config` | Auto-loads/creates `~/.dev-shell-harness/plugins/<plugin>.json` (`ctx.config.load`, `ctx.config.save`) |
+| `store` | Atomic per-plugin JSON store (`~/.plugsh/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
+| `config` | Auto-loads/creates `~/.plugsh/plugins/<plugin>.json` (`ctx.config.load`, `ctx.config.save`) |
 | `watch` / `notify` | Periodic background jobs and smart cooldown/deferred notifications |
-| `identity` / `secrets` | Read global `~/.dev-shell-harness/identity.json` fields and automatically mask secrets everywhere |
+| `identity` / `secrets` | Read global `~/.plugsh/identity.json` fields and automatically mask secrets everywhere |
 | `context` / `agents` | Register prompt sections (`static`/`dynamic`), pipeline stages, or custom agents |
 
 > **Important:** All registrations clean up automatically via `ctx.effect`; running `/plugins off <name>` immediately removes the plugin's tools, commands, web routes, and watchers.
@@ -298,16 +298,16 @@ export default {
 The included example `examples/my-tasks.ts` demonstrates combining a **Web App + SSE + JSON + CLI + AI tools** in a single external plugin:
 
 ```sh
-mkdir -p ~/.dev-shell-harness/ext
-cp examples/my-tasks.ts ~/.dev-shell-harness/ext/my-tasks.ts
+mkdir -p ~/.plugsh/ext
+cp examples/my-tasks.ts ~/.plugsh/ext/my-tasks.ts
 ```
 
-Once `dsh` starts:
+Once `plugsh` starts:
 - `/tasks open` → opens the local Web App (`http://127.0.0.1:4545/my-tasks/?t=...`).
 - `/tasks add OpenShift deploy test --high --tags openshift` → adds a task from CLI and live-updates open browser tabs over SSE.
 - `/tasks start T-1`, `/tasks done T-1`, `/tasks delete T-1` → updates/deletes tasks with `Tab` ID completion.
 - Asking the model *"add a high-priority 'Check logs' task"* invokes the `tasks_add` tool.
-- Data is persisted to `~/.dev-shell-harness/data/my-tasks/tasks.json`.
+- Data is persisted to `~/.plugsh/data/my-tasks/tasks.json`.
 - When running on a remote server, forward the local port over SSH:
   ```sh
   ssh -L 4545:127.0.0.1:4545 user@server
@@ -317,7 +317,7 @@ Once `dsh` starts:
 
 ### F. Connecting an MCP Server (`plugins/mcp.json`)
 
-Expose all tools from an external stdio MCP server without writing code via `~/.dev-shell-harness/plugins/mcp.json` (or `.dsh/plugins/mcp.json`):
+Expose all tools from an external stdio MCP server without writing code via `~/.plugsh/plugins/mcp.json` (or `.plugsh/plugins/mcp.json`):
 
 ```json
 {

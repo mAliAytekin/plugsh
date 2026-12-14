@@ -30,8 +30,8 @@ describe('Faz 3: Modes, subagents, memory & vision', () => {
   let mockVision: MockLlmServer
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz3-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz3-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 

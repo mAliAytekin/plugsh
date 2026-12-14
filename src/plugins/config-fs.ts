@@ -43,7 +43,7 @@ export interface TrustFile {
   projects: Record<string, TrustEntry>
 }
 
-export interface ProjectDshSummary {
+export interface ProjectPlugshSummary {
   exists: boolean
   configFiles: { name: string; relPath: string; absPath: string; hash: string; content: string }[]
   extFiles: { name: string; relPath: string; absPath: string; hash: string; content: string }[]
@@ -51,7 +51,7 @@ export interface ProjectDshSummary {
 }
 
 export interface TrustPromptHandlers {
-  askInitialTrust(summary: ProjectDshSummary): Promise<'yes' | 'no' | 'session'>
+  askInitialTrust(summary: ProjectPlugshSummary): Promise<'yes' | 'no' | 'session'>
   askFileChange(info: {
     relPath: string
     isNew: boolean
@@ -60,7 +60,7 @@ export interface TrustPromptHandlers {
 }
 
 export interface ProjectTrustReport {
-  hasProjectDsh: boolean
+  hasProjectPlugsh: boolean
   state: ProjectTrustState
   approvedFiles: string[]
   ignoredFiles: string[]
@@ -156,7 +156,7 @@ function stripImageData(msg: ChatMessage): ChatMessage {
 export class ConfigFsService extends ConfigService {
   private readonly globalDir: string
   private readonly workspaceDir: string
-  private readonly projectDshDir: string
+  private readonly projectPlugshDir: string
   private trustState: ProjectTrustState = 'denied'
   private approvedProjectConfigs = new Map<string, string>()
   private approvedProjectExts = new Map<string, string>()
@@ -166,14 +166,14 @@ export class ConfigFsService extends ConfigService {
 
   constructor(ctx: Context, options: ConfigFsOptions = {}) {
     super(ctx)
-    const envHome = process.env.DEV_SHELL_HOME
+    const envHome = process.env.PLUGSH_HOME
     this.globalDir = options.globalDir
       ? path.resolve(expandHome(options.globalDir))
       : envHome
         ? path.resolve(expandHome(envHome))
-        : path.join(os.homedir(), '.dev-shell-harness')
+        : path.join(os.homedir(), '.plugsh')
     this.workspaceDir = path.resolve(expandHome(options.workspace ?? process.cwd()))
-    this.projectDshDir = path.join(this.workspaceDir, '.dsh')
+    this.projectPlugshDir = path.join(this.workspaceDir, '.plugsh')
     this.onInfo = options.onInfo ?? ((msg) => process.stderr.write(`${msg}\n`))
     this.onWarn = options.onWarn ?? ((msg) => process.stderr.write(`uyarı: ${msg}\n`))
   }
@@ -185,7 +185,7 @@ export class ConfigFsService extends ConfigService {
   get paths(): ConfigPaths {
     return {
       global: this.globalDir,
-      project: this.projectTrusted ? this.projectDshDir : undefined,
+      project: this.projectTrusted ? this.projectPlugshDir : undefined,
       workspace: this.workspaceDir,
     }
   }
@@ -195,7 +195,7 @@ export class ConfigFsService extends ConfigService {
     this.approvedProjectConfigs.clear()
     this.approvedProjectExts.clear()
     if (this.projectTrusted) {
-      const summary = this.inspectProjectDsh()
+      const summary = this.inspectProjectPlugsh()
       for (const file of summary.configFiles) this.approvedProjectConfigs.set(file.name, file.hash)
     }
   }
@@ -262,13 +262,13 @@ export class ConfigFsService extends ConfigService {
     this.writeJsonFile(this.trustFilePath, data)
   }
 
-  inspectProjectDsh(): ProjectDshSummary {
-    if (!fs.existsSync(this.projectDshDir)) {
+  inspectProjectPlugsh(): ProjectPlugshSummary {
+    if (!fs.existsSync(this.projectPlugshDir)) {
       return { exists: false, configFiles: [], extFiles: [], contentCount: 0 }
     }
 
-    const configFiles: ProjectDshSummary['configFiles'] = []
-    const pluginsDir = path.join(this.projectDshDir, 'plugins')
+    const configFiles: ProjectPlugshSummary['configFiles'] = []
+    const pluginsDir = path.join(this.projectPlugshDir, 'plugins')
     if (fs.existsSync(pluginsDir)) {
       for (const entry of fs.readdirSync(pluginsDir).sort()) {
         if (!entry.endsWith('.json') || entry.toLowerCase() === 'identity.json') continue
@@ -277,7 +277,7 @@ export class ConfigFsService extends ConfigService {
         const content = fs.readFileSync(absPath, 'utf8')
         configFiles.push({
           name: entry.slice(0, -'.json'.length),
-          relPath: `.dsh/plugins/${entry}`,
+          relPath: `.plugsh/plugins/${entry}`,
           absPath,
           hash: sha256(content),
           content,
@@ -285,8 +285,8 @@ export class ConfigFsService extends ConfigService {
       }
     }
 
-    const extFiles: ProjectDshSummary['extFiles'] = []
-    const extDir = path.join(this.projectDshDir, 'ext')
+    const extFiles: ProjectPlugshSummary['extFiles'] = []
+    const extDir = path.join(this.projectPlugshDir, 'ext')
     if (fs.existsSync(extDir)) {
       for (const entry of fs.readdirSync(extDir).sort()) {
         if (!entry.endsWith('.ts') && !entry.endsWith('.js')) continue
@@ -295,7 +295,7 @@ export class ConfigFsService extends ConfigService {
         const content = fs.readFileSync(absPath, 'utf8')
         extFiles.push({
           name: path.basename(entry, path.extname(entry)),
-          relPath: `.dsh/ext/${entry}`,
+          relPath: `.plugsh/ext/${entry}`,
           absPath: path.resolve(absPath),
           hash: sha256(content),
           content,
@@ -305,12 +305,12 @@ export class ConfigFsService extends ConfigService {
 
     let contentCount = 0
     for (const sub of ['agents', 'commands']) {
-      const dir = path.join(this.projectDshDir, sub)
+      const dir = path.join(this.projectPlugshDir, sub)
       if (fs.existsSync(dir)) {
         contentCount += fs.readdirSync(dir).filter((f) => f.endsWith('.md')).length
       }
     }
-    const skillsDir = path.join(this.projectDshDir, 'skills')
+    const skillsDir = path.join(this.projectPlugshDir, 'skills')
     if (fs.existsSync(skillsDir)) {
       for (const entry of fs.readdirSync(skillsDir)) {
         if (fs.existsSync(path.join(skillsDir, entry, 'SKILL.md'))) {
@@ -323,7 +323,7 @@ export class ConfigFsService extends ConfigService {
   }
 
   /**
-   * Evaluates project trust and per-file `.dsh/plugins/*.json` hashes (D-26, D-57, D-60).
+   * Evaluates project trust and per-file `.plugsh/plugins/*.json` hashes (D-26, D-57, D-60).
    * In non-interactive mode (`-p`), fails closed for untrusted projects and changed/new files.
    */
   async verifyProjectTrust(opts: {
@@ -332,14 +332,14 @@ export class ConfigFsService extends ConfigService {
     warn?: (msg: string) => void
   }): Promise<ProjectTrustReport> {
     const warn = opts.warn ?? this.onWarn
-    const summary = this.inspectProjectDsh()
+    const summary = this.inspectProjectPlugsh()
     if (!summary.exists) {
       this.trustState = 'denied'
       this.approvedProjectConfigs.clear()
       this.approvedProjectExts.clear()
       this.ignoredProjectConfigs = []
       return {
-        hasProjectDsh: false,
+        hasProjectPlugsh: false,
         state: 'denied',
         approvedFiles: [],
         ignoredFiles: [],
@@ -360,9 +360,9 @@ export class ConfigFsService extends ConfigService {
           ...summary.configFiles.map((f) => f.relPath),
           ...summary.extFiles.map((f) => f.relPath),
         ]
-        warn('güvenilmeyen proje (.dsh) etkileşimsiz modda yok sayıldı')
+        warn('güvenilmeyen proje (.plugsh) etkileşimsiz modda yok sayıldı')
         return {
-          hasProjectDsh: true,
+          hasProjectPlugsh: true,
           state: 'denied',
           approvedFiles: [],
           ignoredFiles: [...this.ignoredProjectConfigs],
@@ -379,7 +379,7 @@ export class ConfigFsService extends ConfigService {
           ...summary.extFiles.map((f) => f.relPath),
         ]
         return {
-          hasProjectDsh: true,
+          hasProjectPlugsh: true,
           state: 'denied',
           approvedFiles: [],
           ignoredFiles: [...this.ignoredProjectConfigs],
@@ -420,7 +420,7 @@ export class ConfigFsService extends ConfigService {
       }
 
       return {
-        hasProjectDsh: true,
+        hasProjectPlugsh: true,
         state: this.trustState,
         approvedFiles: [
           ...summary.configFiles.map((f) => f.relPath),
@@ -430,7 +430,7 @@ export class ConfigFsService extends ConfigService {
       }
     }
 
-    // Case 2: Workspace is trusted — verify every `.dsh/plugins/*.json` AND `.dsh/ext/*.ts` hash (D-26, D-57, D-60)
+    // Case 2: Workspace is trusted — verify every `.plugsh/plugins/*.json` AND `.plugsh/ext/*.ts` hash (D-26, D-57, D-60)
     this.trustState = 'trusted'
     const approvedConfigs = new Map<string, string>()
     const approvedExts = new Map<string, string>()
@@ -451,7 +451,7 @@ export class ConfigFsService extends ConfigService {
       if (!opts.interactive || !opts.prompts) {
         ignoredFiles.push(file.relPath)
         warn(
-          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (dsh'ı etkileşimli açıp onaylayın)`,
+          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (plugsh'ı etkileşimli açıp onaylayın)`,
         )
         continue
       }
@@ -490,7 +490,7 @@ export class ConfigFsService extends ConfigService {
       if (!opts.interactive || !opts.prompts) {
         ignoredFiles.push(file.relPath)
         warn(
-          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (dsh'ı etkileşimli açıp onaylayın)`,
+          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (plugsh'ı etkileşimli açıp onaylayın)`,
         )
         continue
       }
@@ -526,7 +526,7 @@ export class ConfigFsService extends ConfigService {
     this.ignoredProjectConfigs = ignoredFiles
 
     return {
-      hasProjectDsh: true,
+      hasProjectPlugsh: true,
       state: 'trusted',
       approvedFiles,
       ignoredFiles,
@@ -566,7 +566,7 @@ export class ConfigFsService extends ConfigService {
   }
 
   private pluginConfigPath(name: string, scope: 'global' | 'project'): string {
-    const base = scope === 'global' ? this.globalDir : this.projectDshDir
+    const base = scope === 'global' ? this.globalDir : this.projectPlugshDir
     return path.join(base, 'plugins', `${name}.json`)
   }
 

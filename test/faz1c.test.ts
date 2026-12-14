@@ -22,8 +22,8 @@ describe('Faz 1c: OpenRouter provider & model discovery', () => {
   const savedOrKey = process.env.OPENROUTER_API_KEY
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz1c-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz1c-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
@@ -83,8 +83,8 @@ describe('Faz 1c: OpenRouter provider & model discovery', () => {
     writeGlobalPluginConfig(globalDir, 'openrouter', {
       baseUrl: `${mockOpenRouter.baseUrl}/v1`,
       apiKeyEnv: 'OPENROUTER_API_KEY',
-      appTitle: 'dsh-test',
-      referer: 'https://dsh.local',
+      appTitle: 'plugsh-test',
+      referer: 'https://plugsh.local',
       discover: true,
       include: ['anthropic/*', 'qwen/*'],
       provider: { order: ['Anthropic'], allow_fallbacks: true },
@@ -185,8 +185,8 @@ describe('Faz 1c: OpenRouter provider & model discovery', () => {
 
     const req = mockOpenRouter.chatRequests[0]!
     expect(req.headers.authorization).toBe('Bearer sk-or-v1-secret-test-key')
-    expect(req.headers['http-referer']).toBe('https://dsh.local')
-    expect(req.headers['x-title']).toBe('dsh-test')
+    expect(req.headers['http-referer']).toBe('https://plugsh.local')
+    expect(req.headers['x-title']).toBe('plugsh-test')
     expect(req.body.provider).toEqual({ order: ['Anthropic'], allow_fallbacks: true })
     expect(req.body.reasoning).toEqual({ effort: 'medium' })
 

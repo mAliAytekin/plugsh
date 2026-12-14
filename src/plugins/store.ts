@@ -9,7 +9,7 @@ function sanitizeSegment(name: string): string {
 }
 
 /**
- * Per-plugin persistent JSON storage under `~/.dev-shell-harness/data/<plugin>/` (D-45).
+ * Per-plugin persistent JSON storage under `~/.plugsh/data/<plugin>/` (D-45).
  * Uses atomic temp-file + rename writes and masks known secrets via `ctx.secrets`.
  */
 export class StoreService extends Service {

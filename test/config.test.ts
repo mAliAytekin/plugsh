@@ -11,8 +11,8 @@ describe('ConfigFsService', () => {
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-config-test-'))
-    globalDir = path.join(tmpRoot, 'global-dsh')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-config-test-'))
+    globalDir = path.join(tmpRoot, 'global-plugsh')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
   })
@@ -43,7 +43,7 @@ describe('ConfigFsService', () => {
 
   test('merges defaults <- global <- project (deep objects, replaced arrays) when project is trusted', async () => {
     const globalPluginDir = path.join(globalDir, 'plugins')
-    const projectPluginDir = path.join(workspaceDir, '.dsh', 'plugins')
+    const projectPluginDir = path.join(workspaceDir, '.plugsh', 'plugins')
     fs.mkdirSync(globalPluginDir, { recursive: true })
     fs.mkdirSync(projectPluginDir, { recursive: true })
 
@@ -85,7 +85,7 @@ describe('ConfigFsService', () => {
     // Trusted project: project overrides global, arrays are replaced not concatenated
     ctx.config.setProjectTrust('trusted')
     expect(ctx.config.projectTrusted).toBe(true)
-    expect(ctx.config.paths.project).toBe(path.join(workspaceDir, '.dsh'))
+    expect(ctx.config.paths.project).toBe(path.join(workspaceDir, '.plugsh'))
     const trusted = ctx.config.load('demo', {
       nested: { a: 1, b: 2, c: 3 },
       list: ['default'],

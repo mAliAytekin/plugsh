@@ -21,7 +21,7 @@ export interface OpenRouterConfig {
 export const DEFAULT_OPENROUTER_CONFIG: OpenRouterConfig = {
   baseUrl: 'https://openrouter.ai/api/v1',
   apiKeyEnv: 'OPENROUTER_API_KEY',
-  appTitle: 'dsh',
+  appTitle: 'plugsh',
   discover: true,
   include: ['anthropic/*', 'qwen/*'],
   provider: {},

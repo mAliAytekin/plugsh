@@ -16,8 +16,8 @@ describe('Built-in plugin: dashboard web control plane (D-65)', () => {
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-dashboard-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-dashboard-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
@@ -103,7 +103,7 @@ describe('Built-in plugin: dashboard web control plane (D-65)', () => {
       const htmlRes = await fetch(`${base}/?t=${token}`)
       expect(htmlRes.status).toBe(200)
       const html = await htmlRes.text()
-      expect(html).toContain('dsh · Kontrol Paneli')
+      expect(html).toContain('plugsh · Kontrol Paneli')
       const scriptMatch = html.match(/<script nonce="([^"]+)">([\s\S]*?)<\/script>/)
       expect(scriptMatch).toBeTruthy()
       expect(() => new Function(scriptMatch![2]!)).not.toThrow()
@@ -269,7 +269,7 @@ describe('Built-in plugin: dashboard web control plane (D-65)', () => {
       const saveGlobalInstr = await fetch(`${base}/api/instructions?t=${token}`, {
         method: 'PUT',
         headers: originHeaders,
-        body: JSON.stringify({ target: 'global', content: 'GLOBAL_DSH_RULE_ALPHA' }),
+        body: JSON.stringify({ target: 'global', content: 'GLOBAL_PLUGSH_RULE_ALPHA' }),
       })
       expect(saveGlobalInstr.status).toBe(200)
 
@@ -285,12 +285,12 @@ describe('Built-in plugin: dashboard web control plane (D-65)', () => {
         project: { exists: boolean; content: string }
       }
       expect(instrGet.global.exists).toBe(true)
-      expect(instrGet.global.content).toContain('GLOBAL_DSH_RULE_ALPHA')
+      expect(instrGet.global.content).toContain('GLOBAL_PLUGSH_RULE_ALPHA')
       expect(instrGet.project.exists).toBe(true)
       expect(instrGet.project.content).toContain('PROJECT_RULE_BETA')
 
       const sysPrompt = await ctx.context.buildStaticSystemPrompt('build')
-      const idxGlobal = sysPrompt.indexOf('GLOBAL_DSH_RULE_ALPHA')
+      const idxGlobal = sysPrompt.indexOf('GLOBAL_PLUGSH_RULE_ALPHA')
       const idxProject = sysPrompt.indexOf('PROJECT_RULE_BETA')
       expect(idxGlobal).toBeGreaterThan(-1)
       expect(idxProject).toBeGreaterThan(idxGlobal)

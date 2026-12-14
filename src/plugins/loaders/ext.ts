@@ -12,7 +12,7 @@ interface DiscoveredExt {
 }
 
 /**
- * Runtime loader for external TypeScript/JavaScript plugins in `.dsh/ext/*.ts` (D-17, D-26).
+ * Runtime loader for external TypeScript/JavaScript plugins in `.plugsh/ext/*.ts` (D-17, D-26).
  * Works even inside a `bun build --compile` single-file binary.
  * Global ext files are always trusted; project ext files require both project trust AND hash approval.
  */
@@ -55,10 +55,10 @@ export const extLoaderPlugin = {
         if (item.approved) {
           // Keep the original module directory for relative imports. Execute the verified bytes.
           const { hash, source } = item.approved
-          specifier = `${item.absPath}?dsh=${hash}`
+          specifier = `${item.absPath}?plugsh=${hash}`
           const loader = item.absPath.endsWith('.ts') ? 'ts' : 'js'
           Bun.plugin({
-            name: 'dsh-approved-ext',
+            name: 'plugsh-approved-ext',
             setup(builder) {
               builder.module(specifier, () => ({ contents: source, loader }))
             },

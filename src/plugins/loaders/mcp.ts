@@ -190,7 +190,7 @@ class StdioMcpConnection {
     await this.request('initialize', {
       protocolVersion: '2024-11-05',
       capabilities: {},
-      clientInfo: { name: 'dsh', version: '0.1.0' },
+      clientInfo: { name: 'plugsh', version: '0.1.0' },
     })
     this.notify('notifications/initialized', {})
 

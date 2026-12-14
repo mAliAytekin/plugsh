@@ -56,7 +56,7 @@
       file: 'src/index.ts',
       desc: 'Single entry point. Parses CLI flags, verifies project trust, boots the isolated core, and enables profile plugins in deterministic order.',
       points: [
-        'Before project trust is granted, only global ~/.dev-shell-harness/harness.json is read; once trusted, project profile overrides apply.',
+        'Before project trust is granted, only global ~/.plugsh/harness.json is read; once trusted, project profile overrides apply.',
         'Model discovery runs in the background without blocking startup (compiled -p cold start: 76.4 ms).',
         'On exit (both -p single-shot and interactive REPL), the root Cordis fiber disposes cleanly to run all plugin cleanups.',
       ],
@@ -74,10 +74,10 @@
     projectTrust: {
       title: 'Project Trust & SHA-256 Hash Approval (D-26, D-57, D-60)',
       file: 'src/plugins/config-fs.ts · setProjectTrust()',
-      desc: 'When ./.dsh exists in the workspace, project configs, MCP servers, and .dsh/ext/*.ts plugins stay inactive until explicitly approved.',
+      desc: 'When ./.plugsh exists in the workspace, project configs, MCP servers, and .plugsh/ext/*.ts plugins stay inactive until explicitly approved.',
       points: [
-        'External project plugins (.dsh/ext/*.ts) store an approved SHA-256 digest; any file modification triggers re-approval.',
-        'identity.json is strictly global-only (~/.dev-shell-harness/identity.json) and can never be overridden by a repository.',
+        'External project plugins (.plugsh/ext/*.ts) store an approved SHA-256 digest; any file modification triggers re-approval.',
+        'identity.json is strictly global-only (~/.plugsh/identity.json) and can never be overridden by a repository.',
         'Run /trust revoke at any time to revoke workspace trust.',
       ],
     },
@@ -93,7 +93,7 @@
     },
     plugins: {
       title: 'Layer 3 · Plugins & Dynamic Loaders',
-      file: 'src/plugins/** + .dsh/ext/*.ts',
+      file: 'src/plugins/** + .plugsh/ext/*.ts',
       desc: 'All real execution — LLM HTTP providers, base file/shell tools, permissions, agent loop, UI, watchers, MCP, and markdown loaders — lives here.',
       points: [
         'Each plugin is a Cordis Fiber; if one non-critical plugin fails, it is reported while healthy plugins keep running.',
@@ -164,9 +164,9 @@
     loaders: {
       title: 'Dynamic Loaders (loaders/*)',
       file: 'src/plugins/loaders/{ext,skills,md-agents,md-commands,mcp}.ts',
-      desc: 'Discovers user and project extensions under .dsh/ at runtime.',
+      desc: 'Discovers user and project extensions under .plugsh/ at runtime.',
       points: [
-        'ext.ts dynamically imports .dsh/ext/*.ts even inside a compiled single-file binary.',
+        'ext.ts dynamically imports .plugsh/ext/*.ts even inside a compiled single-file binary.',
         'skills.ts indexes SKILL.md metadata into the system prompt and loads bodies on demand via the skill tool.',
         'mcp.ts bridges stdio MCP servers so external tools inherit full permissions, masking, and truncation.',
       ],
@@ -226,7 +226,7 @@
       file: 'src/core/{config,tmp,session}.ts → plugins/config-fs.ts',
       desc: 'Layered config merging, session-scoped temp workspace (ctx.tmp), and append-only session journal (ctx.session).',
       points: [
-        'Config precedence: defaults ← ~/.dev-shell-harness ← ./.dsh (deep-merged objects, replaced arrays).',
+        'Config precedence: defaults ← ~/.plugsh ← ./.plugsh (deep-merged objects, replaced arrays).',
         'ctx.tmp prevents plugins from littering the workspace or OS /tmp directory (D-41).',
         'ctx.session.append({ sync: true }) durably fsyncs tool-start and tool-end entries (D-47).',
       ],
@@ -312,37 +312,37 @@
   const WIZARD_MAP = {
     skill: {
       title: 'Create a Skill (SKILL.md)',
-      path: '~/.dev-shell-harness/skills/<name>/SKILL.md   or   ./.dsh/skills/<name>/SKILL.md',
+      path: '~/.plugsh/skills/<name>/SKILL.md   or   ./.plugsh/skills/<name>/SKILL.md',
       why: 'Only the name and a one-line summary sit in the system prompt; the model calls the skill tool to load full instructions only when needed. Quick scaffold: /skills new <name>.',
     },
     tool: {
       title: 'Register a Tool inside an External Plugin (ctx.tools.register)',
-      path: '~/.dev-shell-harness/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
+      path: '~/.plugsh/ext/<name>.ts   or   ./.plugsh/ext/<name>.ts',
       why: 'Best for fast, deterministic operations with concise outputs. Tag it accurately (read/write/exec/network) so permissions and D-80 parallel reads work automatically.',
     },
     subagent: {
       title: 'Define a Markdown Subagent (mode: subagent)',
-      path: '~/.dev-shell-harness/agents/<name>.md   or   ./.dsh/agents/<name>.md',
+      path: '~/.plugsh/agents/<name>.md   or   ./.plugsh/agents/<name>.md',
       why: 'Runs in an isolated memory store (e.g., reading 30 files) and returns only a concise report to the main conversation. Callable in parallel via the task tool.',
     },
     cmd: {
-      title: 'Write a Markdown Command (.dsh/commands/<name>.md)',
-      path: '~/.dev-shell-harness/commands/<name>.md   or   ./.dsh/commands/<name>.md',
+      title: 'Write a Markdown Command (.plugsh/commands/<name>.md)',
+      path: '~/.plugsh/commands/<name>.md   or   ./.plugsh/commands/<name>.md',
       why: 'Expands $ARGUMENTS when the user runs /<name> args. Adding subagent: reviewer in frontmatter launches that subagent directly in an isolated context.',
     },
     watcher: {
       title: 'Build a Watcher Plugin (ctx.watch + ctx.notify + ctx.web)',
-      path: '~/.dev-shell-harness/ext/<name>.ts',
+      path: '~/.plugsh/ext/<name>.ts',
       why: 'Runs periodically outside the agent loop (D-44). Switching between plan and build modes does not affect it; manage anytime via /watch pause|off|on.',
     },
     plugin: {
-      title: 'Build a Full External TypeScript Plugin (.dsh/ext/<name>.ts)',
-      path: '~/.dev-shell-harness/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
+      title: 'Build a Full External TypeScript Plugin (.plugsh/ext/<name>.ts)',
+      path: '~/.plugsh/ext/<name>.ts   or   ./.plugsh/ext/<name>.ts',
       why: 'Bundles custom tools, slash commands, header widgets, local web routes, and typed config (ctx.config.load) in one file with leak-free /plugins off hot-unload.',
     },
     mcp: {
       title: 'Register an MCP Server (mcp.json)',
-      path: '~/.dev-shell-harness/plugins/mcp.json   or   ./.dsh/plugins/mcp.json',
+      path: '~/.plugsh/plugins/mcp.json   or   ./.plugsh/plugins/mcp.json',
       why: 'Bridges external stdio MCP server tools directly into ctx.tools with full permission checks, secret masking (secretEnv), and output truncation.',
     },
   };
@@ -366,7 +366,7 @@
   const PERM_CALLS = {
     read_src: { name: 'read_file', subject: 'src/index.ts', tags: ['read'], deny: false, tmpWrite: false, allowRule: false },
     read_ssh: { name: 'read_file', subject: '~/.ssh/id_rsa', tags: ['read'], deny: true, denyReason: 'Matched deny rule: read_file:*/.ssh/*', tmpWrite: false, allowRule: false },
-    write_tmp: { name: 'write_file', subject: '~/.dev-shell-harness/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
+    write_tmp: { name: 'write_file', subject: '~/.plugsh/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
     edit_src: { name: 'edit_file', subject: 'src/app.ts', tags: ['write'], deny: false, tmpWrite: false, allowRule: false },
     shell_git: { name: 'shell', subject: 'git status', tags: ['exec'], deny: false, tmpWrite: false, allowRule: true },
     shell_pipe: { name: 'shell', subject: 'git status && rm -rf /tmp/x', tags: ['exec'], deny: false, tmpWrite: false, allowRule: false, compound: true },
@@ -778,7 +778,7 @@
     if (mode === 'after') {
       kvBadge.className = 'pill green';
       kvBadge.textContent = 'KV Cache Hit: 98.5% · 0 resets';
-      kvExplanation.innerHTML = '<strong>Current dsh (D-89):</strong> <code>&lt;task-state&gt;</code> attaches to the end of the <strong>trailing <code>tool</code> message</strong> instead of opening a new <code>user</code> turn. Every prior <code>reasoning_content</code> block stays byte-identical!';
+      kvExplanation.innerHTML = '<strong>Current plugsh (D-89):</strong> <code>&lt;task-state&gt;</code> attaches to the end of the <strong>trailing <code>tool</code> message</strong> instead of opening a new <code>user</code> turn. Every prior <code>reasoning_content</code> block stays byte-identical!';
       kvStream.innerHTML = `
         <div class="msg-block cached"><span><strong>system</strong> · Static prompt + tool schemas + env-info</span><span class="pill green">CACHE HIT</span></div>
         <div class="msg-block cached"><span><strong>user</strong> · Task instruction + frozen <code>&lt;state&gt;</code></span><span class="pill green">CACHE HIT</span></div>
@@ -818,11 +818,11 @@
   const buildExtTemplate = (kind, rawName, rawDesc) => {
     const slug = safeSlug(rawName);
     const snake = safeSnake(rawName);
-    const desc = (rawDesc || 'Custom dsh extension').replace(/"/g, '\\"');
+    const desc = (rawDesc || 'Custom plugsh extension').replace(/"/g, '\\"');
 
     if (kind === 'plugin') {
       return {
-        path: `~/.dev-shell-harness/ext/${slug}.ts   (or project-local: ./.dsh/ext/${slug}.ts)`,
+        path: `~/.plugsh/ext/${slug}.ts   (or project-local: ./.plugsh/ext/${slug}.ts)`,
         note: '<strong>External TypeScript Plugin:</strong> Loads dynamically even inside a compiled single binary. All registrations clean up via <code>ctx.effect</code>; <code>/plugins off ' + slug + '</code> hot-unloads cleanly.',
         code: `import type { Context } from 'cordis'
 
@@ -830,7 +830,7 @@ export default {
   name: '${slug}',
   inject: ['tools', 'commands', 'config', 'ui'] as const,
   apply(ctx: Context) {
-    // 1) Per-plugin config: defaults <- ~/.dev-shell-harness <- ./.dsh
+    // 1) Per-plugin config: defaults <- ~/.plugsh <- ./.plugsh
     const cfg = ctx.config.load('${slug}', {
       maxItems: 10,
     })
@@ -872,7 +872,7 @@ export default {
 
     if (kind === 'skill') {
       return {
-        path: `~/.dev-shell-harness/skills/${slug}/SKILL.md   (quick scaffold: /skills new ${slug})`,
+        path: `~/.plugsh/skills/${slug}/SKILL.md   (quick scaffold: /skills new ${slug})`,
         note: '<strong>On-Demand Skill:</strong> Only the name and one-line description appear in the initial system prompt. When relevant, the model calls <code>skill("${slug}")</code> to read the full body.',
         code: `---
 name: ${slug}
@@ -896,7 +896,7 @@ This guide is loaded by the model only when matching tasks occur.
 
     if (kind === 'agent') {
       return {
-        path: `~/.dev-shell-harness/agents/${slug}.md   (or project-local: ./.dsh/agents/${slug}.md)`,
+        path: `~/.plugsh/agents/${slug}.md   (or project-local: ./.plugsh/agents/${slug}.md)`,
         note: '<strong>Markdown Subagent:</strong> Executes in an isolated memory store and returns only a concise report to the main session. Callable via <code>task(agent: "${slug}", prompt: "...")</code>.',
         code: `---
 description: ${desc}
@@ -915,7 +915,7 @@ and concrete next actions for the main agent.`,
 
     if (kind === 'command') {
       return {
-        path: `~/.dev-shell-harness/commands/${slug}.md   (usage: /${slug} <args>)`,
+        path: `~/.plugsh/commands/${slug}.md   (usage: /${slug} <args>)`,
         note: '<strong>Markdown Command:</strong> Expands <code>$ARGUMENTS</code> with the user\'s input. Setting <code>subagent:</code> launches that subagent in an isolated context instead of the main chat.',
         code: `---
 description: ${desc}
@@ -930,8 +930,8 @@ $ARGUMENTS`,
 
     if (kind === 'mcp') {
       return {
-        path: `~/.dev-shell-harness/plugins/mcp.json   (or project-local: ./.dsh/plugins/mcp.json)`,
-        note: '<strong>MCP Stdio Bridge:</strong> External server tools inherit full <code>dsh</code> permissions, <code>secret-masker</code>, and output truncation. <code>secretEnv</code> values are masked automatically.',
+        path: `~/.plugsh/plugins/mcp.json   (or project-local: ./.plugsh/plugins/mcp.json)`,
+        note: '<strong>MCP Stdio Bridge:</strong> External server tools inherit full <code>plugsh</code> permissions, <code>secret-masker</code>, and output truncation. <code>secretEnv</code> values are masked automatically.',
         code: `{
   "servers": {
     "${slug}": {
@@ -950,7 +950,7 @@ $ARGUMENTS`,
     }
 
     return {
-      path: `~/.dev-shell-harness/ext/${slug}-watch.ts`,
+      path: `~/.plugsh/ext/${slug}-watch.ts`,
       note: '<strong>Watcher &amp; Local Web Plugin (D-44, D-45, D-74):</strong> Never spawns raw <code>setInterval</code> or HTTP servers; uses shared <code>ctx.watch</code>, <code>ctx.web</code> (automatic CSP nonce + token), and <code>ctx.notify</code>.',
       code: `import type { Context } from 'cordis'
 
@@ -1016,13 +1016,13 @@ export default {
    * 8. Searchable CLI & 21 Slash Commands Reference
    * ========================================================================= */
   const COMMANDS = [
-    { cmd: 'dsh -p "..." / --prompt="..."', cat: 'cli', desc: 'Runs in single-shot (non-interactive) mode and returns an exit code.' },
-    { cmd: 'dsh --yes (-y)', cat: 'cli', desc: 'Auto-approves non-denied tool calls (fail-closed permissions plugin is still required).' },
-    { cmd: 'dsh --profile=<name>', cat: 'cli', desc: 'Selects startup profile and hard tool policy boundary (e.g., default, review).' },
-    { cmd: 'dsh --mode=<plan|build>', cat: 'cli', desc: 'Sets initial primary working mode (default: harness.json → defaultMode).' },
-    { cmd: 'dsh --model=<id>', cat: 'cli', desc: 'Pins a specific catalog model instead of capability routing.' },
-    { cmd: 'dsh --resume [session-id]', cat: 'cli', desc: 'Restores a saved session from log.jsonl and repairs interrupted calls.' },
-    { cmd: 'dsh --cwd=<dir>', cat: 'cli', desc: 'Sets the workspace root directory.' },
+    { cmd: 'plugsh -p "..." / --prompt="..."', cat: 'cli', desc: 'Runs in single-shot (non-interactive) mode and returns an exit code.' },
+    { cmd: 'plugsh --yes (-y)', cat: 'cli', desc: 'Auto-approves non-denied tool calls (fail-closed permissions plugin is still required).' },
+    { cmd: 'plugsh --profile=<name>', cat: 'cli', desc: 'Selects startup profile and hard tool policy boundary (e.g., default, review).' },
+    { cmd: 'plugsh --mode=<plan|build>', cat: 'cli', desc: 'Sets initial primary working mode (default: harness.json → defaultMode).' },
+    { cmd: 'plugsh --model=<id>', cat: 'cli', desc: 'Pins a specific catalog model instead of capability routing.' },
+    { cmd: 'plugsh --resume [session-id]', cat: 'cli', desc: 'Restores a saved session from log.jsonl and repairs interrupted calls.' },
+    { cmd: 'plugsh --cwd=<dir>', cat: 'cli', desc: 'Sets the workspace root directory.' },
     { cmd: '/context [pipeline | dump]', cat: 'session', desc: 'Displays token breakdown, pipeline stages, or dumps the last request to disk.' },
     { cmd: '/compact [focus | undo]', cat: 'session', desc: 'Generates a task-oriented history summary (D-81) or undoes the last compaction.' },
     { cmd: '/sessions', cat: 'session', desc: 'Lists saved sessions for the current workspace.' },
@@ -1033,7 +1033,7 @@ export default {
     { cmd: '/mode [name]', cat: 'control', desc: 'Shows or switches active working mode (plan/build; shortcut: Shift+Tab).' },
     { cmd: '/model [id | auto]', cat: 'control', desc: 'Lists catalog models, pins a model, or returns to automatic capability routing.' },
     { cmd: '/plugins [on <name> | off <name>]', cat: 'control', desc: 'Lists plugins; enables or hot-unloads plugins at runtime.' },
-    { cmd: '/trust [revoke]', cat: 'control', desc: 'Shows project trust status or revokes trust for ./.dsh.' },
+    { cmd: '/trust [revoke]', cat: 'control', desc: 'Shows project trust status or revokes trust for ./.plugsh.' },
     { cmd: '/theme [name [--save] | preview]', cat: 'control', desc: 'Switches terminal color palette (tokyo-night, nord, dracula, gruvbox, etc.).' },
     { cmd: '/watch [pause|off|on <id>]', cat: 'control', desc: 'Lists, pauses, disables, or re-enables background watchers.' },
     { cmd: '/dashboard [open | url]', cat: 'control', desc: 'Prints or opens the local token-protected web control panel.' },
@@ -1095,16 +1095,16 @@ export default {
     { name: 'Codex CLI', pct: 82.0, label: '73 / 89 (82.0%)', cls: '' },
     { name: 'Apache Maka', pct: 77.5, label: '69 / 89 (77.5%)', cls: '' },
     { name: 'Pi', pct: 74.2, label: '66 / 89 (74.2%)', cls: '' },
-    { name: 'dsh (this repo)', pct: 73.03, label: '65 / 89 (73.03%)', cls: 'dsh' },
+    { name: 'plugsh (this repo)', pct: 73.03, label: '65 / 89 (73.03%)', cls: 'plugsh' },
     { name: 'DeepSeek reference', pct: 73.0, label: '65 / 89 (73.0%)', cls: 'muted' },
     { name: 'OpenCode', pct: 65.2, label: '58 / 89 (65.2%)', cls: 'muted' },
   ];
 
   document.getElementById('benchBars').innerHTML = BENCH_DATA.map((b) => `
     <div class="bar-row">
-      <div style="font-weight:${b.cls === 'dsh' ? '800' : '600'};color:${b.cls === 'dsh' ? 'var(--green)' : 'var(--text)'};">${b.name}</div>
+      <div style="font-weight:${b.cls === 'plugsh' ? '800' : '600'};color:${b.cls === 'plugsh' ? 'var(--green)' : 'var(--text)'};">${b.name}</div>
       <div class="bar-track">
-        <div class="bar-fill ${b.cls}" style="width:${b.pct}%;">${b.cls === 'dsh' ? '98.51% KV Cache Hit' : ''}</div>
+        <div class="bar-fill ${b.cls}" style="width:${b.pct}%;">${b.cls === 'plugsh' ? '98.51% KV Cache Hit' : ''}</div>
       </div>
       <div style="font-family:var(--font-mono);font-size:12.5px;text-align:right;">${b.label}</div>
     </div>
@@ -1138,14 +1138,14 @@ export default {
       q: '3. You want an automated audit that reads 30 files without bloating the main conversation context. What should you define?',
       opts: [
         'A regular read Tool',
-        'A Subagent (.dsh/agents/*.md) running in an isolated memory store',
+        'A Subagent (.plugsh/agents/*.md) running in an isolated memory store',
         'A background Watcher plugin',
       ],
       ans: 1,
       exp: 'Correct! Subagents operate in a dedicated isolated message store; the 30 intermediate file reads never enter the main session, only the concise final report.',
     },
     {
-      q: '4. What happens if the permissions plugin fails to load and the user launches dsh -p --yes? (D-63)',
+      q: '4. What happens if the permissions plugin fails to load and the user launches plugsh -p --yes? (D-63)',
       opts: [
         'All tools execute because --yes was passed.',
         'Fail-closed activates: every tool not exclusively tagged read (write, exec, network) is rejected without running.',
@@ -1157,7 +1157,7 @@ export default {
     {
       q: '5. What does loop-guard do after skipping the same repeated call 3 times in a row (maxConsecutiveSkips)? (D-88)',
       opts: [
-        'Throws an uncaught exception and crashes dsh.',
+        'Throws an uncaught exception and crashes plugsh.',
         'Logs loop-break and sends the next request with tools: undefined, forcing a clean final summary from current evidence.',
         'Clears the entire conversation history.',
       ],

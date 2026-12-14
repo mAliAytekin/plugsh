@@ -56,7 +56,7 @@ mask(text: string): string                          // bilinen değerleri [gizli
 
 ```ts
 load<T extends object>(name: string, defaults: T, opts?: { scope?: 'global' }): T
-// varsayılan ← ~/.dev-shell-harness ← ./.dsh birleştirilir; dosya yoksa global'e varsayılan yazılır
+// varsayılan ← ~/.plugsh ← ./.plugsh birleştirilir; dosya yoksa global'e varsayılan yazılır
 // scope: 'global' → proje dosyası hiç okunmaz (identity gibi projenin ezmemesi gereken ayarlar)
 save<T>(name: string, value: T, scope?: 'global' | 'project'): void
 resolvePath(p: string): string                         // göreli yollar workspace köküne göre çözülür
@@ -68,7 +68,7 @@ setProjectTrust(state: 'trusted' | 'session' | 'denied'): void   // yalnızca bo
 ### `ctx.tmp` (D-41)
 
 ```ts
-readonly root: string                     // ~/.dev-shell-harness/sessions/<proje>-<tarih>-<id>/tmp
+readonly root: string                     // ~/.plugsh/sessions/<proje>-<tarih>-<id>/tmp
 dir(sub?: string): string                 // çağıran eklentinin klasörü: <root>/<eklenti>[/<sub>]; yoksa oluşturulur
 write(name: string, content: string | Uint8Array, sub?: string): Promise<string>   // dir(sub) içine yazar, mutlak yolu döner
 contains(p: string): boolean              // yol oturum klasörünün içinde mi (permissions kullanır; kurallar aşağıda)
@@ -237,7 +237,7 @@ t(key: string, vars?: Record<string, string | number>): string
 
 - Salt bellekte çalışır (`src/core/i18n.ts`), disk erişimi yoktur.
 - `registerLocale` `this.ctx.effect` kullanır; harici bir dil paketi eklentisi (`/plugins off`) kapatıldığında sözlüğü otomatik düşer ve aktif dil o ise varsayılan dile dönülür.
-- Yerleşik `i18n` eklentisi `tr` ve `en` sözlüklerini kaydeder, `plugins/i18n.json` (`--lang` / `DEV_SHELL_LANG` öncelikli) ayarını okur ve `/lang [kod [--save] | list]` komutunu sunar.
+- Yerleşik `i18n` eklentisi `tr` ve `en` sözlüklerini kaydeder, `plugins/i18n.json` (`--lang` / `PLUGSH_LANG` öncelikli) ayarını okur ve `/lang [kod [--save] | list]` komutunu sunar.
 
 ## Eklenti servisleri
 
@@ -405,7 +405,7 @@ recent(): Notification[]                      // son 50 bildirim
 get<T>(key: string): Promise<T | undefined>
 set<T>(key: string, value: T): Promise<void>  // atomik yazma: geçici dosya + rename
 delete(key: string): Promise<void>
-dir(): string                                 // ~/.dev-shell-harness/data/<eklenti>/ (çağıran eklentiye göre)
+dir(): string                                 // ~/.plugsh/data/<eklenti>/ (çağıran eklentiye göre)
 ```
 
 - Eklenti adı `this.ctx`'ten gelir; her eklenti yalnızca kendi klasörünü görür.
@@ -417,9 +417,9 @@ dir(): string                                 // ~/.dev-shell-harness/data/<ekle
 
 ## Markdown içerik formatları
 
-Hem `~/.dev-shell-harness/` hem `./.dsh/` taranır. Aynı ad iki yerde varsa proje klasöründeki geçerli olur. Proje klasörü yalnızca proje güvenilirse taranır (`config.paths.project`). Yükleyiciler proje yolunu her zaman buradan alır, kendileri hesaplamaz.
+Hem `~/.plugsh/` hem `./.plugsh/` taranır. Aynı ad iki yerde varsa proje klasöründeki geçerli olur. Proje klasörü yalnızca proje güvenilirse taranır (`config.paths.project`). Yükleyiciler proje yolunu her zaman buradan alır, kendileri hesaplamaz.
 
-**Agent:** `.dsh/agents/reviewer.md`
+**Agent:** `.plugsh/agents/reviewer.md`
 
 ```md
 ---
@@ -432,7 +432,7 @@ maxSteps: 20
 Sen kıdemli bir kod inceleyicisin. ...
 ```
 
-**Komut:** `.dsh/commands/fix-issue.md`
+**Komut:** `.plugsh/commands/fix-issue.md`
 
 ```md
 ---
@@ -442,7 +442,7 @@ agent: build          # isteğe bağlı: hangi modda çalışacağı; `subagent:
 Şu issue'yu incele ve düzelt: $ARGUMENTS
 ```
 
-**Skill:** `.dsh/skills/sql-style/SKILL.md` (Claude Code ve opencode ile aynı format)
+**Skill:** `.plugsh/skills/sql-style/SKILL.md` (Claude Code ve opencode ile aynı format)
 
 ```md
 ---
@@ -452,12 +452,12 @@ description: Takımın SQL yazım kuralları; SQL yazarken ya da incelerken kull
 ...içerik; aynı klasördeki ek dosyalara göreli yolla referans verilebilir...
 ```
 
-## Harici kod eklentileri (`.dsh/ext/*.ts`)
+## Harici kod eklentileri (`.plugsh/ext/*.ts`)
 
 - **Güven:** Global `ext` dosyaları her zaman yüklenir. Proje `ext` dosyaları yalnızca güvenilen projede ve onaylanmış hash'le yüklenir (`config.md` "Proje güveni").
 - `default export` bir nesne ya da fonksiyon eklentisi olmalıdır. Derlenmiş binary bu dosyayı çalışma anında `import()` ile yükler; bu davranış doğrulandı (`tech-notes.md`).
 - **Sınırlama (doğrulanmadı, muhtemel):** Harici dosya `import { Service } from 'cordis'` yapamaz, çünkü binary'nin içindeki modül dışarıdan çözülemez. Bu yüzden harici eklentiler yalnızca `ctx` üzerinden çalışır. Servis sınıfı gerekiyorsa eklenti dahili (`src/plugins`) olarak yazılır.
-- Tip desteği için ileride bir `dsh-types.d.ts` dosyası üretilecek (roadmap: Sonra).
+- Tip desteği için ileride bir `plugsh-types.d.ts` dosyası üretilecek (roadmap: Sonra).
 
 ## Dashboard dosya işlemleri
 

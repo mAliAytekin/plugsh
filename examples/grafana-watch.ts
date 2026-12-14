@@ -84,7 +84,7 @@ const DEFAULT_CFG: GrafanaWatchConfig = {
 }
 
 /**
- * Example external watcher plugin (`.dsh/ext/grafana-watch.ts`, D-44 & watchers.md).
+ * Example external watcher plugin (`.plugsh/ext/grafana-watch.ts`, D-44 & watchers.md).
  * Polls Grafana alerts/metrics, persists history in `ctx.store`, sends alerts via `ctx.notify`,
  * serves a local dashboard on `ctx.web`, and exposes read-only tools for chat queries.
  */
@@ -125,7 +125,7 @@ export default {
           return `<li><strong>${htmlText(id)}</strong>: ${htmlText(last?.value ?? '-')}</li>`
         })
         .join('')
-      const html = `<!doctype html><html><head><meta charset="utf-8"><title>dsh · grafana-watch</title></head><body><h1>Grafana İzleyici</h1><h2>Alarmlar (${state.alerts.length})</h2><ul>${alertRows}</ul><h2>Metrikler</h2><ul>${metricRows}</ul></body></html>`
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>plugsh · grafana-watch</title></head><body><h1>Grafana İzleyici</h1><h2>Alarmlar (${state.alerts.length})</h2><ul>${alertRows}</ul><h2>Metrikler</h2><ul>${metricRows}</ul></body></html>`
       return new Response(html, {
         status: 200,
         headers: { 'content-type': 'text/html; charset=utf-8' },

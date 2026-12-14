@@ -116,7 +116,7 @@ function parseCookieToken(cookieHeader?: string): string | undefined {
   if (!cookieHeader) return undefined
   for (const part of cookieHeader.split(';')) {
     const [k, ...rest] = part.trim().split('=')
-    if (k === 'dsh_token') {
+    if (k === 'plugsh_token') {
       return rest.join('=')
     }
   }
@@ -252,7 +252,7 @@ export class WebService extends Service {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${this.actualPort}`)
     const method = (req.method ?? 'GET').toUpperCase() as HttpMethod
 
-    // 2. Validate token via ?t= query or dsh_token cookie
+    // 2. Validate token via ?t= query or plugsh_token cookie
     const queryToken = url.searchParams.get('t')
     const cookieToken = parseCookieToken(req.headers.cookie)
     const tokenValid = queryToken === this.token || cookieToken === this.token
@@ -269,7 +269,7 @@ export class WebService extends Service {
 
     const setCookieHeader =
       queryToken === this.token
-        ? `dsh_token=${this.token}; HttpOnly; SameSite=Strict; Path=/`
+        ? `plugsh_token=${this.token}; HttpOnly; SameSite=Strict; Path=/`
         : undefined
 
     // SSE endpoint check

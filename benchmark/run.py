@@ -167,7 +167,7 @@ def setup(agent, case, space, api, pi, opencode, dsh_binary,
     (space / 'tmp').mkdir()
     config = space / 'config'
     if agent == 'dsh':
-        env['DEV_SHELL_HOME'] = str(config)
+        env['PLUGSH_HOME'] = str(config)
         endpoint = {'baseUrl': api, 'discover': False}
         if is_local:
             endpoint['localModels'] = [model]
@@ -438,7 +438,7 @@ def local_ollama(args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--scratch', type=Path, required=True)
-    parser.add_argument('--dsh-binary', type=Path, default=ROOT / 'dist/dsh-darwin-arm64')
+    parser.add_argument('--dsh-binary', type=Path, default=ROOT / 'dist/plugsh-darwin-arm64')
     parser.add_argument('--pi', type=Path, required=True)
     parser.add_argument('--opencode', type=Path, required=True)
     parser.add_argument('--ollama-models', type=Path)

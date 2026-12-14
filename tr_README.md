@@ -1,4 +1,4 @@
-# `dsh` — Eklenti Tabanlı CLI Kodlama Ajanı (Harness)
+# `plugsh` — Eklenti Tabanlı CLI Kodlama Ajanı (Harness)
 
 [English](README.md) · **Türkçe**
 
@@ -6,7 +6,7 @@
 **DeepSeek Harness**'ın eklenti tabanlı Cordis mimarisinden esinlenerek sıfırdan geliştirilmiş, terminal odaklı kişisel bir CLI kodlama ajanı (harness). TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile çalışır ve macOS / Linux / Windows için tek dosyalık binary olarak paketlenir.
 
 > [!NOTE]
-> `dev-shell-harness` global verilerini `~/.dev-shell-harness` altında saklar (`DEV_SHELL_HOME` ile değiştirilebilir); böylece DeepSeek Harness (`~/.dsh` / `DSH_HOME`) ile aynı makinede çakışmadan birlikte çalışır.
+> `plugsh` kendi komut adını (`plugsh`), global klasörünü (`~/.plugsh`, `PLUGSH_HOME` ile değiştirilebilir) ve proje klasörünü (`.plugsh/`) kullanır; böylece DeepSeek Harness (`dsh`, `~/.dsh`, `DSH_HOME`) ile aynı makinede çakışmadan birlikte çalışır.
 
 ## Özellikler
 
@@ -17,11 +17,11 @@
   - Kod somut model adı bilmez; `needs` / `prefer` / `require` bildirir. Akış öncesi hatalarda otomatik yedek modele geçer; `require: ['local']` ile hassas verinin harici buluta çıkmasını engeller.
 - **Context Engineering Pipeline:** `prompt` (static/dynamic + prompt cache koruması), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
 - **Ajan döngüsü korumaları:** Tur defteri ve tur kancaları (`ctx.agent.registerTurnHook`); `loop-guard` kanıtlanmış özdeş tekrarları not eder ve üçüncüsünü çalıştırmaz, `completion-gate` kaynak kod değişip kontrol çalıştırılmadan bitirilmek istendiğinde bir kez hatırlatır, salt-okunur araçlar paralel çalışır, araç hataları bir sonraki adımı söyler. İsteğe bağlı: takılmada model yükseltme ve otomatik inceleme (`explorer`, `reviewer`, `test-investigator` alt-ajanları).
-- **Dayanıklı Oturum Günlüğü:** `~/.dev-shell-harness/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `dsh --resume [id]` ile kaldığı yerden devam.
+- **Dayanıklı Oturum Günlüğü:** `~/.plugsh/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `plugsh --resume [id]` ile kaldığı yerden devam.
 - **Alt-Ajanlar, Kalıcı Hafıza ve Görsel Köprüsü:** Paralel `task` alt-ajanları, oturumlar arası `memory` notları, vision desteklemeyen modeller için görsel köprüsü ve `look_at_image`.
 - **Genişletilebilirlik:**
-  - Kodsuz içerik: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`
-  - Çalışma anında harici eklentiler: `.dsh/ext/*.ts` (derlenmiş binary'de bile yeniden derlemeden yüklenir)
+  - Kodsuz içerik: `.plugsh/agents/*.md`, `.plugsh/commands/*.md`, `.plugsh/skills/*/SKILL.md`
+  - Çalışma anında harici eklentiler: `.plugsh/ext/*.ts` (derlenmiş binary'de bile yeniden derlemeden yüklenir)
   - Stdio **MCP köprüsü** (`mcp.json`) + araç görselleri (`D-38`)
   - Kurumsal kimlik & gizli bilgi servisi (`identity.json`, `ctx.secrets`)
   - Arka plan **izleyicileri** (`ctx.watch`, `ctx.web`, `ctx.notify`, `ctx.store`)
@@ -47,21 +47,21 @@ npm run dev -- -p "src/core altındaki dosyaları özetle"
 npm run dev -- --resume
 ```
 
-Gerçek `~/.dev-shell-harness` klasörünüze dokunmadan denemek için `DEV_SHELL_HOME` kullanabilirsiniz:
+Gerçek `~/.plugsh` klasörünüze dokunmadan denemek için `PLUGSH_HOME` kullanabilirsiniz:
 
 ```sh
-DEV_SHELL_HOME=/tmp/dsh-test npm run dev
+PLUGSH_HOME=/tmp/plugsh-test npm run dev
 ```
 
 ## Tek Dosyalık Binary Derleme
 
 ```sh
-npm run build:darwin-arm64    # macOS Apple Silicon → dist/dsh-darwin-arm64
-npm run build:darwin-x64      # macOS Intel         → dist/dsh-darwin-x64
-npm run build:linux-x64       # Linux x64           → dist/dsh-linux-x64
-npm run build:linux-x64-musl  # Alpine x64          → dist/dsh-linux-x64-musl
-npm run build:linux-arm64     # Linux arm64         → dist/dsh-linux-arm64
-npm run build:windows-x64     # Windows x64         → dist/dsh-windows-x64.exe
+npm run build:darwin-arm64    # macOS Apple Silicon → dist/plugsh-darwin-arm64
+npm run build:darwin-x64      # macOS Intel         → dist/plugsh-darwin-x64
+npm run build:linux-x64       # Linux x64           → dist/plugsh-linux-x64
+npm run build:linux-x64-musl  # Alpine x64          → dist/plugsh-linux-x64-musl
+npm run build:linux-arm64     # Linux arm64         → dist/plugsh-linux-arm64
+npm run build:windows-x64     # Windows x64         → dist/plugsh-windows-x64.exe
 npm run build:all             # Tüm hedefleri derler
 ```
 
@@ -72,15 +72,15 @@ Alpine x64 üzerinde musl binary’si sistemde `libstdc++` gerektirir. Platformu
 **GitHub Releases** üzerinden indirilen hazır binary'ler için **Node.js veya Bun kurulu olması gerekmez**:
 
 ```sh
-chmod +x dsh-darwin-arm64
-./dsh-darwin-arm64
+chmod +x plugsh-darwin-arm64
+./plugsh-darwin-arm64
 # macOS (tarayıcıdan indirilen imzasız binary için ilk seferde gerekirse):
-# xattr -d com.apple.quarantine ./dsh-darwin-arm64
+# xattr -d com.apple.quarantine ./plugsh-darwin-arm64
 ```
 
-İlk açılışta `dsh`, `~/.dev-shell-harness/plugins/*.json` varsayılan ayar dosyalarını otomatik oluşturur:
-- **Yerel Ollama (sıfır ayar):** Ollama `http://127.0.0.1:11434` üzerinde çalışıyorsa `dsh` modelleri otomatik keşfeder ve hemen kullanıma hazır olur.
-- **Bulut / OpenAI uyumlu API'ler** (DeepSeek, OpenRouter, vLLM, Bifrost vb.): API anahtarını ortam değişkeni olarak verin (örn. `export OPENROUTER_API_KEY=...` veya `DEEPSEEK_API_KEY=...`) ve uç noktayı `~/.dev-shell-harness/plugins/openrouter.json` veya `openai-compat.json` (ve `router.json`) içine yazın — ya da `dsh` içinde `/dashboard` açıp tarayıcıdan düzenleyin.
+İlk açılışta `plugsh`, `~/.plugsh/plugins/*.json` varsayılan ayar dosyalarını otomatik oluşturur:
+- **Yerel Ollama (sıfır ayar):** Ollama `http://127.0.0.1:11434` üzerinde çalışıyorsa `plugsh` modelleri otomatik keşfeder ve hemen kullanıma hazır olur.
+- **Bulut / OpenAI uyumlu API'ler** (DeepSeek, OpenRouter, vLLM, Bifrost vb.): API anahtarını ortam değişkeni olarak verin (örn. `export OPENROUTER_API_KEY=...` veya `DEEPSEEK_API_KEY=...`) ve uç noktayı `~/.plugsh/plugins/openrouter.json` veya `openai-compat.json` (ve `router.json`) içine yazın — ya da `dsh` içinde `/dashboard` açıp tarayıcıdan düzenleyin.
 
 ## Temel Slash Komutları
 
@@ -93,7 +93,7 @@ chmod +x dsh-darwin-arm64
 | `/plugins [on \| off <ad>]` | Eklentileri çalışma anında açar/kapatır |
 | `/context [pipeline \| dump]` | Token dağılımı, pipeline adımları ve son istek dökümü |
 | `/compact [odak \| undo]` | Geçmişi özetler veya son özetlemeyi geri alır |
-| `/sessions` | Oturumları listeler (`dsh --resume <id>`) |
+| `/sessions` | Oturumları listeler (`plugsh --resume <id>`) |
 | `/memory` · `/remember <not>` | Kalıcı hafıza notlarını yönetir |
 | `/mcp [restart <ad>]` | MCP sunucularını gösterir / yeniden başlatır |
 | `/watch [pause \| off \| on]` | Arka plan izleyicilerini yönetir |
@@ -103,9 +103,9 @@ chmod +x dsh-darwin-arm64
 | `/whoami` · `/trust [revoke]` | Kimlik alanları ve proje güven durumu |
 | `/clear [screen]` · `/retry` · `/tmp` · `/exit` | Ekran/oturum kontrolü |
 
-## Harici Eklenti Yazmak (`.dsh/ext/*.ts`)
+## Harici Eklenti Yazmak (`.plugsh/ext/*.ts`)
 
-Binary'yi yeniden derlemeden `~/.dev-shell-harness/ext/` (global) veya `./.dsh/ext/` (proje, hash onaylı) altına bir `.ts` dosyası bırakarak yeni araç, komut, widget, prompt bölümü veya izleyici ekleyebilirsiniz:
+Binary'yi yeniden derlemeden `~/.plugsh/ext/` (global) veya `./.plugsh/ext/` (proje, hash onaylı) altına bir `.ts` dosyası bırakarak yeni araç, komut, widget, prompt bölümü veya izleyici ekleyebilirsiniz:
 
 ```ts
 export default {
@@ -117,7 +117,7 @@ export default {
       description: 'Örnek araç',
       parameters: { type: 'object', properties: {} },
       tags: ['read'],
-      execute: () => 'Merhaba dsh!',
+      execute: () => 'Merhaba plugsh!',
     })
     ctx.commands.register({
       name: 'hello',
@@ -135,10 +135,10 @@ Hazır örnekler:
 
 ## Dizin Yapısı ve Yapılandırma Kaynakları
 
-Tüm global (`~/.dev-shell-harness` veya `$DEV_SHELL_HOME`) ve proje (`.dsh/`) dizin yolları tek merkezde, [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`) içinde belirlenir; diğer tüm eklentiler yolları `ctx.config.paths` üzerinden alır:
+Tüm global (`~/.plugsh` veya `$PLUGSH_HOME`) ve proje (`.plugsh/`) dizin yolları tek merkezde, [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`) içinde belirlenir; diğer tüm eklentiler yolları `ctx.config.paths` üzerinden alır:
 
-- **Global dizin önceliği:** `options.globalDir` → `process.env.DEV_SHELL_HOME` → `~/.dev-shell-harness`
-- **Proje dizini:** `<workspace>/.dsh` *(yalnızca proje güven onayı verildikten sonra aktif olur; aynı addaki ayar ve içeriklerde proje globali ezer)*
+- **Global dizin önceliği:** `options.globalDir` → `process.env.PLUGSH_HOME` → `~/.plugsh`
+- **Proje dizini:** `<workspace>/.plugsh` *(yalnızca proje güven onayı verildikten sonra aktif olur; aynı addaki ayar ve içeriklerde proje globali ezer)*
 
 | Alt dizin / dosya | Kod kaynağı | Ne zaman oluşur? |
 |---|---|---|
@@ -146,20 +146,20 @@ Tüm global (`~/.dev-shell-harness` veya `$DEV_SHELL_HOME`) ve proje (`.dsh/`) d
 | `sessions/` · `tmp/` · `trust.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) | Oturum başladığında ve proje güven onayı kaydedildiğinde |
 | `data/<eklenti>/*.json` | [`src/plugins/store.ts`](src/plugins/store.ts) | Bir eklenti `ctx.store` ile veri kaydettiğinde |
 | `history` | [`src/plugins/ui.ts`](src/plugins/ui.ts) | Etkileşimli REPL'de komut girildiğinde (gizli değerler maskelenerek) |
-| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dev-shell-harness/AGENTS.md` + proje `AGENTS.md` (`CLAUDE.md`) elle veya Dashboard → **AGENTS.md** sekmesinden kaydedildiğinde |
+| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.plugsh/AGENTS.md` + proje `AGENTS.md` (`CLAUDE.md`) elle veya Dashboard → **AGENTS.md** sekmesinden kaydedildiğinde |
 | `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | `/skills new\|add`, Dashboard veya dosya ekleme ile |
 | `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | `/remember` kullanıldığında ve global kimlik dosyası oluşturulduğunda |
 
 ## Benchmark & Terminal-Bench 2.1
 
-Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pass@1`)** benchmark'ında aynı model (`deepseek-flash`, `reasoning_effort=max`) ile `dsh` ve yayınlanan diğer harness sonuçları:
+Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pass@1`)** benchmark'ında aynı model (`deepseek-flash`, `reasoning_effort=max`) ile `plugsh` ve yayınlanan diğer harness sonuçları:
 
 | Harness | Skor (`pass@1`) | Başarı Oranı | KV Cache Hit | Kaynak |
 |---|---:|---:|---:|---|
 | **Codex CLI** | 73 / 89 | **%82,0** | — | Yayınlanan 9-harness raporu (Apache Maka) |
 | **Apache Maka** | 69 / 89 | **%77,5** | — | Yayınlanan 9-harness raporu |
 | **Pi** | 66 / 89 | **%74,2** | — | Yayınlanan 9-harness raporu |
-| **`dsh` (bu repo)** | **65 / 89** | **%73,03** | **%98,51** | [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) |
+| **`plugsh` (bu repo)** | **65 / 89** | **%73,03** | **%98,51** | [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) |
 | **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **%73,0** | — | Yayınlanan 9-harness raporu |
 | **OpenCode** | 58 / 89 | **%65,2** | — | Yayınlanan 9-harness raporu |
 

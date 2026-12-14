@@ -271,14 +271,14 @@ export function parseArgs(argv: string[]): ParseArgsResult {
 }
 
 export function formatHelp(lang?: string): string {
-  const active = normalizeLocale(lang ?? process.env.DEV_SHELL_LANG ?? 'tr')
+  const active = normalizeLocale(lang ?? process.env.PLUGSH_LANG ?? 'tr')
   if (active === 'en') {
     return [
-      `dsh v${VERSION} — plugin-based CLI coding agent`,
+      `plugsh v${VERSION} — plugin-based CLI coding agent`,
       '',
       'Usage:',
-      '  dsh [message]               Start an interactive session',
-      '  dsh -p "message"            Run a single non-interactive prompt',
+      '  plugsh [message]               Start an interactive session',
+      '  plugsh -p "message"            Run a single non-interactive prompt',
       '',
       'Options:',
       '  --profile=<name>            Profile to load (default: default)',
@@ -293,17 +293,17 @@ export function formatHelp(lang?: string): string {
       '  -v, --version               Show version info',
       '',
       'Environment variables:',
-      '  DEV_SHELL_HOME              Global config directory (default: ~/.dev-shell-harness)',
-      '  DEV_SHELL_LANG              Default interface language (e.g., en, tr)',
+      '  PLUGSH_HOME              Global config directory (default: ~/.plugsh)',
+      '  PLUGSH_LANG              Default interface language (e.g., en, tr)',
       '  NO_COLOR                    Disable colored output',
     ].join('\n')
   }
   return [
-    `dsh v${VERSION} — eklenti tabanlı CLI kodlama ajanı`,
+    `plugsh v${VERSION} — eklenti tabanlı CLI kodlama ajanı`,
     '',
     'Kullanım:',
-    '  dsh [mesaj]                 Etkileşimli oturum başlatır',
-    '  dsh -p "mesaj"              Tek seferlik, etkileşimsiz çalıştırır',
+    '  plugsh [mesaj]                 Etkileşimli oturum başlatır',
+    '  plugsh -p "mesaj"              Tek seferlik, etkileşimsiz çalıştırır',
     '',
     'Seçenekler:',
     '  --profile=<ad>              Kullanılacak profil (varsayılan: default)',
@@ -318,8 +318,8 @@ export function formatHelp(lang?: string): string {
     '  -v, --version               Sürüm bilgisini gösterir',
     '',
     'Ortam değişkenleri:',
-    '  DEV_SHELL_HOME              Global ayar klasörü (varsayılan: ~/.dev-shell-harness)',
-    '  DEV_SHELL_LANG              Varsayılan arayüz dili (ör. tr, en)',
+    '  PLUGSH_HOME              Global ayar klasörü (varsayılan: ~/.plugsh)',
+    '  PLUGSH_LANG              Varsayılan arayüz dili (ör. tr, en)',
     '  NO_COLOR                    Renkli çıktıyı kapatır',
   ].join('\n')
 }
@@ -445,7 +445,7 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
 
   ctx.tools.setProfilePolicy(profile.tools)
 
-  // 5. Load UI service, then verify project trust and `.dsh/plugins/*.json` hashes (D-26, D-57, D-60)
+  // 5. Load UI service, then verify project trust and `.plugsh/plugins/*.json` hashes (D-26, D-57, D-60)
   const uiOpts: UiOptions = {
     ...options.uiOptions,
     ...(oneShot ? { interactive: false } : {}),
@@ -461,7 +461,7 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
         'Proje Güveni',
         [
           `Workspace: ${ctx.config.paths.workspace}`,
-          `Bu projede .dsh var: ${summary.configFiles.length} ayar dosyası, ${summary.extFiles.length} eklenti, ${summary.contentCount} agent/komut/skill.`,
+          `Bu projede .plugsh var: ${summary.configFiles.length} ayar dosyası, ${summary.extFiles.length} eklenti, ${summary.contentCount} agent/komut/skill.`,
         ].join('\n'),
         { color: 'yellow' },
       )
@@ -628,7 +628,7 @@ export async function runCli(
   const parsed = parseArgs(argv)
   if (!parsed.ok) {
     stderr(`Hata: ${parsed.error}`)
-    stderr('Yardım için: dsh --help')
+    stderr('Yardım için: plugsh --help')
     return 1
   }
 
@@ -638,7 +638,7 @@ export async function runCli(
     return 0
   }
   if (args.version) {
-    stdout(`dsh ${VERSION}`)
+    stdout(`plugsh ${VERSION}`)
     return 0
   }
 
@@ -673,7 +673,7 @@ export async function runCli(
       return run.stopped === 'done' ? 0 : 1
     }
 
-    ctx.ui.banner(`dsh v${VERSION}`, [
+    ctx.ui.banner(`plugsh v${VERSION}`, [
       `profil: ${result.profileName} · tema: ${ctx.ui.activeTheme} · oturum: ${ctx.session.id}`,
       `workspace: ${ctx.config.paths.workspace}`,
       `ipucu: Tab ile tamamlama · Shift+Tab ile mod geçişi · /theme · /help`,

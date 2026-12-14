@@ -156,7 +156,7 @@ function renderWebAppHtml(storagePath: string): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>dsh · My Tasks</title>
+  <title>plugsh · My Tasks</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -456,7 +456,7 @@ function renderWebAppHtml(storagePath: string): string {
   <div class="container">
     <header>
       <div class="title-group">
-        <h1>My Tasks <span class="pill">dsh plugin</span></h1>
+        <h1>My Tasks <span class="pill">plugsh plugin</span></h1>
         <div class="storage-note">JSON deposu: <code>${escapedStoragePath}</code></div>
       </div>
       <div class="live-badge">
@@ -808,7 +808,7 @@ function renderWebAppHtml(storagePath: string): string {
 }
 
 /**
- * External plugin `my-tasks` (`.dsh/ext/my-tasks.ts`).
+ * External plugin `my-tasks` (`.plugsh/ext/my-tasks.ts`).
  * Provides a local Web App + REST API + real-time SSE (`ctx.web`),
  * atomic JSON persistence (`ctx.store`), CLI `/tasks` command + Tab completion,
  * header widget, and AI agent tools (`tasks_list`, `tasks_add`, `tasks_update`, `tasks_delete`).

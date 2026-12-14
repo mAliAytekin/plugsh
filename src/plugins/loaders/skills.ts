@@ -297,7 +297,7 @@ export const skillsPlugin = {
     ): { root: string; projectUntrusted: boolean } => {
       if (useProject) {
         return {
-          root: path.join(ctx.config.paths.workspace, '.dsh', 'skills'),
+          root: path.join(ctx.config.paths.workspace, '.plugsh', 'skills'),
           projectUntrusted: !ctx.config.projectTrusted,
         }
       }
@@ -436,7 +436,7 @@ export const skillsPlugin = {
           ctx.ui.success(`Skill oluşturuldu: ${skillFile}`)
           if (projectUntrusted) {
             ctx.ui.warn(
-              'Bu çalışma alanındaki .dsh/ henüz güvenilir işaretli değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
+              'Bu çalışma alanındaki .plugsh/ henüz güvenilir işaretli değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
             )
           } else {
             ctx.ui.info(`Aktif skill sayısı: ${count}. Dosyayı düzenledikten sonra /skills reload çalıştırabilirsin.`)
@@ -521,7 +521,7 @@ export const skillsPlugin = {
               ctx.ui.success(`Skill eklendi: ${inferred} → ${destDir}`)
               if (projectUntrusted) {
                 ctx.ui.warn(
-                  'Bu çalışma alanındaki .dsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
+                  'Bu çalışma alanındaki .plugsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
                 )
               } else {
                 ctx.ui.info(`Aktif skill sayısı: ${count}`)
@@ -577,7 +577,7 @@ export const skillsPlugin = {
             ctx.ui.success(`Skill içe aktarıldı: ${inferred} → ${destFile}`)
             if (projectUntrusted) {
               ctx.ui.warn(
-                'Bu çalışma alanındaki .dsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
+                'Bu çalışma alanındaki .plugsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
               )
             } else {
               ctx.ui.info(`Aktif skill sayısı: ${count}`)

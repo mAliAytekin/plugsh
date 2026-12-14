@@ -111,7 +111,7 @@ Kullanıcı mesajındaki kayıtlı gizli değerler girdi işlenmeden maskelenir.
 ## Oturum günlüğü (D-47)
 
 ```
-~/.dev-shell-harness/sessions/<proje>-<tarih>-<id>/
+~/.plugsh/sessions/<proje>-<tarih>-<id>/
   ├── log.jsonl     # yalnızca ekleme yapılan olay günlüğü (logKeepDays: 30)
   └── tmp/          # ara çıktılar (tmpKeepDays: 7)
 ```
@@ -126,7 +126,7 @@ Kullanıcı mesajındaki kayıtlı gizli değerler girdi işlenmeden maskelenir.
 - Süreç yazma sırasında kapanırsa son satır yarım kalabilir; okuyucu yarım satırı atlar.
 - **Kuyruk onarımı (D-56):** `--resume` yazıcıyı açmadan önce son geçerli tam satırı bulur ve bozuk kuyruğu dosyadan keser; kesilen kısım `log.tail-<zaman>.bad` dosyasına kopyalanır. `seq`, okunan en büyük değerin devamından başlar. Aksi halde yeni ilk kayıt yarım satırla birleşip kaybolurdu.
 
-**Devam etmek (`dsh --resume [id]`):** Yalnızca açılışta yapılır. Çalışan bir oturumda başka bir oturuma geçilmez; `/sessions` oturumları listeler ve devam komutunu gösterir (D-49).
+**Devam etmek (`plugsh --resume [id]`):** Yalnızca açılışta yapılır. Çalışan bir oturumda başka bir oturuma geçilmez; `/sessions` oturumları listeler ve devam komutunu gösterir (D-49).
 
 1. Id verilmezse bu workspace'in en son oturumu seçilir.
 2. `message` kayıtları sırayla geçmişe eklenir. Bir `clear` kaydına gelince o ana kadar kurulan geçmiş sıfırlanır; öncesindeki compaction'lar da düşer (D-59). Araç sonuçları, asistan mesajındaki `tool_call` sırasıyla `tool-end` kayıtlarından kurulur. `compact` kayıtları uygulanır; bir `compact-undo` kaydıyla geri alınmış olanlar hariç.
@@ -151,8 +151,8 @@ Görsel parçaları yalnızca eklendikleri tur boyunca gönderilir. Sonraki turl
 `memory` eklentisi kullanıcıyı ve projeyi oturumlar arasında hatırlamayı sağlar.
 
 ```
-~/.dev-shell-harness/memory/                          # kullanıcı: rol, tercihler, çalışma biçimi, düzeltmeler
-~/.dev-shell-harness/projects/<ad>-<hash>/memory/     # proje: kararlar, kısıtlar (repoya girmez)
+~/.plugsh/memory/                          # kullanıcı: rol, tercihler, çalışma biçimi, düzeltmeler
+~/.plugsh/projects/<ad>-<hash>/memory/     # proje: kararlar, kısıtlar (repoya girmez)
   ├── MEMORY.md     # indeks: her not için tek satır (- [başlık](dosya.md): kısa açıklama)
   └── <ad>.md       # bir not = bir dosya; frontmatter: name, description, type (user | feedback | project)
 ```

@@ -1,4 +1,4 @@
-# `dev-shell-harness` (`dsh`) — Project Architecture & Engineering Definition
+# `plugsh` (`plugsh`) — Project Architecture & Engineering Definition
 
 > **Purpose of this document:** An English architecture overview for AI coding agents (Codex, Claude Code, Antigravity, Cursor, etc.) and human engineers: architecture, invariants, code layout, verified Cordis v4 patterns, security boundaries, and development workflow.
 >
@@ -6,13 +6,13 @@
 
 ---
 
-## 1. What Is `dsh`?
+## 1. What Is `plugsh`?
 
-**`dev-shell-harness` (`dsh`)** is a personal & workplace **plugin-based CLI coding agent (harness)** built on:
+**`plugsh` (`plugsh`)** is a personal & workplace **plugin-based CLI coding agent (harness)** built on:
 - **Runtime & Language:** TypeScript (`strict`, ESM `"type": "module"`), **Bun** (npm devDependency `bun@^1.4.5`; the lockfile resolves 1.4.5)
 - **Micro-Kernel:** **Cordis v4** (`cordis@4.0.0-rc.15`, pinned exact — no `^`)
 - **Packaging:** Cross-platform single-file binary via `bun build --compile` (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-x64-musl` for Alpine/OpenShift AI, `linux-arm64`, `windows-x64`)
-- **Runtime Extensibility:** Even inside a compiled single-file binary, external `.ts` plugins (`~/.dev-shell-harness/ext/*.ts`, `.dsh/ext/*.ts`), Markdown skills/commands/agents, and stdio MCP servers load dynamically at runtime without recompilation.
+- **Runtime Extensibility:** Even inside a compiled single-file binary, external `.ts` plugins (`~/.plugsh/ext/*.ts`, `.plugsh/ext/*.ts`), Markdown skills/commands/agents, and stdio MCP servers load dynamically at runtime without recompilation.
 
 ### Core Philosophy: **"Everything is a plugin."**
 - The core (`src/core/`) is strictly isolated and contains **zero I/O**.
@@ -63,7 +63,7 @@
 
 ### Repository Layout
 ```text
-dev-shell-harness/
+plugsh/
 ├── src/
 │   ├── index.ts                 # CLI entry, parseArgs(), bootstrap(), builtin catalog & profiles
 │   ├── core/                    # STRICTLY ISOLATED: interfaces & registries only (0 fs/net/stdin)
@@ -125,9 +125,9 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
   - `prepare` (view-only, never mutates `history`): `prune` (shrinks old tool outputs), `state-injector`, `vision` (image bridge / pruning).
   - `overflow` (mutates history with undo): `compact-summary` + `/compact undo`. Summary requests are split into chunks that fit the model window.
 - **Token estimate:** Routing and the compaction threshold count the system prompt and tool schemas, not only history; the request view is rebuilt when the model changes (`D-73`).
-- **Append-Only Session Log (`~/.dev-shell-harness/sessions/<id>/log.jsonl`):**
+- **Append-Only Session Log (`~/.plugsh/sessions/<id>/log.jsonl`):**
   - `tool-start` is `fsync`ed to disk **before** `tool.execute()` runs; `tool-end` is `fsync`ed after `tool-result` processing.
-  - `dsh --resume [id]` replays the log, repairs truncated trailing lines (copying corrupt tail to `log.tail-*.bad`), handles `/clear` and `compact-undo` entries, and injects "interrupted / unknown result" for unfinished tool calls.
+  - `plugsh --resume [id]` replays the log, repairs truncated trailing lines (copying corrupt tail to `log.tail-*.bad`), handles `/clear` and `compact-undo` entries, and injects "interrupted / unknown result" for unfinished tool calls.
 
 ### 4.4 Agent Loop & Subagents (`D-08`, `D-14`, `D-30`, `D-62`, `D-75`–`D-84`)
 - Single `ctx.agent.runLoop(options)` serves both main session (`isMainSession: true`, `store = ctx.context`) and subagents (isolated in-memory `MessageStore`).
@@ -140,24 +140,24 @@ Every engineer/agent modifying this codebase **must** respect these verified rul
 
 ### 4.5 Global vs Project Config, Trust & Instructions (`D-04`, `D-26`, `D-57`, `D-60`, `D-66`)
 - **Single Path Authority:** `src/plugins/config-fs.ts` (`ConfigFsService`) resolves:
-  - Global root: `options.globalDir` → `process.env.DEV_SHELL_HOME` → `~/.dev-shell-harness`
-  - Project root: `<workspace>/.dsh` (exposed via `ctx.config.paths.project` **only when trusted**)
+  - Global root: `options.globalDir` → `process.env.PLUGSH_HOME` → `~/.plugsh`
+  - Project root: `<workspace>/.plugsh` (exposed via `ctx.config.paths.project` **only when trusted**)
 - **Per-plugin config:** `ctx.config.load(name, defaults)` merges `defaults ← global ← approved project` (auto-creating global defaults on first run).
-- **Project Trust (`trust.json`):** Every `.dsh/plugins/*.json` and `.dsh/ext/*.ts` in a workspace is SHA-256 hashed; changes show a unified diff and require re-approval. Config and extension entry files are rechecked when loaded. The loader executes the verified source. Non-interactive `-p` mode fails closed.
+- **Project Trust (`trust.json`):** Every `.plugsh/plugins/*.json` and `.plugsh/ext/*.ts` in a workspace is SHA-256 hashed; changes show a unified diff and require re-approval. Config and extension entry files are rechecked when loaded. The loader executes the verified source. Non-interactive `-p` mode fails closed.
 - **Secrets (`D-40`, `D-52`):** `identity.json` is strictly global-only. All secrets register in `ctx.secrets` and are masked in conversation history and outgoing messages, and across tool outputs, session logs, `tmp/`, `store`, `memory`, REPL `history`, and Dashboard reads.
-- **Instructions (`D-66`):** `instructions.ts` loads global `~/.dev-shell-harness/AGENTS.md` first, then `<workspace>/AGENTS.md` (or fallback `CLAUDE.md`), using `mtimeMs` caching so edits apply on the next turn without restart.
+- **Instructions (`D-66`):** `instructions.ts` loads global `~/.plugsh/AGENTS.md` first, then `<workspace>/AGENTS.md` (or fallback `CLAUDE.md`), using `mtimeMs` caching so edits apply on the next turn without restart.
 
 ### 4.6 Shared Local Web Server, Store, Watchers & Dashboard (`D-44`, `D-45`, `D-65`, `D-74`)
 - **`ctx.web` (`web.ts`):** Single lazy `127.0.0.1:4545` HTTP server (falls back to ephemeral port if busy). Enforces startup auth token (`?t=` → `HttpOnly; SameSite=Strict` cookie), local `Host` check, and local `Origin` check on mutating methods. Supports exact-path routes (`METHOD /<plugin>/<subPath>` — no `:id` path params; use query/body), SSE (`ctx.web.sse`), `ready()`, and `listPages()` for auto-discovery.
   - Every response carries a `Content-Security-Policy`, `nosniff` and `no-referrer`. The server adds a per-response nonce to every `<script` tag in HTML responses, so inline event handlers, `javascript:` URLs, `eval` and external resources do not run (`D-74`). Request bodies are capped by `web.json` → `maxBodyBytes` (1 MiB; `413` above it).
-- **`ctx.store` (`store.ts`):** Atomic temp+rename JSON persistence under `~/.dev-shell-harness/data/<plugin>/` with automatic secret masking.
+- **`ctx.store` (`store.ts`):** Atomic temp+rename JSON persistence under `~/.plugsh/data/<plugin>/` with automatic secret masking.
 - **`ctx.watch` + `ctx.notify`:** Managed background intervals (mode-independent, overlap-safe, backoff) and turn-deferred notifications with cooldown dedup.
 - **`dashboard` (`dashboard.ts`, `/dashboard [open|url]`):** Optional built-in Web Control Plane at `/dashboard/` for toggling plugins, switching mode/theme/model, editing `AGENTS.md` (global + project), validated JSON editing of `plugins/*.json`, CRUD for `skills`/`commands`/`agents`/`ext`, inspecting tools/models, and launching sibling plugin web apps (`my-tasks`, `grafana-watch`, etc.). Never exposes `identity.json` or `trust.json`; paths containing symbolic links under the managed root are rejected.
 
 ### 4.7 Terminal UI (`D-16`, `D-64`)
 - Pure streaming ANSI (chalk + marked + marked-terminal + cli-highlight) — **no fullscreen TUI** (guaranteed compatibility with macOS Terminal, SSH, Linux, and OpenShift AI `oc rsh`).
 - `ctx.ui` is the **sole owner of `process.stdin`**.
-- Pluggable themes (`ui-themes.ts`: `default`, `tokyo-night`, `nord`, `dracula`, `gruvbox`, `sunset`, `high-contrast`, `mono`), Tab autocomplete (`ui-completer.ts`), and masked `~/.dev-shell-harness/history`.
+- Pluggable themes (`ui-themes.ts`: `default`, `tokyo-night`, `nord`, `dracula`, `gruvbox`, `sunset`, `high-contrast`, `mono`), Tab autocomplete (`ui-completer.ts`), and masked `~/.plugsh/history`.
 
 ---
 
@@ -187,8 +187,8 @@ npm run typecheck
 npm test
 # or directly: ./node_modules/.bin/bun test
 
-# Run in dev mode with isolated DEV_SHELL_HOME (NEVER touch user's real ~/.dev-shell-harness!)
-DEV_SHELL_HOME=/tmp/dsh-dev npm run dev -- --model=qwen2.5:7b
+# Run in dev mode with isolated PLUGSH_HOME (NEVER touch user's real ~/.plugsh!)
+PLUGSH_HOME=/tmp/plugsh-dev npm run dev -- --model=qwen2.5:7b
 
 # Compile single-file binaries
 npm run build:darwin-arm64
@@ -196,11 +196,11 @@ npm run build:linux-x64
 npm run build:linux-x64-musl
 npm run build:windows-x64
 npm run build:all
-npm run smoke:binary -- dist/dsh-darwin-arm64
+npm run smoke:binary -- dist/plugsh-darwin-arm64
 ```
 
 ### Coding Rules
-The rules are kept only in [`AGENTS.md`](AGENTS.md) (work by phase, decisions before code, no placeholders, docs updated in the same change, tests never touch the real `~/.dev-shell-harness`, cross-platform paths and shells, Turkish UI text with English code comments and prompts, web plugin tests). Read them there; this file does not repeat them so the two cannot drift apart.
+The rules are kept only in [`AGENTS.md`](AGENTS.md) (work by phase, decisions before code, no placeholders, docs updated in the same change, tests never touch the real `~/.plugsh`, cross-platform paths and shells, Turkish UI text with English code comments and prompts, web plugin tests). Read them there; this file does not repeat them so the two cannot drift apart.
 
 ### Further Reading
 - Behavioral rules: [`AGENTS.md`](AGENTS.md)

@@ -1,4 +1,4 @@
-# dev-shell-harness (`dsh`): Ana Spec v2
+# plugsh (`plugsh`): Ana Spec v2
 
 > Bu dosya kodlama ajanına verilen ana talimattır. Ayrıntılar `docs/` altındadır.
 > Bu dosya ile `docs/` çelişirse **`docs/decisions.md` geçerlidir**.
@@ -9,7 +9,7 @@
 - Cordis v4 mikro-çekirdeği üzerine kurulu olacak.
 - Linux, Windows ve macOS'ta çalışacak.
 - `bun build --compile` ile tek dosyalık bir binary olarak paketlenecek.
-- Komutun adı `dsh`.
+- Komutun adı `plugsh`.
 
 ---
 
@@ -64,9 +64,9 @@
    Bir aracın kullanılabilmesi için üç katmandan da geçmesi gerekir.
 6. **Context engineering bir pipeline'dır.** Aşamalar: `prompt`, `tool-result`, `prepare`, `overflow`. Stratejiler eklenti olarak takılır. Geçmiş ile LLM'e giden istek görünümü birbirinden ayrıdır. Ayrıntılar `docs/context-engineering.md`'de.
 7. **Harness tek bir döngü servisidir.** `runLoop`'u hem ana oturum hem alt-ajanlar kullanır. Hatalar modele araç sonucu olarak döner. Ctrl+C geçmişi geçerli bir durumda bırakır. Ayrıntılar `docs/harness.md`'de.
-8. **Ayarlar eklenti başınadır.** `ctx.config.load(name, defaults)` çağrısı `~/.dev-shell-harness/plugins/<name>.json` ve `./.dsh/plugins/<name>.json` dosyalarını okuyup birleştirir. Kimlik ve gizli bilgiler yalnızca global `identity.json`'da durur (D-40); ara çıktılar `ctx.tmp` ile oturum klasörüne yazılır (D-41). Ayrıntılar `docs/config.md`'de.
+8. **Ayarlar eklenti başınadır.** `ctx.config.load(name, defaults)` çağrısı `~/.plugsh/plugins/<name>.json` ve `./.plugsh/plugins/<name>.json` dosyalarını okuyup birleştirir. Kimlik ve gizli bilgiler yalnızca global `identity.json`'da durur (D-40); ara çıktılar `ctx.tmp` ile oturum klasörüne yazılır (D-41). Ayrıntılar `docs/config.md`'de.
 9. **LLM üç katmandır.** Çekirdek `llm` aracı katmandır, sağlayıcılar ve router eklentidir. Kod somut bir model adı bilmez; ihtiyaç duyduğu yetenekleri (`needs`) bildirir. Model tur başında seçilir ve tur boyunca sabit kalır; yalnızca hata durumunda yedek modele geçilir. Görsel, seçilen model destekliyorsa doğrudan ona gider; desteklemiyorsa görsel köprüsüyle metne çevrilir. Ayrıntılar `docs/llm.md`'de.
-10. **Kod gerektirmeyen içerik.** Markdown dosyaları agent, komut ve skill olarak yüklenir: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`. Kod eklentileri (`.dsh/ext/*.ts`) binary yeniden derlenmeden çalışma anında yüklenir.
+10. **Kod gerektirmeyen içerik.** Markdown dosyaları agent, komut ve skill olarak yüklenir: `.plugsh/agents/*.md`, `.plugsh/commands/*.md`, `.plugsh/skills/*/SKILL.md`. Kod eklentileri (`.plugsh/ext/*.ts`) binary yeniden derlenmeden çalışma anında yüklenir.
 
 ## 5. Global kabul kriterleri
 

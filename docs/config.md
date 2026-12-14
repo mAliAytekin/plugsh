@@ -3,8 +3,8 @@
 ## Global ve proje klasörleri
 
 ```
-~/.dev-shell-harness/        # global (DEV_SHELL_HOME ortam değişkeniyle değiştirilebilir)
-./.dsh/                      # proje (workspace kökü)
+~/.plugsh/        # global (PLUGSH_HOME ortam değişkeniyle değiştirilebilir)
+./.plugsh/                      # proje (workspace kökü)
 ├── plugins/<ad>.json        # eklenti ayarları
 ├── agents/*.md              # agent tanımları (modlar dahil)
 ├── commands/*.md            # şablon komutlar
@@ -26,7 +26,7 @@
 
 ## Birleştirme kuralları
 
-- `config.load(ad, varsayılan)` sırasıyla şunları birleştirir: **varsayılan ← `~/.dev-shell-harness/plugins/<ad>.json` ← `./.dsh/plugins/<ad>.json`**. Proje dosyası **yalnızca proje güvenilirse** okunur (bir sonraki bölüm).
+- `config.load(ad, varsayılan)` sırasıyla şunları birleştirir: **varsayılan ← `~/.plugsh/plugins/<ad>.json` ← `./.plugsh/plugins/<ad>.json`**. Proje dosyası **yalnızca proje güvenilirse** okunur (bir sonraki bölüm).
   - Nesneler derinlemesine (deep merge) birleştirilir.
   - Diziler birleştirilmez, sonraki gelen öncekinin **yerine geçer**.
 - İki dosya da yoksa varsayılan değerler **global** klasöre yazılır ve kullanıcıya tek satırlık bir bilgi verilir (D-04).
@@ -38,7 +38,7 @@
 
 ## Proje güveni (D-26)
 
-Bir projenin `./.dsh` klasörü **çalıştırılabilir bir yetki** taşır. Güvenilmeyen bir repo bu klasörle şunları yapabilir:
+Bir projenin `./.plugsh` klasörü **çalıştırılabilir bir yetki** taşır. Güvenilmeyen bir repo bu klasörle şunları yapabilir:
 - `ext/*.ts` dosyalarıyla doğrudan kod çalıştırmak
 - Kendi `permissions.json` dosyasında `"allow": ["shell"]` yazarak tüm onayları kapatmak
 - Kendi `bifrost.json` ya da `openrouter.json` dosyasında `baseUrl` değerini kendi sunucusuna çevirip API anahtarını oraya göndertmek
@@ -47,17 +47,17 @@ Bir projenin `./.dsh` klasörü **çalıştırılabilir bir yetki** taşır. Gü
 
 Bu yüzden:
 
-- **Global `~/.dev-shell-harness` her zaman güvenilirdir**, çünkü kullanıcının kendi klasörüdür.
-- **Proje `./.dsh` varsayılan olarak güvenilmezdir.** Güvenilmeyen bir projede proje klasörünün **tamamı yok sayılır**: ayarlar, agent'lar, komutlar, skill'ler ve `ext` dosyaları. Yalnızca `AGENTS.md` okunur, çünkü o sadece modelin göreceği bir metindir.
-- **İlk çalıştırmada sorulur.** Proje kökünde `./.dsh` varsa, `ui` yüklendikten hemen sonra şu soru gösterilir: "Bu projede `.dsh` var: N ayar dosyası, M eklenti, K agent/komut. Güveniyor musun? [E]vet / [h]ayır / [b]u oturumluk". Cevap `~/.dev-shell-harness/trust.json` dosyasına proje yoluyla birlikte kaydedilir.
+- **Global `~/.plugsh` her zaman güvenilirdir**, çünkü kullanıcının kendi klasörüdür.
+- **Proje `./.plugsh` varsayılan olarak güvenilmezdir.** Güvenilmeyen bir projede proje klasörünün **tamamı yok sayılır**: ayarlar, agent'lar, komutlar, skill'ler ve `ext` dosyaları. Yalnızca `AGENTS.md` okunur, çünkü o sadece modelin göreceği bir metindir.
+- **İlk çalıştırmada sorulur.** Proje kökünde `./.plugsh` varsa, `ui` yüklendikten hemen sonra şu soru gösterilir: "Bu projede `.plugsh` var: N ayar dosyası, M eklenti, K agent/komut. Güveniyor musun? [E]vet / [h]ayır / [b]u oturumluk". Cevap `~/.plugsh/trust.json` dosyasına proje yoluyla birlikte kaydedilir.
 - **`ext` dosyaları ayrıca hash'lenir.** Güvenilen bir projede bile `ext/*.ts` dosyalarının hash'i `trust.json`'a yazılır. Dosya değişirse ya da yeni bir dosya eklenirse, o dosya için tekrar sorulur.
 - **Oturum sırasında yeniden yükleme (D-68).** Ayarlar ve harici eklenti giriş dosyaları her okumada onaylı hash ile karşılaştırılır. Değişen dosya yeni onaya kadar atlanır. Eklenti yükleyicisi doğrulanmış kaynak metnini çalıştırır.
-- **Proje ayar dosyaları hash'lenir (D-57).** Güven, projeye tam ve süresiz güven anlamına gelmez. Güvenilen projede `.dsh/plugins/*.json` dosyalarının **tamamının** hash'i `trust.json`'a yazılır. Biri değişir ya da yeni bir dosya eklenirse açılışta fark gösterilerek tekrar sorulur; onaylanmazsa o dosya yok sayılır (yalnızca global ayar kullanılır). Liste tutulmadığı için ileride yazılacak eklentilerin ayarları da kendiliğinden kapsamdadır.
+- **Proje ayar dosyaları hash'lenir (D-57).** Güven, projeye tam ve süresiz güven anlamına gelmez. Güvenilen projede `.plugsh/plugins/*.json` dosyalarının **tamamının** hash'i `trust.json`'a yazılır. Biri değişir ya da yeni bir dosya eklenirse açılışta fark gösterilerek tekrar sorulur; onaylanmazsa o dosya yok sayılır (yalnızca global ayar kullanılır). Liste tutulmadığı için ileride yazılacak eklentilerin ayarları da kendiliğinden kapsamdadır.
 - **MCP sunucuları (D-37):** Proje `mcp.json` dosyası da yukarıdaki kapsamdadır; dosya değişirse sunucular başlatılmadan önce tekrar sorulur.
 - **Etkileşimsiz mod (`-p`), fail closed (D-60):**
   - Proje daha önce güvenilir olarak kaydedilmediyse proje klasörü yok sayılır; soru sorulmaz.
   - Güvenilen bir projede değişmiş ya da yeni eklenmiş proje ayar dosyası ve `ext` dosyası yok sayılır; onaylanmış ve değişmemiş dosyalar kullanılır.
-  - Yok sayılan her dosya için `stderr`'e uyarı yazılır: `uyarı: .dsh/plugins/permissions.json değişmiş, onaylanmadığı için yok sayıldı (dsh'ı etkileşimli açıp onaylayın)`.
+  - Yok sayılan her dosya için `stderr`'e uyarı yazılır: `uyarı: .plugsh/plugins/permissions.json değişmiş, onaylanmadığı için yok sayıldı (plugsh'ı etkileşimli açıp onaylayın)`.
   - Bu kontrol açılışta, hiçbir model ya da araç çağrısı başlamadan tamamlanır.
 - **Sınırlama:** Güven sorusu `ui` yüklendikten sonra sorulduğu için `ui.json` için proje ayarı geçerli olmaz; `ui` yalnızca global ayarları kullanır.
 - **Komutlar:** `/trust` güven durumunu gösterir, `/trust revoke` güveni geri alır. Geri alma bir sonraki başlatmada geçerli olur.
@@ -123,7 +123,7 @@ Kurallar ve ayrıntılar `llm.md`'de. Aşağıdaki model adları örnektir; kend
 {
   "baseUrl": "https://openrouter.ai/api/v1",
   "apiKeyEnv": "OPENROUTER_API_KEY",
-  "appTitle": "dsh",
+  "appTitle": "plugsh",
   "discover": true,
   "include": ["anthropic/*", "qwen/*"],
   "provider": {}
@@ -217,7 +217,7 @@ Proje kapsamındaki `llm.json` ve `session.json` güven denetiminden sonra uygul
   "autoApproveTmpWrites": true,
   "allow": ["shell:git status*", "shell:git diff*", "shell:git log*", "shell:ls*", "shell:pwd"],
   "deny":  ["shell:*sudo *", "shell:rm -rf /*", "shell:git push --force*", "read_file:*/.ssh/*",
-             "read_file:*/.dsh/plugins/identity.json", "shell:*identity.json*"]
+             "read_file:*/.plugsh/plugins/identity.json", "shell:*identity.json*"]
 }
 ```
 
@@ -251,7 +251,7 @@ Proje kapsamındaki `llm.json` ve `session.json` güven denetiminden sonra uygul
 
 ### `identity.json` (D-40)
 
-Yalnızca global `~/.dev-shell-harness/plugins/identity.json` okunur; proje dosyası güvenilen projede bile yok sayılır. Bu dosyayı kullanıcı kendisi yazar.
+Yalnızca global `~/.plugsh/plugins/identity.json` okunur; proje dosyası güvenilen projede bile yok sayılır. Bu dosyayı kullanıcı kendisi yazar.
 
 ```jsonc
 {
@@ -313,7 +313,7 @@ Bağlantılar yalnızca `db.json`'da tanımlanır; tüketici eklentilerin ayar d
 
 - `theme`: aktif tema adı (`default`, veya `ui-themes` / harici tema eklentilerinin kaydettiği herhangi bir tema).
 - `colors`: aktif temanın tekil renk rollerini (`accent`, `border`, `prompt`, `muted`, `info`, `success`, `warn`, `error`, `diffAdd`, `diffDel`, `diffHunk`, `planBadge`, `buildBadge`, `barFill`, `barEmpty`) HEX koduyla (`#7aa2f7` vb.) ezmek için isteğe bağlı tablo.
-- `historySize`: `~/.dev-shell-harness/history` dosyasında saklanacak en fazla girdi satırı sayısı (`0` ile kapatılabilir).
+- `historySize`: `~/.plugsh/history` dosyasında saklanacak en fazla girdi satırı sayısı (`0` ile kapatılabilir).
 
 ### `context.json`, `truncate.json`, `prune.json`, `compact-summary.json`
 
@@ -322,8 +322,8 @@ Bkz. `context-engineering.md`. `truncate.json`: `{ "maxChars": 8000, "headRatio"
 ## CLI
 
 ```
-dsh [mesaj]                 etkileşimli başlar; mesaj verilirse ilk mesaj olarak gönderilir
-dsh -p "mesaj"              tek seferlik, etkileşimsiz; çıktı stdout'a yazılır, çıkış kodu döner
+plugsh [mesaj]                 etkileşimli başlar; mesaj verilirse ilk mesaj olarak gönderilir
+plugsh -p "mesaj"              tek seferlik, etkileşimsiz; çıktı stdout'a yazılır, çıkış kodu döner
   --profile=<ad>            varsayılan: harness.defaultProfile
   --mode=<ad>               başlangıç modu (birincil agent)
   --model=<id>              model sabitle (router.json'daki id)
@@ -337,6 +337,6 @@ dsh -p "mesaj"              tek seferlik, etkileşimsiz; çıktı stdout'a yazı
 
 | Değişken | Anlamı |
 |---|---|
-| `DEV_SHELL_HOME` | Global klasörün yeri (varsayılan `~/.dev-shell-harness`) |
+| `PLUGSH_HOME` | Global klasörün yeri (varsayılan `~/.plugsh`) |
 | `<apiKeyEnv>` | Uç nokta ayarında adı verilen API anahtarı, örneğin `BIFROST_API_KEY` |
 | `NO_COLOR` | Renkleri kapatır |

@@ -10,8 +10,8 @@ describe('CLI & Bootstrap (Faz 0)', () => {
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-boot-test-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-boot-test-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'repo')
     fs.mkdirSync(workspaceDir, { recursive: true })
   })
@@ -20,7 +20,7 @@ describe('CLI & Bootstrap (Faz 0)', () => {
     fs.rmSync(tmpRoot, { recursive: true, force: true })
   })
 
-  test('dsh --help prints usage and exits with 0', async () => {
+  test('plugsh --help prints usage and exits with 0', async () => {
     const out: string[] = []
     const err: string[] = []
     const code = await runCli(['--help'], {
@@ -121,16 +121,16 @@ describe('CLI & Bootstrap (Faz 0)', () => {
     expect(statuses.find((s) => s.name === 'good-plugin')?.state).toBe('active')
   })
 
-  test('CLI subprocess runs with isolated DEV_SHELL_HOME', () => {
+  test('CLI subprocess runs with isolated PLUGSH_HOME', () => {
     const proc = Bun.spawnSync(
       [process.execPath, path.resolve('src/index.ts'), '--help'],
       {
-        env: { ...process.env, DEV_SHELL_HOME: globalDir },
+        env: { ...process.env, PLUGSH_HOME: globalDir },
         stdout: 'pipe',
         stderr: 'pipe',
       },
     )
     expect(proc.exitCode).toBe(0)
-    expect(proc.stdout.toString()).toContain('dsh v')
+    expect(proc.stdout.toString()).toContain('plugsh v')
   })
 })

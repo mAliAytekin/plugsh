@@ -207,7 +207,7 @@ export class TerminalUI extends Service {
     if (this.cfg.historySize <= 0) return
     const trimmed = line.trim()
     if (!trimmed) return
-    // Mask known secrets before persisting to ~/.dev-shell-harness/history (D-52, D-64)
+    // Mask known secrets before persisting to ~/.plugsh/history (D-52, D-64)
     const safe = this.ownCtx.secrets.mask(trimmed)
     if (this.inputHistory[this.inputHistory.length - 1] === safe) return
     this.inputHistory.push(safe)

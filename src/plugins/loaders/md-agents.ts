@@ -119,7 +119,7 @@ export const mdAgentsPlugin = {
   inject: ['config', 'agents'] as const,
   apply(ctx: Context) {
     const dirs: string[] = [path.join(ctx.config.paths.global, 'agents')]
-    // Only scan project `.dsh/agents` when project is trusted (`config.paths.project`)
+    // Only scan project `.plugsh/agents` when project is trusted (`config.paths.project`)
     if (ctx.config.paths.project) {
       dirs.push(path.join(ctx.config.paths.project, 'agents'))
     }

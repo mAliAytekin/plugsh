@@ -98,7 +98,7 @@ function renderDashboardHtml(): string {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>dsh · Kontrol Paneli</title>
+  <title>plugsh · Kontrol Paneli</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -410,7 +410,7 @@ function renderDashboardHtml(): string {
 <body>
   <aside>
     <div class="brand">
-      <h1>dsh <span class="tag">Dashboard</span></h1>
+      <h1>plugsh <span class="tag">Dashboard</span></h1>
       <div class="sub" id="brandWorkspace">Yükleniyor...</div>
     </div>
     <button type="button" class="nav-btn active" data-tab="overview">Genel Bakış</button>
@@ -450,7 +450,7 @@ function renderDashboardHtml(): string {
 
     const TAB_TITLES = {
       overview: 'Genel Bakış',
-      instructions: 'AGENTS.md (dsh Talimatları)',
+      instructions: 'AGENTS.md (plugsh Talimatları)',
       plugins: 'Eklentiler (Plugins)',
       config: 'Eklenti Ayarları (plugins/*.json)',
       skill: 'Skills (skills/*/SKILL.md)',
@@ -630,9 +630,9 @@ function renderDashboardHtml(): string {
       );
 
       const pathsBody = [
-        'Global DEV_SHELL_HOME: ' + overview.paths.global,
+        'Global PLUGSH_HOME: ' + overview.paths.global,
         'Workspace: ' + overview.paths.workspace,
-        'Proje .dsh/: ' + (overview.paths.project ? (overview.paths.project + ' (güvenilir)') : 'Yok veya güvenilmiyor'),
+        'Proje .plugsh/: ' + (overview.paths.project ? (overview.paths.project + ' (güvenilir)') : 'Yok veya güvenilmiyor'),
       ].join('\\n');
       root.appendChild(
         el('section', { className: 'card' }, [
@@ -730,9 +730,9 @@ function renderDashboardHtml(): string {
 
       const nameInput = el('input', { type: 'text', placeholder: 'Yeni ad (örn. my-item)' });
       const scopeSel = el('select');
-      scopeSel.appendChild(el('option', { value: 'global', text: 'global (~/.dev-shell-harness)' }));
+      scopeSel.appendChild(el('option', { value: 'global', text: 'global (~/.plugsh)' }));
       if (overview.paths.project) {
-        scopeSel.appendChild(el('option', { value: 'project', text: 'project (.dsh)' }));
+        scopeSel.appendChild(el('option', { value: 'project', text: 'project (.plugsh)' }));
       }
       const createBtn = el('button', {
         type: 'button',
@@ -866,7 +866,7 @@ function renderDashboardHtml(): string {
           skill: 'Kaydettiğinde /skills reload otomatik çalışır ve modelin skill aracı anında güncellenir.',
           command: 'Markdown komut değişiklikleri bir sonraki açılışta veya md-commands eklentisi yeniden açıldığında uygulanır.',
           agent: 'Agent değişiklikleri bir sonraki açılışta veya md-agents eklentisi yeniden açıldığında uygulanır.',
-          ext: 'Harici .ts eklentilerindeki değişiklikler dsh yeniden başlatıldığında yüklenir.',
+          ext: 'Harici .ts eklentilerindeki değişiklikler plugsh yeniden başlatıldığında yüklenir.',
         };
         editorCol.appendChild(el('div', { className: 'note', text: hintMap[category] || '' }));
       }
@@ -973,9 +973,9 @@ function renderDashboardHtml(): string {
       };
 
       const globalTemplate = [
-        '# dsh Global Talimatları (~/.dev-shell-harness/AGENTS.md)',
+        '# plugsh Global Talimatları (~/.plugsh/AGENTS.md)',
         '',
-        'Bu dosya dsh\\'ı çalıştırdığın tüm projelerde system prompt\\'a otomatik eklenir.',
+        'Bu dosya plugsh\\'ı çalıştırdığın tüm projelerde system prompt\\'a otomatik eklenir.',
         '',
         '## Genel Tercihler',
         '- Yanıtları kısa, net ve Türkçe ver.',
@@ -1037,8 +1037,8 @@ function renderDashboardHtml(): string {
       root.appendChild(
         buildCard(
           'global',
-          'Global dsh Talimatları (~/.dev-shell-harness/AGENTS.md)',
-          'Tüm projelerde dsh\\'ın genel davranışını yönetir. Kaydedildiğinde bir sonraki turda otomatik devreye girer.',
+          'Global plugsh Talimatları (~/.plugsh/AGENTS.md)',
+          'Tüm projelerde plugsh\\'ın genel davranışını yönetir. Kaydedildiğinde bir sonraki turda otomatik devreye girer.',
           data.global,
           globalTemplate,
         ),
@@ -1099,7 +1099,7 @@ function renderDashboardHtml(): string {
  * Mounted on the shared `ctx.web` server under `/dashboard/`.
  * Security boundaries:
  * - Strictly jailed to `plugins/`, `skills/`, `commands/`, `agents/`, and `ext/` under
- *   global `~/.dev-shell-harness/` (and trusted project `.dsh/`).
+ *   global `~/.plugsh/` (and trusted project `.plugsh/`).
  * - Never exposes `identity.json` or `trust.json`; masks registered secrets on read.
  * - Validates JSON before atomically saving `plugins/*.json`.
  */
@@ -1137,7 +1137,7 @@ export const dashboardPlugin = {
     ): { ok: true; absPath: string; relPath: string; categoryDir: string; normalizedName: string } | { ok: false; status: number; error: string } => {
       const rootDir = resolveScopeRoot(scope)
       if (!rootDir) {
-        return { ok: false, status: 403, error: 'Proje .dsh/ klasörü mevcut değil veya güvenilir işaretli değil.' }
+        return { ok: false, status: 403, error: 'Proje .plugsh/ klasörü mevcut değil veya güvenilir işaretli değil.' }
       }
 
       const trimmed = rawName.trim()
@@ -1672,7 +1672,7 @@ export const dashboardPlugin = {
             lines.push(`  • ${p.plugin}: ${p.url}`)
           }
         }
-        ctx.ui.panel('dsh Dashboard', lines.join('\n'))
+        ctx.ui.panel('plugsh Dashboard', lines.join('\n'))
       },
     })
 

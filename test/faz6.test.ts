@@ -24,8 +24,8 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
   let mockOllama: MockLlmServer
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz6-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz6-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
@@ -278,11 +278,11 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
 
     const mac = osNotificationCommand('darwin', n)
     expect(mac?.command).toBe('osascript')
-    expect(mac?.args.slice(-2)).toEqual([`dsh: ${n.title}`, n.body])
+    expect(mac?.args.slice(-2)).toEqual([`plugsh: ${n.title}`, n.body])
     for (const arg of mac!.args.slice(0, -2)) expect(arg).not.toContain('p95')
 
     const linux = osNotificationCommand('linux', n)
-    expect(linux).toEqual({ command: 'notify-send', args: ['--', `dsh: ${n.title}`, n.body] })
+    expect(linux).toEqual({ command: 'notify-send', args: ['--', `plugsh: ${n.title}`, n.body] })
 
     const win = osNotificationCommand('win32', n)
     expect(win?.command).toBe('powershell.exe')
@@ -291,14 +291,14 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
     expect(script).toContain('.Show($toast)')
     expect(script).not.toContain('p95')
     expect(script).not.toContain('rm -rf')
-    expect(win?.env).toEqual({ DSH_NOTIFY_TITLE: `dsh: ${n.title}`, DSH_NOTIFY_BODY: n.body })
+    expect(win?.env).toEqual({ PLUGSH_NOTIFY_TITLE: `plugsh: ${n.title}`, PLUGSH_NOTIFY_BODY: n.body })
 
     expect(osNotificationCommand('freebsd', n)).toBeUndefined()
   })
 
   test('require:[local] enforces strict provider-only local status (rejects Ollama cloud models, Bifrost without global localModels, and forged router.json)', async () => {
     // Project tries to forge localModels on Bifrost (MUST be ignored!)
-    writeJson(path.join(workspaceDir, '.dsh', 'plugins', 'bifrost.json'), {
+    writeJson(path.join(workspaceDir, '.plugsh', 'plugins', 'bifrost.json'), {
       localModels: ['openai/gpt-4o'],
     })
     // router.json tries to forge local: true and tags: ['local'] on Bifrost (MUST be ignored!)
@@ -480,7 +480,7 @@ describe('Faz 6: Watchers (watch, web, notify, store), require:[local] & grafana
       const html = await valid.text()
       expect(html).toContain('HighLatency')
       expect(html).toContain('&lt;critical&gt; &amp; pending')
-      expect(valid.headers.get('set-cookie')).toContain('dsh_token=')
+      expect(valid.headers.get('set-cookie')).toContain('plugsh_token=')
 
       // 3) Non-local Host header -> 403 (via raw node:http so Host header isn't stripped by fetch)
       const badHostStatus = await new Promise<number>((resolve, reject) => {

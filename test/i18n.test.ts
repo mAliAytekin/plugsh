@@ -13,7 +13,7 @@ describe('Plugin-based i18n layer (D-91)', () => {
   let workspaceDir: string
 
   beforeEach(() => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-i18n-test-'))
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-i18n-test-'))
     globalDir = path.join(tmpRoot, 'global')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(globalDir, { recursive: true })
@@ -71,7 +71,7 @@ describe('Plugin-based i18n layer (D-91)', () => {
     expect(parsed.args.lang).toBe('en')
     const helpEn = formatHelp(parsed.args.lang)
     expect(helpEn).toContain('plugin-based CLI coding agent')
-    expect(helpEn).toContain('DEV_SHELL_LANG')
+    expect(helpEn).toContain('PLUGSH_LANG')
 
     const helpTr = formatHelp('tr')
     expect(helpTr).toContain('eklenti tabanlı CLI kodlama ajanı')

@@ -38,7 +38,7 @@ Oysa:
 - LLM ayarı constructor’da bir kez okunuyor: `src/core/llm.ts:193`
 - Session ayarı constructor’da bir kez okunuyor: `src/plugins/config-fs.ts:655`
 
-Bu nedenle güvenilen `.dsh/plugins/llm.json` ve `session.json` değerleri o başlatma sırasında fiilen uygulanmıyor.
+Bu nedenle güvenilen `.plugsh/plugins/llm.json` ve `session.json` değerleri o başlatma sırasında fiilen uygulanmıyor.
 
 **Öneri:** Bu servisleri güven doğrulamasından sonra başlatın veya güven durumuna göre ayarlarını açıkça yeniden yükleyin.
 
@@ -188,13 +188,13 @@ Buna karşın kodda **gerçek bug'lar**, **güvenlik açıkları**, **belge-kod 
    - [src/plugins/permissions.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/permissions.ts#L21-L28) ve [src/plugins/tools-base.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/tools-base.ts#L264-L265): `identity.json` ve `.ssh/*` yalnızca `read_file` için `deny` listesinde. `[read]` etiketli `grep` aracı otomatik onaylı olduğundan mutlak yol verilerek bu dosyaların içeriğini okuyabiliyor; ayrıca `read_file` `subject()` içinde `realpathSync` yapmadığı için workspace içindeki bir sembolik bağlantı da `deny` desenini atlatabiliyor.
 
 3. **Dashboard'dan proje ayarı kaydetmek `trust.json` hash'ini bozuyor**
-   - [src/plugins/dashboard.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/dashboard.ts#L1438) proje kapsamındaki `.dsh/plugins/*.json` dosyasını `atomicWriteFile` ile doğrudan yazıyor; ama `ConfigFsService.approvedProjectConfigs` ve `trust.json` güncellenmiyor.
+   - [src/plugins/dashboard.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/dashboard.ts#L1438) proje kapsamındaki `.plugsh/plugins/*.json` dosyasını `atomicWriteFile` ile doğrudan yazıyor; ama `ConfigFsService.approvedProjectConfigs` ve `trust.json` güncellenmiyor.
    - Dashboard kullanıcıya *"ilgili eklentiyi Plugins sekmesinden kapatıp açabilirsin"* diyor ([dashboard.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/dashboard.ts#L865)); fakat eklenti yeniden açıldığında [src/plugins/config-fs.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/config-fs.ts#L579-L582) SHA-256 uyuşmazlığı görüp **kullanıcının az önce kaydettiği ayarı sessizce yok sayıyor**.
    - Benzer eksikler [src/plugins/config-fs.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/config-fs.ts#L536-L566) içinde: `getTrustStatus()` yalnızca `pluginHashes` listeliyor (`extHashes` yok), `revokeProjectTrust()` `approvedProjectExts.clear()` çağırmıyor, `setProjectTrust()` ise `approvedProjectExts`'i doldurmuyor ([config-fs.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/config-fs.ts#L193-L201)).
 
 4. **Paylaşılan `ctx.web` origin'inde XSS → Dashboard üzerinden kod yazma riski**
    - [examples/grafana-watch.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/examples/grafana-watch.ts#L114-L124) dış Grafana sunucusundan gelen `a.name`, `a.state`, `a.summary` ve metrik `id` değerlerini HTML escape yapmadan doğrudan şablona basıyor.
-   - Tüm eklentiler `127.0.0.1:4545` üzerinde aynı origin ve `Path=/` çerezini (`dsh_token`) paylaştığı için ([src/plugins/web.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/web.ts#L206-L209)), herhangi bir web eklentisindeki XSS doğrudan `/dashboard/api/file` ile `~/.dev-shell-harness/ext/` altına `.ts` dosyası yazabilir.
+   - Tüm eklentiler `127.0.0.1:4545` üzerinde aynı origin ve `Path=/` çerezini (`plugsh_token`) paylaştığı için ([src/plugins/web.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/web.ts#L206-L209)), herhangi bir web eklentisindeki XSS doğrudan `/dashboard/api/file` ile `~/.plugsh/ext/` altına `.ts` dosyası yazabilir.
 
 5. **Yedek modele geçişte (fallback) ve `context_length` compaction'da `apiMessages` yanlış modele göre kalıyor**
    - [src/plugins/agent-loop.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/agent-loop.ts#L881-L903): Birincil model hata verip yedek modele geçildiğinde `selectedModelInfo` güncelleniyor ama `ctx.context.buildRequest()` tekrar çağrılmıyor. Birincil model `vision` destekli, yedek model `vision` desteksizse ham base64 görsel yedek modele gönderilir.

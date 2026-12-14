@@ -1,10 +1,10 @@
 /**
  * Deterministic, LLM-free harness performance benchmark (cold start, workspace
  * fingerprinting, session replay + prune, secret masking throughput, and D-80
- * parallel read-only tool batching). Uses isolated temp directories (DEV_SHELL_HOME).
+ * parallel read-only tool batching). Uses isolated temp directories (PLUGSH_HOME).
  *
  * Usage:
- *   npm run bench:perf -- [path/to/dsh-binary]
+ *   npm run bench:perf -- [path/to/plugsh-binary]
  */
 
 import assert from 'node:assert/strict'
@@ -61,13 +61,13 @@ function populateFiles(dir: string, count: number): void {
   }
 }
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-perf-'))
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-perf-'))
 
 try {
   // -------------------------------------------------------------------------
   // 1. Compiled binary cold start (--help and end-to-end -p against mock LLM)
   // -------------------------------------------------------------------------
-  const defaultBin = path.resolve('dist/dsh-darwin-arm64')
+  const defaultBin = path.resolve('dist/plugsh-darwin-arm64')
   const binPath = process.argv[2] ? path.resolve(process.argv[2]) : defaultBin
   if (fs.existsSync(binPath)) {
     const helpTimes: number[] = []
@@ -108,7 +108,7 @@ try {
         mock.enqueue({ type: 'text', chunks: ['pong'] })
         const t0 = performance.now()
         const proc = Bun.spawn([binPath, '--cwd', ws, '--yes', '-p', 'ping'], {
-          env: { ...process.env, DEV_SHELL_HOME: globalDir },
+          env: { ...process.env, PLUGSH_HOME: globalDir },
           stdout: 'pipe',
           stderr: 'pipe',
           timeout: 15_000,

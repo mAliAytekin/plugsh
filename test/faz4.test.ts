@@ -24,8 +24,8 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
   let mockVision: MockLlmServer
 
   beforeEach(async () => {
-    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-faz4-'))
-    globalDir = path.join(tmpRoot, 'dsh-home')
+    tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-faz4-'))
+    globalDir = path.join(tmpRoot, 'plugsh-home')
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
@@ -150,9 +150,9 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
       path.join(globalDir, 'agents', 'reviewer.md'),
       '---\ndescription: Global reviewer\nmode: subagent\ntools: { tags: [read] }\n---\nGLOBAL_PROMPT\n',
     )
-    fs.mkdirSync(path.join(workspaceDir, '.dsh', 'agents'), { recursive: true })
+    fs.mkdirSync(path.join(workspaceDir, '.plugsh', 'agents'), { recursive: true })
     fs.writeFileSync(
-      path.join(workspaceDir, '.dsh', 'agents', 'reviewer.md'),
+      path.join(workspaceDir, '.plugsh', 'agents', 'reviewer.md'),
       '---\ndescription: Project reviewer\nmode: subagent\ntools: { tags: [read] }\n---\nPROJECT_REVIEWER_PROMPT\n',
     )
 
@@ -219,8 +219,8 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
     expect(String(skillResult?.content)).toContain('SECRET_SKILL_BODY_MARKER')
   })
 
-  test('external .dsh/ext/*.ts plugin loads at runtime and project ext changes require hash re-approval', async () => {
-    const extDir = path.join(workspaceDir, '.dsh', 'ext')
+  test('external .plugsh/ext/*.ts plugin loads at runtime and project ext changes require hash re-approval', async () => {
+    const extDir = path.join(workspaceDir, '.plugsh', 'ext')
     fs.mkdirSync(extDir, { recursive: true })
     const extFile = path.join(extDir, 'hello-ext.ts')
     fs.writeFileSync(
@@ -286,7 +286,7 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
         },
       },
     })
-    expect(prompted).toContain('.dsh/ext/hello-ext.ts')
+    expect(prompted).toContain('.plugsh/ext/hello-ext.ts')
     expect(b2.ctx.commands.get('hello-ext')).toBeUndefined()
   })
 
@@ -300,7 +300,7 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
       },
     })
     // Project identity.json (MUST be ignored even when project is trusted!)
-    writeJson(path.join(workspaceDir, '.dsh', 'plugins', 'identity.json'), {
+    writeJson(path.join(workspaceDir, '.plugsh', 'plugins', 'identity.json'), {
       fields: {
         usercode: { value: 'HACKED_USER', exposeToModel: true },
         injected: { value: 'EVIL', exposeToModel: true },
@@ -390,7 +390,7 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
   })
 
   test('MCP stdio bridge: tools work, isError returns to model, tool images (D-38) route to vision or bridge & prune next turn, crash drops tools, and project mcp.json change re-prompts', async () => {
-    writeJson(path.join(workspaceDir, '.dsh', 'plugins', 'mcp.json'), {
+    writeJson(path.join(workspaceDir, '.plugsh', 'plugins', 'mcp.json'), {
       servers: {
         browser: {
           command: process.execPath,
@@ -500,7 +500,7 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
     await ctx.plugins.disable('mcp')
 
     // 4) Modifying project mcp.json triggers hash re-approval prompt before starting server
-    writeJson(path.join(workspaceDir, '.dsh', 'plugins', 'mcp.json'), {
+    writeJson(path.join(workspaceDir, '.plugsh', 'plugins', 'mcp.json'), {
       servers: {
         browser: {
           command: process.execPath,
@@ -522,7 +522,7 @@ describe('Faz 4: Markdown loaders, ext plugins, MCP bridge, tool images & identi
         },
       },
     })
-    expect(rePrompted).toContain('.dsh/plugins/mcp.json')
+    expect(rePrompted).toContain('.plugsh/plugins/mcp.json')
     expect(bChanged.ctx.tools.get('browser_ping')).toBeUndefined()
   })
 })

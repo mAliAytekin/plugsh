@@ -850,7 +850,7 @@ select, input[type="text"] {
   color: #fff;
 }
 
-.bar-fill.dsh {
+.bar-fill.plugsh {
   background: linear-gradient(90deg, var(--green), var(--accent));
 }
 

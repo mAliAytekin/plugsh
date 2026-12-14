@@ -29,7 +29,7 @@ oturum (plan / build modunda çalışmaya devam eder)
  ├─ watch    zamanlayıcı servisi: kayıt, çalışma sırası, duraklatma, hata geri çekilmesi, /watch
  ├─ web      tek yerel sunucu: 127.0.0.1 + token → /grafana-watch/…  /mail-digest/…
  ├─ notify   bildirim: terminal satırı, işletim sistemi bildirimi; tekrar bastırma, sessiz saatler
- ├─ store    kalıcı durum: ~/.dev-shell-harness/data/<eklenti>/
+ ├─ store    kalıcı durum: ~/.plugsh/data/<eklenti>/
  │
  ├─ grafana-watch   inject: watch, web, notify, store, identity
  └─ mail-digest     inject: watch, web, notify, store, identity, llm
@@ -80,7 +80,7 @@ Web sayfası, bildirim ve sohbet aynı veriden (`store`) beslenir.
 - **İlk çalışma:** Açılıştan birkaç saniye sonra, izleyiciler arasında küçük rastgele kaydırmayla. Böylece hepsi aynı anda istek atmaz.
 - **Hata:** Çalışma hata verirse aralık katlanarak uzar (en fazla 10 dakika), `/watch` son hatayı gösterir. Hata asla ajan döngüsünü etkilemez.
 - **En kısa aralık:** 10 saniye.
-- **İptal:** Her çalışma bir `AbortSignal` alır. Duraklatma, kapatma ve dsh'tan çıkış çalışan işi iptal eder.
+- **İptal:** Her çalışma bir `AbortSignal` alır. Duraklatma, kapatma ve plugsh'tan çıkış çalışan işi iptal eder.
 
 ### Bildirimler (`notify` servisi)
 
@@ -109,7 +109,7 @@ Web sayfası, bildirim ve sohbet aynı veriden (`store`) beslenir.
 ## Örnek: `grafana-watch`
 
 ```jsonc
-// ~/.dev-shell-harness/plugins/grafana-watch.json
+// ~/.plugsh/plugins/grafana-watch.json
 {
   "baseUrl": "https://grafana.kurum.local",
   "token": { "identity": "grafanaToken" },   // identity.json'da: secret, allow: ["grafana-watch"]
@@ -133,9 +133,9 @@ Web sayfası, bildirim ve sohbet aynı veriden (`store`) beslenir.
 
 ## Terminal kapalıyken (Sonra)
 
-Yukarıdaki model yalnızca dsh açıkken çalışır. Sürekli takip için aynı eklentiler, **kodları değişmeden**, ayrı bir arka plan sürecinde çalıştırılabilir:
+Yukarıdaki model yalnızca plugsh açıkken çalışır. Sürekli takip için aynı eklentiler, **kodları değişmeden**, ayrı bir arka plan sürecinde çalıştırılabilir:
 
-- `dsh --profile=watch --daemon`: REPL ve ajan döngüsü yüklenmez; yalnızca `watch`, `web`, `notify`, `store`, gerekli LLM sağlayıcıları ve izleyiciler.
+- `plugsh --profile=watch --daemon`: REPL ve ajan döngüsü yüklenmez; yalnızca `watch`, `web`, `notify`, `store`, gerekli LLM sağlayıcıları ve izleyiciler.
 - Açılışta başlatma: macOS'ta launchd, Linux'ta systemd kullanıcı servisi, Windows'ta Görev Zamanlayıcı.
 - Etkileşimli oturumdaki `/watch` komutu arka plan sürecine yerel `web` servisi üzerinden bağlanır.
 - Aynı izleyicinin iki süreçte birden çalışmaması için `store`'da kilit dosyası kullanılır. Kilidi alamayan süreç izleyiciyi çalıştırmaz, yalnızca araçları ve sayfayı `store`'dan sunar.

@@ -9,12 +9,12 @@ const target = process.argv[2]
 if (!target) throw new Error('Kullanım: npm run smoke:binary -- <binary yolu>')
 const executable = path.resolve(target)
 const mock = await startMockLlm()
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-binary-'))
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'plugsh-binary-'))
 try {
   const workspace = path.join(root, 'workspace')
   const globalDir = path.join(root, 'global')
   const configs = path.join(globalDir, 'plugins')
-  const ext = path.join(workspace, '.dsh', 'ext')
+  const ext = path.join(workspace, '.plugsh', 'ext')
   fs.mkdirSync(configs, { recursive: true })
   fs.mkdirSync(ext, { recursive: true })
   fs.writeFileSync(path.join(workspace, 'check.txt'), 'Paket doğrulandı.')
@@ -42,7 +42,7 @@ export default {
   const workspaceKey = fs.realpathSync(workspace).split(path.sep).join('/')
   fs.writeFileSync(path.join(globalDir, 'trust.json'), JSON.stringify({
     projects: { [workspaceKey]: { trustedAt: Date.now(), pluginHashes: {},
-      extHashes: { '.dsh/ext/package-check.ts': crypto.createHash('sha256').update(plugin).digest('hex') } } },
+      extHashes: { '.plugsh/ext/package-check.ts': crypto.createHash('sha256').update(plugin).digest('hex') } } },
   }))
 
   mock.enqueue(
@@ -53,7 +53,7 @@ export default {
     { type: 'text', chunks: ['Tamam.'] },
   )
   const child = Bun.spawn([executable, '--cwd', workspace, '--profile=review', '-p', 'check.txt oku'], {
-    env: { ...process.env, DEV_SHELL_HOME: globalDir }, stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
+    env: { ...process.env, PLUGSH_HOME: globalDir }, stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
   })
   const [code, stdout, stderr] = await Promise.all([
     child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),
