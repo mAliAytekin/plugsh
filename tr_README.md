@@ -160,7 +160,7 @@ Resmi **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 görev, `pas
 | **Apache Maka** | 69 / 89 | **%77,5** | — | Yayınlanan 9-harness raporu |
 | **Pi** | 66 / 89 | **%74,2** | — | Yayınlanan 9-harness raporu |
 | **`dsh` (bu repo)** | **65 / 89** | **%73,03** | **%98,51** | [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) |
-| **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | Yayınlanan 9-harness raporu |
+| **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **%73,0** | — | Yayınlanan 9-harness raporu |
 | **OpenCode** | 58 / 89 | **%65,2** | — | Yayınlanan 9-harness raporu |
 
 - 89 görevlik tam Terminal-Bench 2.1 raporu: [`benchmark/terminal-bench-2.1.md`](benchmark/terminal-bench-2.1.md) ([EN](benchmark/en_terminal-bench-2.1.md))

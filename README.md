@@ -160,7 +160,7 @@ Official **Terminal-Bench 2.1 (`terminal-bench/terminal-bench-2-1`, 89 tasks, `p
 | **Apache Maka** | 69 / 89 | **77.5%** | — | Published 9-arm report |
 | **Pi** | 66 / 89 | **74.2%** | — | Published 9-arm report |
 | **`dsh` (this repo)** | **65 / 89** | **73.03%** | **98.51%** | [`benchmark/en_terminal-bench-2.1.md`](benchmark/en_terminal-bench-2.1.md) |
-| **DeepSeek reference harness** | 65 / 89 | **73.0%** | — | Published 9-arm report |
+| **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **73.0%** | — | Published 9-arm report |
 | **OpenCode** | 58 / 89 | **65.2%** | — | Published 9-arm report |
 
 - Full 89-task Terminal-Bench 2.1 report: [`benchmark/en_terminal-bench-2.1.md`](benchmark/en_terminal-bench-2.1.md) ([TR](benchmark/terminal-bench-2.1.md))

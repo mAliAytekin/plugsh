@@ -56,7 +56,7 @@ mask(text: string): string                          // bilinen değerleri [gizli
 
 ```ts
 load<T extends object>(name: string, defaults: T, opts?: { scope?: 'global' }): T
-// varsayılan ← ~/.dsh ← ./.dsh birleştirilir; dosya yoksa global'e varsayılan yazılır
+// varsayılan ← ~/.dev-shell-harness ← ./.dsh birleştirilir; dosya yoksa global'e varsayılan yazılır
 // scope: 'global' → proje dosyası hiç okunmaz (identity gibi projenin ezmemesi gereken ayarlar)
 save<T>(name: string, value: T, scope?: 'global' | 'project'): void
 resolvePath(p: string): string                         // göreli yollar workspace köküne göre çözülür
@@ -68,7 +68,7 @@ setProjectTrust(state: 'trusted' | 'session' | 'denied'): void   // yalnızca bo
 ### `ctx.tmp` (D-41)
 
 ```ts
-readonly root: string                     // ~/.dsh/sessions/<proje>-<tarih>-<id>/tmp
+readonly root: string                     // ~/.dev-shell-harness/sessions/<proje>-<tarih>-<id>/tmp
 dir(sub?: string): string                 // çağıran eklentinin klasörü: <root>/<eklenti>[/<sub>]; yoksa oluşturulur
 write(name: string, content: string | Uint8Array, sub?: string): Promise<string>   // dir(sub) içine yazar, mutlak yolu döner
 contains(p: string): boolean              // yol oturum klasörünün içinde mi (permissions kullanır; kurallar aşağıda)
@@ -390,7 +390,7 @@ recent(): Notification[]                      // son 50 bildirim
 get<T>(key: string): Promise<T | undefined>
 set<T>(key: string, value: T): Promise<void>  // atomik yazma: geçici dosya + rename
 delete(key: string): Promise<void>
-dir(): string                                 // ~/.dsh/data/<eklenti>/ (çağıran eklentiye göre)
+dir(): string                                 // ~/.dev-shell-harness/data/<eklenti>/ (çağıran eklentiye göre)
 ```
 
 - Eklenti adı `this.ctx`'ten gelir; her eklenti yalnızca kendi klasörünü görür.
@@ -402,7 +402,7 @@ dir(): string                                 // ~/.dsh/data/<eklenti>/ (çağı
 
 ## Markdown içerik formatları
 
-Hem `~/.dsh/` hem `./.dsh/` taranır. Aynı ad iki yerde varsa proje klasöründeki geçerli olur. Proje klasörü yalnızca proje güvenilirse taranır (`config.paths.project`). Yükleyiciler proje yolunu her zaman buradan alır, kendileri hesaplamaz.
+Hem `~/.dev-shell-harness/` hem `./.dsh/` taranır. Aynı ad iki yerde varsa proje klasöründeki geçerli olur. Proje klasörü yalnızca proje güvenilirse taranır (`config.paths.project`). Yükleyiciler proje yolunu her zaman buradan alır, kendileri hesaplamaz.
 
 **Agent:** `.dsh/agents/reviewer.md`
 

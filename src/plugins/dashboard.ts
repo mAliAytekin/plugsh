@@ -1099,7 +1099,7 @@ function renderDashboardHtml(): string {
  * Mounted on the shared `ctx.web` server under `/dashboard/`.
  * Security boundaries:
  * - Strictly jailed to `plugins/`, `skills/`, `commands/`, `agents/`, and `ext/` under
- *   global `~/.dsh/` (and trusted project `.dsh/`).
+ *   global `~/.dev-shell-harness/` (and trusted project `.dsh/`).
  * - Never exposes `identity.json` or `trust.json`; masks registered secrets on read.
  * - Validates JSON before atomically saving `plugins/*.json`.
  */

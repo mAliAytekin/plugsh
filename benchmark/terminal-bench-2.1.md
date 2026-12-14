@@ -31,14 +31,14 @@ Diğer harness sonuçları, Apache Maka projesinin aynı model (`DeepSeek V4 Fla
 | 2 | **Apache Maka** | 69 / 89 | **%77,5** | — | — | — |
 | 3 | **Pi** | 66 / 89 | **%74,2** | — | — | ~$1,30 |
 | 4 | **`dsh` (bu repo)** | **65 / 89** | **%73.03** | **180.2M** | **%98.51** | **$3.05** |
-| 4 | **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | — | — |
+| 4 | **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **%73,0** | — | — | — |
 | 6 | **OpenCode** | 58 / 89 | **%65,2** | ~166,4M | — | ~$1,75 |
 
 ---
 
 ## 3. Değerlendirme ve Yorum
 
-1. **Endüstri standardında güçlü konum:** `dsh`, ilk tam 89 görevlik Terminal-Bench 2.1 koşusunda **65/89 (%73,03)** ile **OpenCode'u (%65,2) 7 görev farkla (+7,8 puan) geçti**, DeepSeek'in kendi referans harness'ını (**65/89 — %73,0**) birebir yakaladı ve **Pi'nin (66/89 — %74,2) yalnızca 1 görev gerisinde** kaldı.
+1. **Endüstri standardında güçlü konum:** `dsh`, ilk tam 89 görevlik Terminal-Bench 2.1 koşusunda **65/89 (%73,03)** ile **OpenCode'u (%65,2) 7 görev farkla (+7,8 puan) geçti**, DeepSeek Harness'ı (`@deepseek-ai/dsh`, **65/89 — %73,0**) birebir yakaladı ve **Pi'nin (66/89 — %74,2) yalnızca 1 görev gerisinde** kaldı.
 2. **KV önbellek mimarisi tam doğrulandı:** 3.312 istek ve 176,65M girdi token'ı boyunca **%98,51 KV cache hit** korunması, `D-85` ve `D-89` ile yapılan önbellek dostu bağlam tasarımının uzun ve çok adımlı gerçek konteyner görevlerinde sıfır regresyonla çalıştığını kanıtlıyor.
 3. **D-90 düzeltmesinin doğrudan karşılığı:** 2.0 pilotunda çalışma dizininde derleme artığı bıraktığı için kalan `polyglot-c-py` ile birlikte `cancel-async-tasks` ve `db-wal-recovery` görevlerinin üçü de 2.1 tam koşusunda geçti.
 4. **Kalan 24 görevin yarısı zaman aşımı (`12/24`):** Başarısız 24 görevin **5'i** zaten yayınlanan 9 harness'ın tamamının kaldığı ortak imkânsız görevlerdir (`extract-moves-from-video`, `filter-js-from-html`, `gcode-to-text`, `make-doom-for-mips`, `torch-pipeline-parallelism`). Geriye kalanlarda asıl kayıp kalemi **12 `AgentTimeoutError`** (ağır QEMU, Stan, Caffe, FastText, Windows 3.11 görevleri `reasoning_effort=max` ile yerel Docker'da 4–6 paralel koşarken süre sınırına takıldı). Saf doğrulayıcı hatası (`VerifierFailed`) yalnızca **8 görevle** sınırlı kaldı.

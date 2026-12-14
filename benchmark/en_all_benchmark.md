@@ -61,7 +61,7 @@ Full 89-task run on `terminal-bench/terminal-bench-2-1` (`pass@1`, `deepseek-fla
 | **Apache Maka** | 69 / 89 | **77.5%** | — | — | — | Published 9-arm report |
 | **Pi** | 66 / 89 | **74.2%** | — | — | ~$1.30 | Published 9-arm report |
 | **`dsh` (this repo)** | **65 / 89** | **73.03%** | **180.2M** | **98.51%** | **$3.05** | Local Docker full run (`full89` + `retry14`) |
-| **DeepSeek reference harness** | 65 / 89 | **73.0%** | — | — | — | Published 9-arm report |
+| **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **73.0%** | — | — | — | Published 9-arm report |
 | **OpenCode** | 58 / 89 | **65.2%** | ~166.4M | — | ~$1.75 | Published 9-arm report |
 
 - **Breakdown of the 24 failed tasks:** `12` `AgentTimeoutError` (heavy CPU/QEMU/Stan/Caffe/FastText tasks hitting container time limits under `reasoning_effort=max`), `8` `VerifierFailed` (2 of which were verifier DNS/I/O issues), `4` `NonZeroAgentExitCodeError` (`2` hitting the 120-step cap). Five of the 24 are the exact 5 tasks that **all 9 published harnesses failed** (`extract-moves-from-video`, `filter-js-from-html`, `gcode-to-text`, `make-doom-for-mips`, `torch-pipeline-parallelism`).
@@ -71,4 +71,4 @@ Full 89-task run on `terminal-bench/terminal-bench-2-1` (`pass@1`, `deepseek-fla
 
 ## 5. Bottom Line
 
-Stress-testing `dsh` with small local models (`qwen3.5:4b`, `gemma4:e4b`) and slow/thinking endpoints (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) surfaced and eliminated six real harness/prompt bottlenecks (`D-85`–`D-90` plus the 3-second `-p` exit timer leak). With those fixes in place, `dsh` paired with a fast, capable coding model (`deepseek-flash`) achieved **100% task & reliability scores (`5/5` and `9/9`, `pass^3 = 1.0`)** on our synthetic hard suites and **65/89 (73.03%) with 98.51% KV cache hit rate** on official **Terminal-Bench 2.1** — matching DeepSeek's own reference harness, beating **OpenCode (65.2%) by 7 tasks**, and finishing just **1 task behind Pi (74.2%)**. The harness layer is no longer the bottleneck; it performs competitively at industry standard.
+Stress-testing `dsh` with small local models (`qwen3.5:4b`, `gemma4:e4b`) and slow/thinking endpoints (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) surfaced and eliminated six real harness/prompt bottlenecks (`D-85`–`D-90` plus the 3-second `-p` exit timer leak). With those fixes in place, `dsh` paired with a fast, capable coding model (`deepseek-flash`) achieved **100% task & reliability scores (`5/5` and `9/9`, `pass^3 = 1.0`)** on our synthetic hard suites and **65/89 (73.03%) with 98.51% KV cache hit rate** on official **Terminal-Bench 2.1** — matching DeepSeek Harness (`@deepseek-ai/dsh`), beating **OpenCode (65.2%) by 7 tasks**, and finishing just **1 task behind Pi (74.2%)**. The harness layer is no longer the bottleneck; it performs competitively at industry standard.

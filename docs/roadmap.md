@@ -125,7 +125,7 @@ Hedef: İkinci sağlayıcı eklenir. İki sağlayıcı olunca router ve yedek mo
 - Ardışık iki istekte system prompt birebir aynıdır (önbellek testi; dinamik bölümler yalnızca `<state>` bloğunda).
 - Kırpılan bir çıktının tamamı tmp'deki dosyada bulunur ve kırpma notunda dosyanın yolu yazar.
 - `write_file` ile oturum tmp klasörüne yazmak onay istemez; proje dizinine yazmak ister.
-- `tmpKeepDays`'ten eski `tmp/` klasörleri ve `logKeepDays`'ten eski oturumlar açılışta silinir (test `DSH_HOME` ile geçici dizinde çalışır).
+- `tmpKeepDays`'ten eski `tmp/` klasörleri ve `logKeepDays`'ten eski oturumlar açılışta silinir (test `DEV_SHELL_HOME` ile geçici dizinde çalışır).
 - Devam testleri:
   - `edit_file` çalışırken süreç öldürülür (`tool-start` var, `tool-end` yok). `--resume` sonrası ilk istek geçerlidir ve o çağrının sonucu "oturum kesildi, sonucu bilinmiyor" metnidir.
   - Devam edilen oturumun geçmişi, kesintiden önceki geçmişle (kesik çağrının sonucu hariç) aynıdır.

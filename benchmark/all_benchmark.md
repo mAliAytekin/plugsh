@@ -61,7 +61,7 @@ Harbor (`0.28.0`) + Docker üzerinde `terminal-bench/terminal-bench-2-1` (89 gö
 | **Apache Maka** | 69 / 89 | **%77,5** | — | — | — | Yayınlanan 9-harness raporu |
 | **Pi** | 66 / 89 | **%74,2** | — | — | ~\$1,30 | Yayınlanan 9-harness raporu |
 | **`dsh` (bu repo)** | **65 / 89** | **%73,0** | **180,2M** | **%98,51** | **\$3,05** | Yerel Docker tam koşu (`full89` + `retry14`) |
-| **DeepSeek referans harness** | 65 / 89 | **%73,0** | — | — | — | Yayınlanan 9-harness raporu |
+| **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **%73,0** | — | — | — | Yayınlanan 9-harness raporu |
 | **OpenCode** | 58 / 89 | **%65,2** | ~166,4M | — | ~\$1,75 | Yayınlanan 9-harness raporu |
 
 - **Başarısız 24 görevin dağılımı:** `12` `AgentTimeoutError` (ağır CPU/QEMU/Stan/Caffe/FastText görevleri `reasoning_effort=max` ile yerel Docker süre sınırına takıldı), `8` `VerifierFailed`, `4` `NonZeroAgentExitCodeError` (`2` tanesi 120 adım sınırı). Bu 24 görevin 5'i yayınlanan 9 harness'ın tamamının kaldığı ortak imkânsız görevlerdir (`extract-moves-from-video`, `filter-js-from-html`, `gcode-to-text`, `make-doom-for-mips`, `torch-pipeline-parallelism`).
@@ -71,4 +71,4 @@ Harbor (`0.28.0`) + Docker üzerinde `terminal-bench/terminal-bench-2-1` (89 gö
 
 ## 5. Net Sonuç
 
-Küçük yerel modellerle (`qwen3.5:4b`, `gemma4:e4b`) ve yavaş/düşünmeli uçlarla (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) yapılan stres testleri, `dsh` içindeki altı gerçek altyapı/prompt iyileştirmesini (`D-85`–`D-90` ve 3 saniyelik `-p` çıkış gecikmesi) ortaya çıkarıp kapatmamızı sağladı. Bu düzeltmelerden sonra `dsh`, güçlü ve hızlı bir kodlama modelinde (`deepseek-flash`) hem sentetik zor benchmarklarda (**%100 görev ve kararlılık başarısı, `pass^3 = 1.0`**) hem de resmi **Terminal-Bench 2.1 (89 görev)** kıyaslamasında **65/89 (%73,03) ve %98,51 KV önbellek isabeti** ile DeepSeek'in kendi referans harness'ını yakaladı, **OpenCode'u (%65,2) 7 görev farkla geçti** ve **Pi'nin (%74,2) yalnızca 1 görev gerisinde** yer aldı. Kısacası harness katmanı artık darboğaz değil; endüstri standartlarında rekabetçi bir seviyede.
+Küçük yerel modellerle (`qwen3.5:4b`, `gemma4:e4b`) ve yavaş/düşünmeli uçlarla (`nemotron-3.5`, `inkling-2-mini`, `gemma4:26b-mlx`) yapılan stres testleri, `dsh` içindeki altı gerçek altyapı/prompt iyileştirmesini (`D-85`–`D-90` ve 3 saniyelik `-p` çıkış gecikmesi) ortaya çıkarıp kapatmamızı sağladı. Bu düzeltmelerden sonra `dsh`, güçlü ve hızlı bir kodlama modelinde (`deepseek-flash`) hem sentetik zor benchmarklarda (**%100 görev ve kararlılık başarısı, `pass^3 = 1.0`**) hem de resmi **Terminal-Bench 2.1 (89 görev)** kıyaslamasında **65/89 (%73,03) ve %98,51 KV önbellek isabeti** ile DeepSeek Harness'ı (`@deepseek-ai/dsh`) yakaladı, **OpenCode'u (%65,2) 7 görev farkla geçti** ve **Pi'nin (%74,2) yalnızca 1 görev gerisinde** yer aldı. Kısacası harness katmanı artık darboğaz değil; endüstri standartlarında rekabetçi bir seviyede.

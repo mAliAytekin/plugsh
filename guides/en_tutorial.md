@@ -17,10 +17,10 @@ npm run dev -- --model=qwen2.5:7b
 ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
-Use `DSH_HOME` to experiment in a clean sandbox without touching your real `~/.dsh` folder:
+Use `DEV_SHELL_HOME` to experiment in a clean sandbox without touching your real `~/.dev-shell-harness` folder:
 
 ```sh
-DSH_HOME=/tmp/dsh-demo ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
+DEV_SHELL_HOME=/tmp/dsh-demo ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
 ### Building the Single Binary
@@ -69,7 +69,7 @@ scp dist/dsh-linux-x64 user@server:~/bin/dsh
 ssh user@server 'chmod +x ~/bin/dsh && ~/bin/dsh --version'
 ```
 
-Neither Node nor Bun needs to be installed on the remote server. External plugins (`~/.dsh/ext/*.ts`), skills, and commands still load dynamically at runtime without recompiling.
+Neither Node nor Bun needs to be installed on the remote server. External plugins (`~/.dev-shell-harness/ext/*.ts`), skills, and commands still load dynamically at runtime without recompiling.
 
 ### Running `dsh` from Anywhere (macOS)
 
@@ -88,7 +88,7 @@ Because it is a symlink, rebuilding automatically updates the `dsh` command ever
 
 `dsh`'s core philosophy is **"Everything is a plugin."** All extension points below are discovered from two directories, where **project definitions override global ones** with the same name *(project `.dsh/` files require trust approval on first launch)*:
 
-- **Global:** `~/.dsh/` *(or `$DSH_HOME/`)*
+- **Global:** `~/.dev-shell-harness/` *(or `$DEV_SHELL_HOME/`)*
 - **Project-local:** `<project-root>/.dsh/`
 
 | Concept | Triggered By | Defined At | CLI Command | When to Define / Use |
@@ -102,7 +102,7 @@ Because it is a symlink, rebuilding automatically updates the `dsh` command ever
 | **Command** | User (`/<name>`) | **Code-free:** `commands/<name>.md`<br>**Code:** `ctx.commands.register` | `/help` + `/<name>` | One-word shortcuts for recurring workflows: prompt templates (`/pr-summary`), subagent launchers (`/review`), or TypeScript utilities (`/tasks`, `/theme`, `/clear`). |
 | **Watcher** | Timer (background) | `ctx.watch.register(...)` in a plugin<br>*(example: `examples/grafana-watch.ts`)* | `/watch [pause\|off\|on]` | Periodic background checks + notifications + local web dashboards (Grafana alerts, CI/CD status, queue lag). Independent of mode switches. |
 | **Memory** | User or model (`memory_save`) | `memory.md` (global + project) | `/memory [show\|delete]`<br>`/remember <note>` | Short personal or project preferences remembered across sessions ("run tests with bun"). Never stores secrets. |
-| **Identity & Secrets** | Plugins (`ctx.identity`, `ctx.secrets`) | **Global-only:** `~/.dsh/identity.json` | `/whoami` | Corporate email, usercode, DB passwords, API tokens. Automatically masked so secrets never leak to models, logs, history, or `tmp` files. |
+| **Identity & Secrets** | Plugins (`ctx.identity`, `ctx.secrets`) | **Global-only:** `~/.dev-shell-harness/identity.json` | `/whoami` | Corporate email, usercode, DB passwords, API tokens. Automatically masked so secrets never leak to models, logs, history, or `tmp` files. |
 
 ---
 
@@ -118,10 +118,10 @@ Because it is a symlink, rebuilding automatically updates the `dsh` command ever
 
 ## 4. Folder Layout
 
-### Runtime (`~/.dsh/` and `<project>/.dsh/`)
+### Runtime (`~/.dev-shell-harness/` and `<project>/.dsh/`)
 
 ```text
-~/.dsh/                         # Global (or $DSH_HOME)
+~/.dev-shell-harness/           # Global (or $DEV_SHELL_HOME)
 ├── ext/                        # External TypeScript/JS plugins (*.ts)
 │   └── my-tasks.ts
 ├── skills/                     # Skill directories
@@ -171,7 +171,7 @@ Create and reload skills right inside the CLI (no restart needed):
 /skills remove openshift-deploy
 ```
 
-Example `~/.dsh/skills/openshift-deploy/SKILL.md`:
+Example `~/.dev-shell-harness/skills/openshift-deploy/SKILL.md`:
 
 ```markdown
 ---
@@ -190,7 +190,7 @@ description: Safe deployment steps for an OpenShift AI cluster
 
 #### 1) Template command (sends a prompt to the main conversation)
 
-File: `~/.dsh/commands/pr-summary.md` → Usage: `/pr-summary main`
+File: `~/.dev-shell-harness/commands/pr-summary.md` → Usage: `/pr-summary main`
 
 ```markdown
 ---
@@ -204,7 +204,7 @@ Inspect the current git diff against `$ARGUMENTS` and write a concise PR summary
 
 #### 2) Subagent launcher command (runs in an isolated context)
 
-File: `~/.dsh/commands/review.md` → Usage: `/review src/plugins/`
+File: `~/.dev-shell-harness/commands/review.md` → Usage: `/review src/plugins/`
 
 ```markdown
 ---
@@ -218,7 +218,7 @@ Review these files for bugs, security risks, and readability: $ARGUMENTS
 
 ### C. Defining a Custom Agent / Subagent (`agents/<name>.md`)
 
-File: `~/.dsh/agents/reviewer.md`
+File: `~/.dev-shell-harness/agents/reviewer.md`
 
 ```markdown
 ---
@@ -239,7 +239,7 @@ You are a strict code reviewer. Inspect files using read-only tools and report c
 
 ### D. Writing an External Plugin (`ext/<name>.ts`)
 
-**No binary rebuild required.** Drop the file into `~/.dsh/ext/<name>.ts` (global) or `.dsh/ext/<name>.ts` (project).
+**No binary rebuild required.** Drop the file into `~/.dev-shell-harness/ext/<name>.ts` (global) or `.dsh/ext/<name>.ts` (project).
 
 #### Minimal Plugin Template
 
@@ -283,10 +283,10 @@ export default {
 | `commands` | Register `/slash` commands (`ctx.commands.register`) |
 | `ui` | Panels, themes, header widgets, `Tab` completion, `readLine`/`confirm`/`choose` |
 | `web` | Single shared local server (`127.0.0.1:4545`), token + CSP nonce protection, live SSE (`ctx.web.route`, `ctx.web.sse`, `ctx.web.url`) |
-| `store` | Atomic per-plugin JSON store (`~/.dsh/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
-| `config` | Auto-loads/creates `~/.dsh/plugins/<plugin>.json` (`ctx.config.load`, `ctx.config.save`) |
+| `store` | Atomic per-plugin JSON store (`~/.dev-shell-harness/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
+| `config` | Auto-loads/creates `~/.dev-shell-harness/plugins/<plugin>.json` (`ctx.config.load`, `ctx.config.save`) |
 | `watch` / `notify` | Periodic background jobs and smart cooldown/deferred notifications |
-| `identity` / `secrets` | Read global `~/.dsh/identity.json` fields and automatically mask secrets everywhere |
+| `identity` / `secrets` | Read global `~/.dev-shell-harness/identity.json` fields and automatically mask secrets everywhere |
 | `context` / `agents` | Register prompt sections (`static`/`dynamic`), pipeline stages, or custom agents |
 
 > **Important:** All registrations clean up automatically via `ctx.effect`; running `/plugins off <name>` immediately removes the plugin's tools, commands, web routes, and watchers.
@@ -298,8 +298,8 @@ export default {
 The included example `examples/my-tasks.ts` demonstrates combining a **Web App + SSE + JSON + CLI + AI tools** in a single external plugin:
 
 ```sh
-mkdir -p ~/.dsh/ext
-cp examples/my-tasks.ts ~/.dsh/ext/my-tasks.ts
+mkdir -p ~/.dev-shell-harness/ext
+cp examples/my-tasks.ts ~/.dev-shell-harness/ext/my-tasks.ts
 ```
 
 Once `dsh` starts:
@@ -307,7 +307,7 @@ Once `dsh` starts:
 - `/tasks add OpenShift deploy test --high --tags openshift` → adds a task from CLI and live-updates open browser tabs over SSE.
 - `/tasks start T-1`, `/tasks done T-1`, `/tasks delete T-1` → updates/deletes tasks with `Tab` ID completion.
 - Asking the model *"add a high-priority 'Check logs' task"* invokes the `tasks_add` tool.
-- Data is persisted to `~/.dsh/data/my-tasks/tasks.json`.
+- Data is persisted to `~/.dev-shell-harness/data/my-tasks/tasks.json`.
 - When running on a remote server, forward the local port over SSH:
   ```sh
   ssh -L 4545:127.0.0.1:4545 user@server
@@ -317,7 +317,7 @@ Once `dsh` starts:
 
 ### F. Connecting an MCP Server (`plugins/mcp.json`)
 
-Expose all tools from an external stdio MCP server without writing code via `~/.dsh/plugins/mcp.json` (or `.dsh/plugins/mcp.json`):
+Expose all tools from an external stdio MCP server without writing code via `~/.dev-shell-harness/plugins/mcp.json` (or `.dsh/plugins/mcp.json`):
 
 ```json
 {

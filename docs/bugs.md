@@ -194,7 +194,7 @@ Buna karşın kodda **gerçek bug'lar**, **güvenlik açıkları**, **belge-kod 
 
 4. **Paylaşılan `ctx.web` origin'inde XSS → Dashboard üzerinden kod yazma riski**
    - [examples/grafana-watch.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/examples/grafana-watch.ts#L114-L124) dış Grafana sunucusundan gelen `a.name`, `a.state`, `a.summary` ve metrik `id` değerlerini HTML escape yapmadan doğrudan şablona basıyor.
-   - Tüm eklentiler `127.0.0.1:4545` üzerinde aynı origin ve `Path=/` çerezini (`dsh_token`) paylaştığı için ([src/plugins/web.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/web.ts#L206-L209)), herhangi bir web eklentisindeki XSS doğrudan `/dashboard/api/file` ile `~/.dsh/ext/` altına `.ts` dosyası yazabilir.
+   - Tüm eklentiler `127.0.0.1:4545` üzerinde aynı origin ve `Path=/` çerezini (`dsh_token`) paylaştığı için ([src/plugins/web.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/web.ts#L206-L209)), herhangi bir web eklentisindeki XSS doğrudan `/dashboard/api/file` ile `~/.dev-shell-harness/ext/` altına `.ts` dosyası yazabilir.
 
 5. **Yedek modele geçişte (fallback) ve `context_length` compaction'da `apiMessages` yanlış modele göre kalıyor**
    - [src/plugins/agent-loop.ts](file:///Users/mytkn/Desktop/myApps/dev-shell-harness/src/plugins/agent-loop.ts#L881-L903): Birincil model hata verip yedek modele geçildiğinde `selectedModelInfo` güncelleniyor ama `ctx.context.buildRequest()` tekrar çağrılmıyor. Birincil model `vision` destekli, yedek model `vision` desteksizse ham base64 görsel yedek modele gönderilir.

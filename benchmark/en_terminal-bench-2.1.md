@@ -31,14 +31,14 @@ External harness baselines come from the Apache Maka 9-arm comparison report (`m
 | 2 | **Apache Maka** | 69 / 89 | **77.5%** | — | — | — |
 | 3 | **Pi** | 66 / 89 | **74.2%** | — | — | ~$1.30 |
 | 4 | **`dsh` (this repo)** | **65 / 89** | **73.03%** | **180.2M** | **98.51%** | **$3.05** |
-| 4 | **DeepSeek reference harness** | 65 / 89 | **73.0%** | — | — | — |
+| 4 | **DeepSeek Harness** (`@deepseek-ai/dsh`) | 65 / 89 | **73.0%** | — | — | — |
 | 6 | **OpenCode** | 58 / 89 | **65.2%** | ~166.4M | — | ~$1.75 |
 
 ---
 
 ## 3. Commentary & Takeaways
 
-1. **Competitive industry standing:** On its very first full 89-task Terminal-Bench 2.1 run, `dsh` scored **65/89 (73.03%)**, beating **OpenCode (65.2%) by 7 full tasks (+7.8 percentage points)**, tying **DeepSeek's own reference harness (65/89 — 73.0%)**, and finishing just **1 task behind Pi (66/89 — 74.2%)**.
+1. **Competitive industry standing:** On its very first full 89-task Terminal-Bench 2.1 run, `dsh` scored **65/89 (73.03%)**, beating **OpenCode (65.2%) by 7 full tasks (+7.8 percentage points)**, tying **DeepSeek Harness (`@deepseek-ai/dsh`, 65/89 — 73.0%)**, and finishing just **1 task behind Pi (66/89 — 74.2%)**.
 2. **KV-cache architecture validated at scale:** Sustaining a **98.51% KV cache hit rate** across 3,312 requests and 176.65M input tokens confirms that `D-85` and `D-89` (view/history separation + appending `<task-state>` to the trailing `tool` message) hold with zero cache-reset regressions across long real-world container trajectories.
 3. **Direct payoff from `D-90`:** `polyglot-c-py` (which failed the 2.0 pilot only due to leftover test binaries), `cancel-async-tasks`, and `db-wal-recovery` all passed in the 2.1 full run.
 4. **Root causes of the 24 failed tasks:** **5** are universal failures across all 9 published harnesses (`extract-moves-from-video`, `filter-js-from-html`, `gcode-to-text`, `make-doom-for-mips`, `torch-pipeline-parallelism`); **2** were verifier-side DNS/I/O errors (`protein-assembly`, `torch-tensor-parallelism`); **11** were compute/stream timeouts under 4–6 concurrent local Docker containers with `reasoning_effort=max`; only **6** were genuine solution/verifier failures, 4 of which were near-misses.

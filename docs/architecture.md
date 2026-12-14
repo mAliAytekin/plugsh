@@ -47,13 +47,13 @@ dev-shell-harness/
     │   └── llm.ts               # LLMService: standart mesaj formatı, sağlayıcı registry'si, model kataloğu,
     │                            #   router arayüzü, akış birleştirme, retry/timeout (HTTP yok, sağlayıcılarda)
     └── plugins/
-        ├── config-fs.ts         # ConfigService, TmpService ve SessionLog'un disk uygulaması (~/.dsh + ./.dsh, oturum klasörü)
+        ├── config-fs.ts         # ConfigService, TmpService ve SessionLog'un disk uygulaması (~/.dev-shell-harness + ./.dsh, oturum klasörü)
         ├── identity.ts          # identity.json → ctx.identity: kimlik alanları, gizli değerler, maskeleme (D-40)
         ├── memory.ts            # hafıza: memory_* araçları, indeks prompt bölümü, /memory, /remember (D-39)
         ├── watch.ts             # izleyici zamanlayıcısı: ctx.watch, /watch (D-44)
         ├── web.ts               # tek yerel web sunucusu: ctx.web (127.0.0.1 + token, D-45)
         ├── notify.ts            # bildirimler: ctx.notify (terminal, işletim sistemi, D-45)
-        ├── store.ts             # kalıcı eklenti durumu: ctx.store (~/.dsh/data/<eklenti>/, D-45)
+        ├── store.ts             # kalıcı eklenti durumu: ctx.store (~/.dev-shell-harness/data/<eklenti>/, D-45)
         ├── llm/
         │   ├── lib/
         │   │   └── openai-wire.ts   # eklenti DEĞİL: OpenAI protokolü (SSE, dönüşümler, hata eşleme) ortak kodu

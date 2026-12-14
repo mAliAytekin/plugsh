@@ -154,7 +154,7 @@ describe('UI plugins: themes, Tab autocomplete, and persistent masked history (D
     expect(stillTheme).toEqual(['nord'])
   })
 
-  test('persistent ~/.dsh/history masks secrets before writing to disk', async () => {
+  test('persistent ~/.dev-shell-harness/history masks secrets before writing to disk', async () => {
     const { ctx } = await boot()
     ctx.secrets.register('CORP_TOKEN', 'my-secret-token-777')
 

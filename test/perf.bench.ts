@@ -1,7 +1,7 @@
 /**
  * Deterministic, LLM-free harness performance benchmark (cold start, workspace
  * fingerprinting, session replay + prune, secret masking throughput, and D-80
- * parallel read-only tool batching). Uses isolated temp directories (DSH_HOME).
+ * parallel read-only tool batching). Uses isolated temp directories (DEV_SHELL_HOME).
  *
  * Usage:
  *   npm run bench:perf -- [path/to/dsh-binary]

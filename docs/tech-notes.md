@@ -31,7 +31,7 @@
 
 - `bun build src/index.ts --compile --target=bun-darwin-arm64 --outfile dist/dsh-darwin-arm64` tüm `dsh` uygulamasını (317 modül, tüm Faz 0–6 eklentileri dahil) 136 ms'de 88 MB tek dosyalık binary olarak derledi (macOS arm64, 2026-12-11).
 - 2026-12-11, Bun 1.4.5. `npm run build:all` altı binary üretti. `test/package-smoke.ts`, macOS ARM64 ile Docker’da Linux ARM64 ve x64 (glibc), x64 (musl) üzerinde sahte Ollama üzerinden dosya okudu. Derlenmiş binary, onaylı bir TypeScript eklentisini `Bun.plugin` / `builder.module` ile doğrulanan bellek içi kaynaktan yükledi. Eklentinin Node yerleşik modül importu çalıştı ve `import.meta.dir` kaynak dizinini verdi. Alpine 3.22 taban imajında musl çalışma zamanı `libstdc++.so.6` eksikliği bildirdi. Kitaplığı içeren Alpine imajında aynı test geçti.
-- **Harici `.ts` dosyası çalışma anında yüklenebiliyor:** Derlenmiş `dist/dsh-darwin-arm64` binary'si `DSH_HOME/ext/git-info.ts` harici eklentisini `await import(fileUrl)` ile sorunsuz yükledi ve canlı Ollama ile `read_file` turunu tamamladı (2026-12-11).
+- **Harici `.ts` dosyası çalışma anında yüklenebiliyor:** Derlenmiş `dist/dsh-darwin-arm64` binary'si `DSH_HOME/ext/git-info.ts` (bugünkü adıyla `DEV_SHELL_HOME`) harici eklentisini `await import(fileUrl)` ile sorunsuz yükledi ve canlı Ollama ile `read_file` turunu tamamladı (2026-12-11).
 - **Doğrulanmadı:** Harici dosya `import 'cordis'` yapabilir mi? Muhtemelen yapamaz (`examples/git-info.ts` ve `examples/grafana-watch.ts` yalnızca `ctx` üzerinden çalışır).
 - **Doğrulanmadı:** Diğer platformlar için çapraz derleme (cross-compile) sırasında Bun hedef runtime'ı ağdan indiriyor; bunun için internet gerekir.
 

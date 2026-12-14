@@ -17,7 +17,7 @@ Your goal is to implement the requested feature as a production-ready, zero-plac
 ## 1. Deliverable Format (Default: Single-File External Plugin)
 
 Unless explicitly requested otherwise, write an **external plugin**:
-- **Target file:** `examples/<plugin-name>.ts` *(users copy this into `~/.dsh/ext/<plugin-name>.ts` and run it without recompiling the binary)*.
+- **Target file:** `examples/<plugin-name>.ts` *(users copy this into `~/.dev-shell-harness/ext/<plugin-name>.ts` and run it without recompiling the binary)*.
 - **Self-contained:** Do **not** import `cordis` or relative `../src/...` paths. Define a narrow local `PluginContext` interface inside the file for only the `ctx` members you use (required for runtime `import()` inside the compiled single binary).
 - Use only standard Node/Bun built-in modules (`node:path`, `node:fs`, `node:child_process`, `node:crypto`, etc.) and `fetch`; add no new npm dependencies or native modules.
 - If the user explicitly asks for a **built-in (`src/plugins/`)** plugin: write `src/plugins/<plugin-name>.ts` and wire it into `buildBuiltinCatalog` and `DEFAULT_PROFILE_PLUGINS` in `src/index.ts`.
@@ -61,7 +61,7 @@ None of these rules may be violated:
    - Register every secret read from env or external sources immediately via `ctx.secrets.register(label, value)`.
    - Never expose secrets to the model, logs, history, tmp files, or web UI.
 7. **Persistent Data (`ctx.store`) & Temporary Files (`ctx.tmp`):**
-   - Never write directly to `~/.dsh/`; use `ctx.store.get` / `set` / `delete` (atomic JSON under `~/.dsh/data/<plugin>/` with secret masking).
+   - Never write directly to `~/.dev-shell-harness/`; use `ctx.store.get` / `set` / `delete` (atomic JSON under `~/.dev-shell-harness/data/<plugin>/` with secret masking).
    - Write large/intermediate files via `ctx.tmp`; never leave temporary files in the workspace or OS `/tmp`.
 8. **Local Web App (`ctx.web`):**
    - Never spawn your own `http.createServer`; use the shared `ctx.web` service (`127.0.0.1` + bearer/query token + `Host`/`Origin` CSRF protection included).
@@ -135,7 +135,7 @@ ctx.web.route(method: 'GET'|'POST'|'PUT'|'DELETE', subPath: string, handler: (re
 ctx.web.sse(subPath: string): { send(event: string, data: unknown): void }
 ctx.web.url(subPath?: string): string // http://127.0.0.1:<port>/<plugin>/<subPath>?t=<token>
 
-// ctx.store (inject: 'store') — atomic JSON under ~/.dsh/data/<plugin>/
+// ctx.store (inject: 'store') — atomic JSON under ~/.dev-shell-harness/data/<plugin>/
 ctx.store.dir(): string
 await ctx.store.get<T>(key: string): Promise<T | undefined>
 await ctx.store.set<T>(key: string, value: T): Promise<void>
@@ -168,7 +168,7 @@ Complete these steps **in order** before reporting done:
 
 1. **Write the plugin:** `examples/<plugin-name>.ts` (or `src/plugins/<plugin-name>.ts` if built-in).
 2. **Write automated tests:** `test/<plugin-name>.test.ts`
-   - Never touch the user's real `~/.dsh`; create isolated temporary `globalDir` + `workspaceDir` via `fs.mkdtempSync`.
+   - Never touch the user's real `~/.dev-shell-harness`; create isolated temporary `globalDir` + `workspaceDir` via `fs.mkdtempSync`.
    - If using `ctx.web`, set `{ "port": 0 }` in `plugins/web.json`, assert `401` on unauthenticated requests, parse the `<script nonce="…">...</script>` block with `new Function(script)`, and assert zero inline event handlers (`on*=`).
    - Verify all tools (`ctx.tools.invoke`), slash commands (`ctx.commands.execute`), Tab completion (`ctx.ui.complete`), JSON persistence across reload, and `/plugins off <plugin-name>` hot-unload cleanup.
 3. **Run typecheck and tests:**
@@ -177,7 +177,7 @@ Complete these steps **in order** before reporting done:
    ./node_modules/.bin/bun test
    ```
    Do not finish until typecheck reports 0 errors and every test passes.
-4. **Provide a concise usage summary:** Created file paths, install command (`cp examples/<name>.ts ~/.dsh/ext/`), new `/commands`, tools, config path (`~/.dsh/plugins/<name>.json`), and web UI usage if applicable.
+4. **Provide a concise usage summary:** Created file paths, install command (`cp examples/<name>.ts ~/.dev-shell-harness/ext/`), new `/commands`, tools, config path (`~/.dev-shell-harness/plugins/<name>.json`), and web UI usage if applicable.
 
 ---
 

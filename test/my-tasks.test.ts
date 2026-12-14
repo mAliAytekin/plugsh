@@ -21,7 +21,7 @@ describe('External plugin: my-tasks (web app + JSON store + CLI + tools)', () =>
     workspaceDir = path.join(tmpRoot, 'workspace')
     fs.mkdirSync(workspaceDir, { recursive: true })
 
-    // Install examples/my-tasks.ts into isolated DSH_HOME/ext/
+    // Install examples/my-tasks.ts into isolated DEV_SHELL_HOME/ext/
     const extDir = path.join(globalDir, 'ext')
     fs.mkdirSync(extDir, { recursive: true })
     fs.copyFileSync(

@@ -29,7 +29,7 @@ oturum (plan / build modunda çalışmaya devam eder)
  ├─ watch    zamanlayıcı servisi: kayıt, çalışma sırası, duraklatma, hata geri çekilmesi, /watch
  ├─ web      tek yerel sunucu: 127.0.0.1 + token → /grafana-watch/…  /mail-digest/…
  ├─ notify   bildirim: terminal satırı, işletim sistemi bildirimi; tekrar bastırma, sessiz saatler
- ├─ store    kalıcı durum: ~/.dsh/data/<eklenti>/
+ ├─ store    kalıcı durum: ~/.dev-shell-harness/data/<eklenti>/
  │
  ├─ grafana-watch   inject: watch, web, notify, store, identity
  └─ mail-digest     inject: watch, web, notify, store, identity, llm
@@ -109,7 +109,7 @@ Web sayfası, bildirim ve sohbet aynı veriden (`store`) beslenir.
 ## Örnek: `grafana-watch`
 
 ```jsonc
-// ~/.dsh/plugins/grafana-watch.json
+// ~/.dev-shell-harness/plugins/grafana-watch.json
 {
   "baseUrl": "https://grafana.kurum.local",
   "token": { "identity": "grafanaToken" },   // identity.json'da: secret, allow: ["grafana-watch"]

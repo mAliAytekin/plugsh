@@ -64,7 +64,7 @@ interface DbPool {
 ## Ayarlar
 
 ```jsonc
-// ~/.dsh/plugins/db.json: bağlantılar yalnızca burada tanımlanır
+// ~/.dev-shell-harness/plugins/db.json: bağlantılar yalnızca burada tanımlanır
 {
   "connections": {
     "erp-test": {
@@ -92,7 +92,7 @@ interface DbPool {
 ```
 
 ```jsonc
-// ~/.dsh/plugins/sql-analyzer.json: tüketici eklenti, yalnızca kendi ayarları
+// ~/.dev-shell-harness/plugins/sql-analyzer.json: tüketici eklenti, yalnızca kendi ayarları
 { "connection": "erp-test", "auditRules": ["no-select-star", "missing-index"] }
 ```
 

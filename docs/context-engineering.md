@@ -111,7 +111,7 @@ Kullanıcı mesajındaki kayıtlı gizli değerler girdi işlenmeden maskelenir.
 ## Oturum günlüğü (D-47)
 
 ```
-~/.dsh/sessions/<proje>-<tarih>-<id>/
+~/.dev-shell-harness/sessions/<proje>-<tarih>-<id>/
   ├── log.jsonl     # yalnızca ekleme yapılan olay günlüğü (logKeepDays: 30)
   └── tmp/          # ara çıktılar (tmpKeepDays: 7)
 ```
@@ -151,8 +151,8 @@ Görsel parçaları yalnızca eklendikleri tur boyunca gönderilir. Sonraki turl
 `memory` eklentisi kullanıcıyı ve projeyi oturumlar arasında hatırlamayı sağlar.
 
 ```
-~/.dsh/memory/                          # kullanıcı: rol, tercihler, çalışma biçimi, düzeltmeler
-~/.dsh/projects/<ad>-<hash>/memory/     # proje: kararlar, kısıtlar (repoya girmez)
+~/.dev-shell-harness/memory/                          # kullanıcı: rol, tercihler, çalışma biçimi, düzeltmeler
+~/.dev-shell-harness/projects/<ad>-<hash>/memory/     # proje: kararlar, kısıtlar (repoya girmez)
   ├── MEMORY.md     # indeks: her not için tek satır (- [başlık](dosya.md): kısa açıklama)
   └── <ad>.md       # bir not = bir dosya; frontmatter: name, description, type (user | feedback | project)
 ```

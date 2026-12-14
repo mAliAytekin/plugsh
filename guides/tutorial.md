@@ -17,10 +17,10 @@ npm run dev -- --model=qwen2.5:7b
 ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
-Gerçek `~/.dsh` klasörüne dokunmadan temiz bir deneme ortamı açmak için `DSH_HOME` kullanabilirsin:
+Gerçek `~/.dev-shell-harness` klasörüne dokunmadan temiz bir deneme ortamı açmak için `DEV_SHELL_HOME` kullanabilirsin:
 
 ```sh
-DSH_HOME=/tmp/dsh-deneme ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
+DEV_SHELL_HOME=/tmp/dsh-deneme ./dist/dsh-darwin-arm64 --model=qwen2.5:7b
 ```
 
 ### Derleme (tek dosyalık binary)
@@ -64,7 +64,7 @@ npm run build:linux-x64-musl   # Alpine / minimal OpenShift container imajları
 scp dist/dsh-linux-x64 kullanici@sunucu:~/bin/dsh
 ssh kullanici@sunucu 'chmod +x ~/bin/dsh && ~/bin/dsh --version'
 ```
-Sunucuda Node/Bun kurulu olması gerekmez. Harici eklentiler (`~/.dsh/ext/*.ts`), skill'ler ve komutlar derlenmiş binary'de de yeniden derlemeden çalışır.
+Sunucuda Node/Bun kurulu olması gerekmez. Harici eklentiler (`~/.dev-shell-harness/ext/*.ts`), skill'ler ve komutlar derlenmiş binary'de de yeniden derlemeden çalışır.
 
 ### Her yerden `dsh` komutuyla açmak (macOS)
 ```sh
@@ -80,7 +80,7 @@ Symlink kullandığın için yeniden derlediğinde `dsh` otomatik olarak yeni s�
 ## 2. Tüm Kavramlar Tablosu
 
 `dsh`'ın temel felsefesi **"Everything is a plugin"**dir. Aşağıdaki tüm genişletme noktaları iki dizinde aranır ve aynı adda olanlarda **proje klasörü globali ezer** *(proje içi `.dsh/` dosyaları ilk açılışta güvenlik onayı ister)*:
-- **Global:** `~/.dsh/` *(veya `$DSH_HOME/`)*
+- **Global:** `~/.dev-shell-harness/` *(veya `$DEV_SHELL_HOME/`)*
 - **Proje özel:** `<proje-kökü>/.dsh/`
 
 | Kavram | Kim tetikler? | Nerede tanımlanır? | CLI Komutu | Ne zaman tanımlanmalı / kullanılmalı? |
@@ -94,7 +94,7 @@ Symlink kullandığın için yeniden derlediğinde `dsh` otomatik olarak yeni s�
 | **Command** | Kullanıcı (`/ad`) | **Kodsuz:** `commands/<ad>.md`<br>**Kodlu:** eklentide `ctx.commands.register` | `/help` + `/<ad>` | Sık kullandığın iş akışlarına tek kelimelik kısayol: şablon prompt (`/pr-ozet`), alt-ajan başlatma (`/review`) veya kodlu yardımcı (`/tasks`, `/theme`, `/clear`). |
 | **Watcher (İzleyici)** | Zamanlayıcı (arka planda) | Eklentide `ctx.watch.register(...)`<br>*(örnek: `examples/grafana-watch.ts`)* | `/watch [pause\|off\|on]` | Sen sormadan periyodik kontrol + bildirim + web dashboard gereken işler (Grafana alarm, CI/CD durumu, kuyruk birikmesi). Mod değişiminden etkilenmez. |
 | **Memory** | Kullanıcı veya model (`memory_save`) | `memory.md` (global + proje) | `/memory [show\|delete]`<br>`/remember <not>` | Oturumlar arası unutulmaması gereken kısa kişisel/proje tercihleri ("testleri bun ile koş"). Gizli bilgi kabul etmez. |
-| **Identity & Secrets** | Eklentiler (`ctx.identity`, `ctx.secrets`) | **Yalnızca global:** `~/.dsh/identity.json` | `/whoami` | Kurumsal e-posta, usercode, DB şifresi, API token'ı. Değerler modele, loglara, geçmişe ve `tmp` dosyalarına sızmaz; otomatik maskelenir. |
+| **Identity & Secrets** | Eklentiler (`ctx.identity`, `ctx.secrets`) | **Yalnızca global:** `~/.dev-shell-harness/identity.json` | `/whoami` | Kurumsal e-posta, usercode, DB şifresi, API token'ı. Değerler modele, loglara, geçmişe ve `tmp` dosyalarına sızmaz; otomatik maskelenir. |
 
 ---
 
@@ -110,9 +110,9 @@ Symlink kullandığın için yeniden derlediğinde `dsh` otomatik olarak yeni s�
 
 ## 4. Klasör Yapısı
 
-### Çalışma Zamanı (`~/.dsh/` ve `<proje>/.dsh/`)
+### Çalışma Zamanı (`~/.dev-shell-harness/` ve `<proje>/.dsh/`)
 ```text
-~/.dsh/                         # Global (veya $DSH_HOME)
+~/.dev-shell-harness/           # Global (veya $DEV_SHELL_HOME)
 ├── ext/                        # Harici TypeScript/JS eklentileri (*.ts)
 │   └── my-tasks.ts
 ├── skills/                     # Skill klasörleri
@@ -160,7 +160,7 @@ CLI içinden anında oluşturup kullanabilirsin (yeniden başlatma gerekmez):
 /skills remove openshift-deploy
 ```
 
-Elle oluşturulan örnek `~/.dsh/skills/openshift-deploy/SKILL.md`:
+Elle oluşturulan örnek `~/.dev-shell-harness/skills/openshift-deploy/SKILL.md`:
 ```markdown
 ---
 name: openshift-deploy
@@ -177,7 +177,7 @@ description: OpenShift AI cluster'a güvenli deploy adımları
 ### B. Kodsuz Slash Komutu Yazma (`commands/<ad>.md`)
 
 #### 1) Şablon komut (ana konuşmaya prompt gönderir)
-Dosya: `~/.dsh/commands/pr-ozet.md` → Kullanım: `/pr-ozet main`
+Dosya: `~/.dev-shell-harness/commands/pr-ozet.md` → Kullanım: `/pr-ozet main`
 ```markdown
 ---
 description: Belirtilen dala göre PR özeti hazırlar
@@ -189,7 +189,7 @@ agent: plan
 ```
 
 #### 2) Alt-ajan başlatan komut (izole context'te çalışır)
-Dosya: `~/.dsh/commands/review.md` → Kullanım: `/review src/plugins/`
+Dosya: `~/.dev-shell-harness/commands/review.md` → Kullanım: `/review src/plugins/`
 ```markdown
 ---
 description: Reviewer alt-ajanı ile kod incelemesi yapar
@@ -202,7 +202,7 @@ subagent: reviewer
 
 ### C. Özel Agent / Alt-Ajan Tanımlama (`agents/<ad>.md`)
 
-Dosya: `~/.dsh/agents/reviewer.md`
+Dosya: `~/.dev-shell-harness/agents/reviewer.md`
 ```markdown
 ---
 description: Değişiklikleri salt-okunur inceleyen kod denetçisi
@@ -222,7 +222,7 @@ You are a strict code reviewer. Inspect files using read-only tools and report c
 
 ### D. Harici Plugin Yazma (`ext/<ad>.ts`)
 
-**Binary'yi yeniden derlemeye gerek yoktur.** Dosyayı `~/.dsh/ext/<ad>.ts` (global) veya `.dsh/ext/<ad>.ts` (proje) içine bırakman yeterlidir.
+**Binary'yi yeniden derlemeye gerek yoktur.** Dosyayı `~/.dev-shell-harness/ext/<ad>.ts` (global) veya `.dsh/ext/<ad>.ts` (proje) içine bırakman yeterlidir.
 
 #### En sade eklenti şablonu
 ```ts
@@ -264,10 +264,10 @@ export default {
 | `commands` | Yeni `/komut` ekler (`ctx.commands.register`) |
 | `ui` | Panel, renk/tema, header widget, `Tab` tamamlama, `readLine`/`confirm`/`choose` |
 | `web` | Tek paylaşılan yerel sunucu (`127.0.0.1:4545`), token koruması ve canlı SSE (`ctx.web.route`, `ctx.web.sse`, `ctx.web.url`) |
-| `store` | Eklentiye özel atomik JSON deposu (`~/.dsh/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
-| `config` | `~/.dsh/plugins/<plugin>.json` ayarını otomatik yükler/oluşturur (`ctx.config.load`, `ctx.config.save`) |
+| `store` | Eklentiye özel atomik JSON deposu (`~/.dev-shell-harness/data/<plugin>/`, `ctx.store.get`/`set`/`delete`) |
+| `config` | `~/.dev-shell-harness/plugins/<plugin>.json` ayarını otomatik yükler/oluşturur (`ctx.config.load`, `ctx.config.save`) |
 | `watch` / `notify` | Periyodik arka plan görevi ve akıllı bildirimler |
-| `identity` / `secrets` | `~/.dsh/identity.json`'dan gizli bilgi okuma ve tüm çıktılarda otomatik maskeleme |
+| `identity` / `secrets` | `~/.dev-shell-harness/identity.json`'dan gizli bilgi okuma ve tüm çıktılarda otomatik maskeleme |
 | `context` / `agents` | System prompt bölümü (`static`/`dynamic`), pipeline adımı veya agent kaydı |
 
 > **Önemli:** Tüm kayıtlar servisler içinde otomatik temizlenecek şekilde (`ctx.effect`) yapılır; `/plugins off <ad>` dediğinde eklentinin araçları, komutları, web route'ları ve zamanlayıcıları anında kapanır.
@@ -279,8 +279,8 @@ export default {
 Hazır örnek eklenti `examples/my-tasks.ts`, tek bir harici eklentiyle **Web App + SSE + JSON + CLI + AI araçları** birleşimini gösterir:
 
 ```sh
-mkdir -p ~/.dsh/ext
-cp examples/my-tasks.ts ~/.dsh/ext/my-tasks.ts
+mkdir -p ~/.dev-shell-harness/ext
+cp examples/my-tasks.ts ~/.dev-shell-harness/ext/my-tasks.ts
 ```
 
 `dsh` açıldığında:
@@ -288,7 +288,7 @@ cp examples/my-tasks.ts ~/.dsh/ext/my-tasks.ts
 - `/tasks add OpenShift deploy testi --high --tags openshift` → CLI'dan görev ekler, açık tarayıcıya SSE ile anında yansır.
 - `/tasks start T-1`, `/tasks done T-1`, `/tasks delete T-1` → durum günceller/siler (`Tab` ile ID tamamlar).
 - Sohbette modele *"yüksek öncelikli 'Log kontrolü' görevi ekle"* dediğinde `tasks_add` aracını kullanır.
-- Veriler `~/.dsh/data/my-tasks/tasks.json` dosyasına kaydedilir.
+- Veriler `~/.dev-shell-harness/data/my-tasks/tasks.json` dosyasına kaydedilir.
 - Uzak sunucuda çalıştırıyorsan SSH tüneliyle yerel tarayıcından erişebilirsin:
   ```sh
   ssh -L 4545:127.0.0.1:4545 kullanici@sunucu
@@ -298,7 +298,7 @@ cp examples/my-tasks.ts ~/.dsh/ext/my-tasks.ts
 
 ### F. MCP Sunucusu Bağlama (`plugins/mcp.json`)
 
-Kod yazmadan harici bir stdio MCP sunucusunun tüm araçlarını eklemek için `~/.dsh/plugins/mcp.json` (veya proje `.dsh/plugins/mcp.json`):
+Kod yazmadan harici bir stdio MCP sunucusunun tüm araçlarını eklemek için `~/.dev-shell-harness/plugins/mcp.json` (veya proje `.dsh/plugins/mcp.json`):
 
 ```json
 {

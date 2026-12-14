@@ -1,9 +1,9 @@
 # Ayarlar ve dosya düzeni
 
-## `.dsh` klasörleri
+## Global ve proje klasörleri
 
 ```
-~/.dsh/                      # global (DSH_HOME ortam değişkeniyle değiştirilebilir)
+~/.dev-shell-harness/        # global (DEV_SHELL_HOME ortam değişkeniyle değiştirilebilir)
 ./.dsh/                      # proje (workspace kökü)
 ├── plugins/<ad>.json        # eklenti ayarları
 ├── agents/*.md              # agent tanımları (modlar dahil)
@@ -26,7 +26,7 @@
 
 ## Birleştirme kuralları
 
-- `config.load(ad, varsayılan)` sırasıyla şunları birleştirir: **varsayılan ← `~/.dsh/plugins/<ad>.json` ← `./.dsh/plugins/<ad>.json`**. Proje dosyası **yalnızca proje güvenilirse** okunur (bir sonraki bölüm).
+- `config.load(ad, varsayılan)` sırasıyla şunları birleştirir: **varsayılan ← `~/.dev-shell-harness/plugins/<ad>.json` ← `./.dsh/plugins/<ad>.json`**. Proje dosyası **yalnızca proje güvenilirse** okunur (bir sonraki bölüm).
   - Nesneler derinlemesine (deep merge) birleştirilir.
   - Diziler birleştirilmez, sonraki gelen öncekinin **yerine geçer**.
 - İki dosya da yoksa varsayılan değerler **global** klasöre yazılır ve kullanıcıya tek satırlık bir bilgi verilir (D-04).
@@ -47,9 +47,9 @@ Bir projenin `./.dsh` klasörü **çalıştırılabilir bir yetki** taşır. Gü
 
 Bu yüzden:
 
-- **Global `~/.dsh` her zaman güvenilirdir**, çünkü kullanıcının kendi klasörüdür.
+- **Global `~/.dev-shell-harness` her zaman güvenilirdir**, çünkü kullanıcının kendi klasörüdür.
 - **Proje `./.dsh` varsayılan olarak güvenilmezdir.** Güvenilmeyen bir projede proje klasörünün **tamamı yok sayılır**: ayarlar, agent'lar, komutlar, skill'ler ve `ext` dosyaları. Yalnızca `AGENTS.md` okunur, çünkü o sadece modelin göreceği bir metindir.
-- **İlk çalıştırmada sorulur.** Proje kökünde `./.dsh` varsa, `ui` yüklendikten hemen sonra şu soru gösterilir: "Bu projede `.dsh` var: N ayar dosyası, M eklenti, K agent/komut. Güveniyor musun? [E]vet / [h]ayır / [b]u oturumluk". Cevap `~/.dsh/trust.json` dosyasına proje yoluyla birlikte kaydedilir.
+- **İlk çalıştırmada sorulur.** Proje kökünde `./.dsh` varsa, `ui` yüklendikten hemen sonra şu soru gösterilir: "Bu projede `.dsh` var: N ayar dosyası, M eklenti, K agent/komut. Güveniyor musun? [E]vet / [h]ayır / [b]u oturumluk". Cevap `~/.dev-shell-harness/trust.json` dosyasına proje yoluyla birlikte kaydedilir.
 - **`ext` dosyaları ayrıca hash'lenir.** Güvenilen bir projede bile `ext/*.ts` dosyalarının hash'i `trust.json`'a yazılır. Dosya değişirse ya da yeni bir dosya eklenirse, o dosya için tekrar sorulur.
 - **Oturum sırasında yeniden yükleme (D-68).** Ayarlar ve harici eklenti giriş dosyaları her okumada onaylı hash ile karşılaştırılır. Değişen dosya yeni onaya kadar atlanır. Eklenti yükleyicisi doğrulanmış kaynak metnini çalıştırır.
 - **Proje ayar dosyaları hash'lenir (D-57).** Güven, projeye tam ve süresiz güven anlamına gelmez. Güvenilen projede `.dsh/plugins/*.json` dosyalarının **tamamının** hash'i `trust.json`'a yazılır. Biri değişir ya da yeni bir dosya eklenirse açılışta fark gösterilerek tekrar sorulur; onaylanmazsa o dosya yok sayılır (yalnızca global ayar kullanılır). Liste tutulmadığı için ileride yazılacak eklentilerin ayarları da kendiliğinden kapsamdadır.
@@ -251,7 +251,7 @@ Proje kapsamındaki `llm.json` ve `session.json` güven denetiminden sonra uygul
 
 ### `identity.json` (D-40)
 
-Yalnızca global `~/.dsh/plugins/identity.json` okunur; proje dosyası güvenilen projede bile yok sayılır. Bu dosyayı kullanıcı kendisi yazar.
+Yalnızca global `~/.dev-shell-harness/plugins/identity.json` okunur; proje dosyası güvenilen projede bile yok sayılır. Bu dosyayı kullanıcı kendisi yazar.
 
 ```jsonc
 {
@@ -313,7 +313,7 @@ Bağlantılar yalnızca `db.json`'da tanımlanır; tüketici eklentilerin ayar d
 
 - `theme`: aktif tema adı (`default`, veya `ui-themes` / harici tema eklentilerinin kaydettiği herhangi bir tema).
 - `colors`: aktif temanın tekil renk rollerini (`accent`, `border`, `prompt`, `muted`, `info`, `success`, `warn`, `error`, `diffAdd`, `diffDel`, `diffHunk`, `planBadge`, `buildBadge`, `barFill`, `barEmpty`) HEX koduyla (`#7aa2f7` vb.) ezmek için isteğe bağlı tablo.
-- `historySize`: `~/.dsh/history` dosyasında saklanacak en fazla girdi satırı sayısı (`0` ile kapatılabilir).
+- `historySize`: `~/.dev-shell-harness/history` dosyasında saklanacak en fazla girdi satırı sayısı (`0` ile kapatılabilir).
 
 ### `context.json`, `truncate.json`, `prune.json`, `compact-summary.json`
 
@@ -337,6 +337,6 @@ dsh -p "mesaj"              tek seferlik, etkileşimsiz; çıktı stdout'a yazı
 
 | Değişken | Anlamı |
 |---|---|
-| `DSH_HOME` | Global klasörün yeri (varsayılan `~/.dsh`) |
+| `DEV_SHELL_HOME` | Global klasörün yeri (varsayılan `~/.dev-shell-harness`) |
 | `<apiKeyEnv>` | Uç nokta ayarında adı verilen API anahtarı, örneğin `BIFROST_API_KEY` |
 | `NO_COLOR` | Renkleri kapatır |
