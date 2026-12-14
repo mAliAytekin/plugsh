@@ -23,6 +23,7 @@ export const DEFAULT_PERMISSIONS_CONFIG: PermissionsConfig = {
     'shell:rm -rf /*',
     'shell:git push --force*',
     'read_file:*/.ssh/*',
+    'read_file:*/.dev-shell-harness/plugins/identity.json',
     'read_file:*/.dsh/plugins/identity.json',
     'shell:*identity.json*',
   ],

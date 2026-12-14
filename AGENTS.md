@@ -33,7 +33,7 @@ If you spot a contradiction between documents, `docs/decisions.md` takes precede
 3. **No placeholders.** Never leave `// TODO`, stub implementations, or half-finished work in code. Out-of-scope items go into the roadmap's "Sonra" (Later) section.
 4. **Update docs together.** When an API changes, update `plugin-api.md`; when behavior changes, update the corresponding doc in the same step.
 5. **Record what you verify.** When you verify a library behavior empirically, record what was verified, how it was verified, and the date in `docs/tech-notes.md`. Never mark assumptions as verified.
-6. **Never touch the user's files.** Even tests must never touch the user's real `~/.dsh` directory; always use temporary directories and `DSH_HOME`.
+6. **Never touch the user's files.** Even tests must never touch the user's real `~/.dev-shell-harness` directory; always use temporary directories and `DEV_SHELL_HOME`.
 
 ## Architectural Rules (Non-Negotiable)
 
@@ -66,7 +66,7 @@ If you spot a contradiction between documents, `docs/decisions.md` takes precede
 Bun is not installed globally; it is a project npm `devDependency` (`node_modules/.bin/bun`).
 
 ```sh
-DSH_HOME=<temp-dir> npm run dev -- [args]            # run in development mode
+DEV_SHELL_HOME=<temp-dir> npm run dev -- [args]      # run in development mode
 npm test                                             # run tests (bun test)
 npm run typecheck                                    # typecheck (tsc --noEmit)
 npm run build:darwin-arm64                           # single target; build:all builds all six targets

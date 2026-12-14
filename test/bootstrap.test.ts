@@ -121,11 +121,11 @@ describe('CLI & Bootstrap (Faz 0)', () => {
     expect(statuses.find((s) => s.name === 'good-plugin')?.state).toBe('active')
   })
 
-  test('CLI subprocess runs with isolated DSH_HOME', () => {
+  test('CLI subprocess runs with isolated DEV_SHELL_HOME', () => {
     const proc = Bun.spawnSync(
       [process.execPath, path.resolve('src/index.ts'), '--help'],
       {
-        env: { ...process.env, DSH_HOME: globalDir },
+        env: { ...process.env, DEV_SHELL_HOME: globalDir },
         stdout: 'pipe',
         stderr: 'pipe',
       },

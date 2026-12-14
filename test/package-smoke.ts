@@ -53,7 +53,7 @@ export default {
     { type: 'text', chunks: ['Tamam.'] },
   )
   const child = Bun.spawn([executable, '--cwd', workspace, '--profile=review', '-p', 'check.txt oku'], {
-    env: { ...process.env, DSH_HOME: globalDir }, stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
+    env: { ...process.env, DEV_SHELL_HOME: globalDir }, stdout: 'pipe', stderr: 'pipe', timeout: 30_000,
   })
   const [code, stdout, stderr] = await Promise.all([
     child.exited, new Response(child.stdout).text(), new Response(child.stderr).text(),

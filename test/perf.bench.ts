@@ -108,7 +108,7 @@ try {
         mock.enqueue({ type: 'text', chunks: ['pong'] })
         const t0 = performance.now()
         const proc = Bun.spawn([binPath, '--cwd', ws, '--yes', '-p', 'ping'], {
-          env: { ...process.env, DSH_HOME: globalDir },
+          env: { ...process.env, DEV_SHELL_HOME: globalDir },
           stdout: 'pipe',
           stderr: 'pipe',
           timeout: 15_000,

@@ -3,7 +3,10 @@
 [English](README.md) · **Türkçe**
 
 **"Everything is a plugin."**  
-TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile geliştirilmiş, tek dosyalık binary olarak paketlenebilen çapraz platform (macOS / Linux / Windows) CLI kodlama ajanı.
+**DeepSeek Harness**'ın eklenti tabanlı Cordis mimarisinden esinlenerek sıfırdan geliştirilmiş, terminal odaklı kişisel bir CLI kodlama ajanı (harness). TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile çalışır ve macOS / Linux / Windows için tek dosyalık binary olarak paketlenir.
+
+> [!NOTE]
+> `dev-shell-harness` global verilerini `~/.dev-shell-harness` altında saklar (`DEV_SHELL_HOME` ile değiştirilebilir); böylece DeepSeek Harness (`~/.dsh` / `DSH_HOME`) ile aynı makinede çakışmadan birlikte çalışır.
 
 ## Özellikler
 
@@ -14,7 +17,7 @@ TypeScript + Bun üzerinde **Cordis v4** (`4.0.0-rc.15`) mikro-çekirdeği ile g
   - Kod somut model adı bilmez; `needs` / `prefer` / `require` bildirir. Akış öncesi hatalarda otomatik yedek modele geçer; `require: ['local']` ile hassas verinin harici buluta çıkmasını engeller.
 - **Context Engineering Pipeline:** `prompt` (static/dynamic + prompt cache koruması), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
 - **Ajan döngüsü korumaları:** Tur defteri ve tur kancaları (`ctx.agent.registerTurnHook`); `loop-guard` kanıtlanmış özdeş tekrarları not eder ve üçüncüsünü çalıştırmaz, `completion-gate` kaynak kod değişip kontrol çalıştırılmadan bitirilmek istendiğinde bir kez hatırlatır, salt-okunur araçlar paralel çalışır, araç hataları bir sonraki adımı söyler. İsteğe bağlı: takılmada model yükseltme ve otomatik inceleme (`explorer`, `reviewer`, `test-investigator` alt-ajanları).
-- **Dayanıklı Oturum Günlüğü:** `~/.dsh/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `dsh --resume [id]` ile kaldığı yerden devam.
+- **Dayanıklı Oturum Günlüğü:** `~/.dev-shell-harness/sessions/<id>/log.jsonl` append-only günlük, kesintiden sonra `dsh --resume [id]` ile kaldığı yerden devam.
 - **Alt-Ajanlar, Kalıcı Hafıza ve Görsel Köprüsü:** Paralel `task` alt-ajanları, oturumlar arası `memory` notları, vision desteklemeyen modeller için görsel köprüsü ve `look_at_image`.
 - **Genişletilebilirlik:**
   - Kodsuz içerik: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`
@@ -44,10 +47,10 @@ npm run dev -- -p "src/core altındaki dosyaları özetle"
 npm run dev -- --resume
 ```
 
-Gerçek `~/.dsh` klasörünüze dokunmadan denemek için `DSH_HOME` kullanabilirsiniz:
+Gerçek `~/.dev-shell-harness` klasörünüze dokunmadan denemek için `DEV_SHELL_HOME` kullanabilirsiniz:
 
 ```sh
-DSH_HOME=/tmp/dsh-test npm run dev
+DEV_SHELL_HOME=/tmp/dsh-test npm run dev
 ```
 
 ## Tek Dosyalık Binary Derleme
@@ -75,9 +78,9 @@ chmod +x dsh-darwin-arm64
 # xattr -d com.apple.quarantine ./dsh-darwin-arm64
 ```
 
-İlk açılışta `dsh`, `~/.dsh/plugins/*.json` varsayılan ayar dosyalarını otomatik oluşturur:
+İlk açılışta `dsh`, `~/.dev-shell-harness/plugins/*.json` varsayılan ayar dosyalarını otomatik oluşturur:
 - **Yerel Ollama (sıfır ayar):** Ollama `http://127.0.0.1:11434` üzerinde çalışıyorsa `dsh` modelleri otomatik keşfeder ve hemen kullanıma hazır olur.
-- **Bulut / OpenAI uyumlu API'ler** (DeepSeek, OpenRouter, vLLM, Bifrost vb.): API anahtarını ortam değişkeni olarak verin (örn. `export OPENROUTER_API_KEY=...` veya `DEEPSEEK_API_KEY=...`) ve uç noktayı `~/.dsh/plugins/openrouter.json` veya `openai-compat.json` (ve `router.json`) içine yazın — ya da `dsh` içinde `/dashboard` açıp tarayıcıdan düzenleyin.
+- **Bulut / OpenAI uyumlu API'ler** (DeepSeek, OpenRouter, vLLM, Bifrost vb.): API anahtarını ortam değişkeni olarak verin (örn. `export OPENROUTER_API_KEY=...` veya `DEEPSEEK_API_KEY=...`) ve uç noktayı `~/.dev-shell-harness/plugins/openrouter.json` veya `openai-compat.json` (ve `router.json`) içine yazın — ya da `dsh` içinde `/dashboard` açıp tarayıcıdan düzenleyin.
 
 ## Temel Slash Komutları
 
@@ -102,7 +105,7 @@ chmod +x dsh-darwin-arm64
 
 ## Harici Eklenti Yazmak (`.dsh/ext/*.ts`)
 
-Binary'yi yeniden derlemeden `~/.dsh/ext/` (global) veya `./.dsh/ext/` (proje, hash onaylı) altına bir `.ts` dosyası bırakarak yeni araç, komut, widget, prompt bölümü veya izleyici ekleyebilirsiniz:
+Binary'yi yeniden derlemeden `~/.dev-shell-harness/ext/` (global) veya `./.dsh/ext/` (proje, hash onaylı) altına bir `.ts` dosyası bırakarak yeni araç, komut, widget, prompt bölümü veya izleyici ekleyebilirsiniz:
 
 ```ts
 export default {
@@ -132,9 +135,9 @@ Hazır örnekler:
 
 ## Dizin Yapısı ve Yapılandırma Kaynakları
 
-Tüm global (`~/.dsh` veya `$DSH_HOME`) ve proje (`.dsh/`) dizin yolları tek merkezde, [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`) içinde belirlenir; diğer tüm eklentiler yolları `ctx.config.paths` üzerinden alır:
+Tüm global (`~/.dev-shell-harness` veya `$DEV_SHELL_HOME`) ve proje (`.dsh/`) dizin yolları tek merkezde, [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`) içinde belirlenir; diğer tüm eklentiler yolları `ctx.config.paths` üzerinden alır:
 
-- **Global dizin önceliği:** `options.globalDir` → `process.env.DSH_HOME` → `~/.dsh`
+- **Global dizin önceliği:** `options.globalDir` → `process.env.DEV_SHELL_HOME` → `~/.dev-shell-harness`
 - **Proje dizini:** `<workspace>/.dsh` *(yalnızca proje güven onayı verildikten sonra aktif olur; aynı addaki ayar ve içeriklerde proje globali ezer)*
 
 | Alt dizin / dosya | Kod kaynağı | Ne zaman oluşur? |
@@ -143,7 +146,7 @@ Tüm global (`~/.dsh` veya `$DSH_HOME`) ve proje (`.dsh/`) dizin yolları tek me
 | `sessions/` · `tmp/` · `trust.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) | Oturum başladığında ve proje güven onayı kaydedildiğinde |
 | `data/<eklenti>/*.json` | [`src/plugins/store.ts`](src/plugins/store.ts) | Bir eklenti `ctx.store` ile veri kaydettiğinde |
 | `history` | [`src/plugins/ui.ts`](src/plugins/ui.ts) | Etkileşimli REPL'de komut girildiğinde (gizli değerler maskelenerek) |
-| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dsh/AGENTS.md` + proje `AGENTS.md` (`CLAUDE.md`) elle veya Dashboard → **AGENTS.md** sekmesinden kaydedildiğinde |
+| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dev-shell-harness/AGENTS.md` + proje `AGENTS.md` (`CLAUDE.md`) elle veya Dashboard → **AGENTS.md** sekmesinden kaydedildiğinde |
 | `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | `/skills new\|add`, Dashboard veya dosya ekleme ile |
 | `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | `/remember` kullanıldığında ve global kimlik dosyası oluşturulduğunda |
 

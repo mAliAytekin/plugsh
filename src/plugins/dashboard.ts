@@ -630,7 +630,7 @@ function renderDashboardHtml(): string {
       );
 
       const pathsBody = [
-        'Global DSH_HOME: ' + overview.paths.global,
+        'Global DEV_SHELL_HOME: ' + overview.paths.global,
         'Workspace: ' + overview.paths.workspace,
         'Proje .dsh/: ' + (overview.paths.project ? (overview.paths.project + ' (güvenilir)') : 'Yok veya güvenilmiyor'),
       ].join('\\n');
@@ -730,7 +730,7 @@ function renderDashboardHtml(): string {
 
       const nameInput = el('input', { type: 'text', placeholder: 'Yeni ad (örn. my-item)' });
       const scopeSel = el('select');
-      scopeSel.appendChild(el('option', { value: 'global', text: 'global (~/.dsh)' }));
+      scopeSel.appendChild(el('option', { value: 'global', text: 'global (~/.dev-shell-harness)' }));
       if (overview.paths.project) {
         scopeSel.appendChild(el('option', { value: 'project', text: 'project (.dsh)' }));
       }
@@ -973,7 +973,7 @@ function renderDashboardHtml(): string {
       };
 
       const globalTemplate = [
-        '# dsh Global Talimatları (~/.dsh/AGENTS.md)',
+        '# dsh Global Talimatları (~/.dev-shell-harness/AGENTS.md)',
         '',
         'Bu dosya dsh\\'ı çalıştırdığın tüm projelerde system prompt\\'a otomatik eklenir.',
         '',
@@ -1037,7 +1037,7 @@ function renderDashboardHtml(): string {
       root.appendChild(
         buildCard(
           'global',
-          'Global dsh Talimatları (~/.dsh/AGENTS.md)',
+          'Global dsh Talimatları (~/.dev-shell-harness/AGENTS.md)',
           'Tüm projelerde dsh\\'ın genel davranışını yönetir. Kaydedildiğinde bir sonraki turda otomatik devreye girer.',
           data.global,
           globalTemplate,

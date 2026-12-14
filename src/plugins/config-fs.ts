@@ -166,12 +166,12 @@ export class ConfigFsService extends ConfigService {
 
   constructor(ctx: Context, options: ConfigFsOptions = {}) {
     super(ctx)
-    const envHome = process.env.DSH_HOME
+    const envHome = process.env.DEV_SHELL_HOME
     this.globalDir = options.globalDir
       ? path.resolve(expandHome(options.globalDir))
       : envHome
         ? path.resolve(expandHome(envHome))
-        : path.join(os.homedir(), '.dsh')
+        : path.join(os.homedir(), '.dev-shell-harness')
     this.workspaceDir = path.resolve(expandHome(options.workspace ?? process.cwd()))
     this.projectDshDir = path.join(this.workspaceDir, '.dsh')
     this.onInfo = options.onInfo ?? ((msg) => process.stderr.write(`${msg}\n`))

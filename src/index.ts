@@ -274,7 +274,7 @@ export function formatHelp(): string {
     '  -v, --version               Sürüm bilgisini gösterir',
     '',
     'Ortam değişkenleri:',
-    '  DSH_HOME                    Global ayar klasörü (varsayılan: ~/.dsh)',
+    '  DEV_SHELL_HOME              Global ayar klasörü (varsayılan: ~/.dev-shell-harness)',
     '  NO_COLOR                    Renkli çıktıyı kapatır',
   ].join('\n')
 }

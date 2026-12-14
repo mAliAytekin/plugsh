@@ -3,7 +3,10 @@
 **English** · [Türkçe](tr_README.md)
 
 **"Everything is a plugin."**  
-A cross-platform (macOS / Linux / Windows) CLI coding agent built on TypeScript + Bun with the **Cordis v4** (`4.0.0-rc.15`) micro-kernel, compilable into a single standalone binary.
+A personal, terminal-first CLI coding agent (harness) inspired by the plugin-based Cordis architecture of **DeepSeek Harness**, built from scratch with TypeScript + Bun on **Cordis v4** (`4.0.0-rc.15`) and compilable into a single standalone cross-platform binary (macOS / Linux / Windows).
+
+> [!NOTE]
+> `dev-shell-harness` stores its global state in `~/.dev-shell-harness` (overridable via `DEV_SHELL_HOME`), so it coexists cleanly alongside DeepSeek Harness (`~/.dsh` / `DSH_HOME`) without config collisions.
 
 ## Features
 
@@ -14,7 +17,7 @@ A cross-platform (macOS / Linux / Windows) CLI coding agent built on TypeScript 
   - Code never hardcodes concrete model names; it declares `needs` / `prefer` / `require`. Falls back automatically on pre-stream errors; `require: ['local']` keeps sensitive data from leaving local providers.
 - **Context Engineering Pipeline:** `prompt` (static/dynamic + KV prompt cache preservation), `tool-result` (`secret-masker` → `truncate` + `ctx.tmp`), `prepare` (`prune`, `state-injector`, `vision`, `task-state`), `overflow` (`compact-summary` + `/compact undo`).
 - **Agent Loop Guards:** Turn ledger and turn hooks (`ctx.agent.registerTurnHook`); `loop-guard` annotates proven identical repeats, skips the third call, and breaks consecutive skip loops (`D-88`); `completion-gate` nudges once when source code changed without a passing check (`D-78`); read-only tools execute in parallel (`D-80`); actionable English tool errors guide the next step (`D-75`). Optional: stuck-turn model escalation and automated code review (`explorer`, `reviewer`, `test-investigator` subagents).
-- **Durable Session Log:** Append-only `~/.dsh/sessions/<id>/log.jsonl` with synchronous `tool-start` / `tool-end` writes and crash recovery via `dsh --resume [id]`.
+- **Durable Session Log:** Append-only `~/.dev-shell-harness/sessions/<id>/log.jsonl` with synchronous `tool-start` / `tool-end` writes and crash recovery via `dsh --resume [id]`.
 - **Subagents, Persistent Memory & Vision Bridge:** Parallel `task` subagents, cross-session `memory` notes, and a vision bridge (`look_at_image`) for non-vision models.
 - **Extensibility:**
   - Code-free markdown extensions: `.dsh/agents/*.md`, `.dsh/commands/*.md`, `.dsh/skills/*/SKILL.md`
@@ -44,10 +47,10 @@ npm run dev -- -p "Summarize the files under src/core"
 npm run dev -- --resume
 ```
 
-Use `DSH_HOME` to test cleanly without touching your real `~/.dsh` directory:
+Use `DEV_SHELL_HOME` to test cleanly without touching your real `~/.dev-shell-harness` directory:
 
 ```sh
-DSH_HOME=/tmp/dsh-test npm run dev
+DEV_SHELL_HOME=/tmp/dsh-test npm run dev
 ```
 
 ## Single-Binary Compilation
@@ -75,9 +78,9 @@ chmod +x dsh-darwin-arm64
 # xattr -d com.apple.quarantine ./dsh-darwin-arm64
 ```
 
-On first launch, `dsh` automatically creates default config files under `~/.dsh/plugins/*.json`:
+On first launch, `dsh` automatically creates default config files under `~/.dev-shell-harness/plugins/*.json`:
 - **Local Ollama (zero config):** If Ollama is running on `http://127.0.0.1:11434`, `dsh` discovers models automatically and is ready immediately.
-- **Cloud / OpenAI-compatible APIs** (DeepSeek, OpenRouter, vLLM, Bifrost, etc.): Export your API key as an environment variable (e.g., `export OPENROUTER_API_KEY=...` or `DEEPSEEK_API_KEY=...`) and configure the endpoint in `~/.dsh/plugins/openrouter.json` or `openai-compat.json` (plus `router.json`) — or edit them directly in the browser via `/dashboard`.
+- **Cloud / OpenAI-compatible APIs** (DeepSeek, OpenRouter, vLLM, Bifrost, etc.): Export your API key as an environment variable (e.g., `export OPENROUTER_API_KEY=...` or `DEEPSEEK_API_KEY=...`) and configure the endpoint in `~/.dev-shell-harness/plugins/openrouter.json` or `openai-compat.json` (plus `router.json`) — or edit them directly in the browser via `/dashboard`.
 
 ## Core Slash Commands
 
@@ -102,7 +105,7 @@ On first launch, `dsh` automatically creates default config files under `~/.dsh/
 
 ## Writing an External Plugin (`.dsh/ext/*.ts`)
 
-Drop a `.ts` file into `~/.dsh/ext/` (global) or `./.dsh/ext/` (project, SHA-256 hash-approved) to add tools, commands, widgets, prompt sections, or watchers without recompiling the binary:
+Drop a `.ts` file into `~/.dev-shell-harness/ext/` (global) or `./.dsh/ext/` (project, SHA-256 hash-approved) to add tools, commands, widgets, prompt sections, or watchers without recompiling the binary:
 
 ```ts
 export default {
@@ -132,9 +135,9 @@ Ready-made examples:
 
 ## Directory Layout & Configuration Sources
 
-All global (`~/.dsh` or `$DSH_HOME`) and project (`.dsh/`) paths are resolved in one place: [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`). All other plugins read paths via `ctx.config.paths`:
+All global (`~/.dev-shell-harness` or `$DEV_SHELL_HOME`) and project (`.dsh/`) paths are resolved in one place: [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) (`ConfigFsService`). All other plugins read paths via `ctx.config.paths`:
 
-- **Global directory precedence:** `options.globalDir` → `process.env.DSH_HOME` → `~/.dsh`
+- **Global directory precedence:** `options.globalDir` → `process.env.DEV_SHELL_HOME` → `~/.dev-shell-harness`
 - **Project directory:** `<workspace>/.dsh` *(active only after project trust approval; project files override global definitions with the same name)*
 
 | Subdirectory / File | Source Module | When It Is Created |
@@ -143,7 +146,7 @@ All global (`~/.dsh` or `$DSH_HOME`) and project (`.dsh/`) paths are resolved in
 | `sessions/` · `tmp/` · `trust.json` | [`src/plugins/config-fs.ts`](src/plugins/config-fs.ts) | On session start and when project trust is recorded |
 | `data/<plugin>/*.json` | [`src/plugins/store.ts`](src/plugins/store.ts) | When a plugin persists data via `ctx.store` |
 | `history` | [`src/plugins/ui.ts`](src/plugins/ui.ts) | When commands are entered in the interactive REPL (secrets masked) |
-| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dsh/AGENTS.md` + project `AGENTS.md` (`CLAUDE.md`) edited manually or via Dashboard → **AGENTS.md** |
+| `AGENTS.md` | [`src/plugins/context/instructions.ts`](src/plugins/context/instructions.ts) · [`src/plugins/dashboard.ts`](src/plugins/dashboard.ts) | Global `~/.dev-shell-harness/AGENTS.md` + project `AGENTS.md` (`CLAUDE.md`) edited manually or via Dashboard → **AGENTS.md** |
 | `skills/` · `commands/` · `agents/` · `ext/` | [`src/plugins/loaders/`](src/plugins/loaders/) | Via `/skills new\|add`, Dashboard, or adding files directly |
 | `memory.md` · `identity.json` | [`src/plugins/memory.ts`](src/plugins/memory.ts) · [`src/plugins/identity.ts`](src/plugins/identity.ts) | When `/remember` is used or the global identity file is created |
 

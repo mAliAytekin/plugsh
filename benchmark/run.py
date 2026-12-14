@@ -167,7 +167,7 @@ def setup(agent, case, space, api, pi, opencode, dsh_binary,
     (space / 'tmp').mkdir()
     config = space / 'config'
     if agent == 'dsh':
-        env['DSH_HOME'] = str(config)
+        env['DEV_SHELL_HOME'] = str(config)
         endpoint = {'baseUrl': api, 'discover': False}
         if is_local:
             endpoint['localModels'] = [model]

@@ -439,7 +439,7 @@ class DshAgent(BaseInstalledAgent):
         resume_flag = "--resume " if self._resume else ""
 
         env = {
-            "DSH_HOME": "/installed-agent/dsh-home",
+            "DEV_SHELL_HOME": "/installed-agent/dsh-home",
             "DSH_RELAY_TOKEN": self._relay.relay_token,
             "NO_COLOR": "1",
             "TERM": "dumb",
