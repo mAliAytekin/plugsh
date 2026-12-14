@@ -1,7 +1,7 @@
 @AGENTS.md
 
-## Claude Code'a özel
+## Claude Code Specific
 
-- Proje kuralları yukarıda içe aktarılan `AGENTS.md`'dedir. Bir kural eklenecek ya da değiştirilecekse **`AGENTS.md` düzenlenir**; Codex de aynı dosyayı okuduğu için kurallar bu dosyaya kopyalanmaz.
-- Kütüphane davranışını denemek için yazılan geçici betikler proje klasörüne değil, oturumun scratchpad dizinine yazılır.
-- Uzun ya da çok adımlı işlerde roadmap'teki faz maddeleri görev listesi olarak kullanılır.
+- Project rules live in `AGENTS.md` imported above. When adding or modifying a rule, **edit `AGENTS.md`**; Codex reads the same file, so do not duplicate rules here.
+- Temporary scripts written to test library behavior go into the session scratchpad directory, not the project workspace.
+- For long or multi-step tasks, use the phase items from `docs/roadmap.md` as the task list.

@@ -64,6 +64,21 @@ npm run build:all             # Tüm hedefleri derler
 
 Alpine x64 üzerinde musl binary’si sistemde `libstdc++` gerektirir. Platformunuzun binary’sini dosya okuma ve harici eklenti yükleme testiyle doğrulamak için `npm run smoke:binary -- <binary-yolu>` çalıştırabilirsiniz. Test geçici bir çalışma alanı ve yerel sahte Ollama sunucusu kullanır.
 
+### İlk Açılış ve LLM Kurulumu (Hazır Binary)
+
+**GitHub Releases** üzerinden indirilen hazır binary'ler için **Node.js veya Bun kurulu olması gerekmez**:
+
+```sh
+chmod +x dsh-darwin-arm64
+./dsh-darwin-arm64
+# macOS (tarayıcıdan indirilen imzasız binary için ilk seferde gerekirse):
+# xattr -d com.apple.quarantine ./dsh-darwin-arm64
+```
+
+İlk açılışta `dsh`, `~/.dsh/plugins/*.json` varsayılan ayar dosyalarını otomatik oluşturur:
+- **Yerel Ollama (sıfır ayar):** Ollama `http://127.0.0.1:11434` üzerinde çalışıyorsa `dsh` modelleri otomatik keşfeder ve hemen kullanıma hazır olur.
+- **Bulut / OpenAI uyumlu API'ler** (DeepSeek, OpenRouter, vLLM, Bifrost vb.): API anahtarını ortam değişkeni olarak verin (örn. `export OPENROUTER_API_KEY=...` veya `DEEPSEEK_API_KEY=...`) ve uç noktayı `~/.dsh/plugins/openrouter.json` veya `openai-compat.json` (ve `router.json`) içine yazın — ya da `dsh` içinde `/dashboard` açıp tarayıcıdan düzenleyin.
+
 ## Temel Slash Komutları
 
 | Komut | Açıklama |

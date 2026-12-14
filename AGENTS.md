@@ -1,81 +1,81 @@
 # AGENTS.md: dev-shell-harness (`dsh`)
 
-Bu dosya, bu repoda çalışan kodlama ajanları (Codex, Claude Code ve diğerleri) için ortak talimattır. `CLAUDE.md` bu dosyayı içe aktarır. **Kurallar yalnızca burada tutulur.**
+This file contains the shared instructions for coding agents working in this repository (Codex, Claude Code, and others). `CLAUDE.md` imports this file. **Rules live only here.**
 
-## Proje
+## Project
 
-`dsh`, kişisel kullanım için eklenti tabanlı bir CLI kodlama ajanıdır (harness). Özellikleri:
-- TypeScript ve Bun ile yazılır, Cordis v4 mikro-çekirdeği üzerine kuruludur.
-- `bun build --compile` ile tek dosyalık bir binary olarak paketlenir.
-- Linux, macOS ve Windows'ta çalışır.
-- Felsefesi: **"Everything is a plugin."**
+`dsh` is a plugin-based CLI coding agent (harness) for personal use. Key properties:
+- Written in TypeScript and Bun, built on the Cordis v4 micro-kernel.
+- Packaged as a single-file binary with `bun build --compile`.
+- Runs on Linux, macOS, and Windows.
+- Philosophy: **"Everything is a plugin."**
 
-## Önce oku
+## Read First
 
-1. `prompt.md`: ana spec
-2. `docs/README.md`: belge indeksi ve okuma sırası
-3. `docs/architecture.md` ve `docs/concepts.md`
-4. O an üzerinde çalışılan fazla ilgili belgeler: `harness.md`, `context-engineering.md`, `llm.md`, `plugin-api.md`, `config.md`, `tech-notes.md`
+1. `prompt.md`: main specification
+2. `docs/README.md`: documentation index and reading order
+3. `docs/architecture.md` and `docs/concepts.md`
+4. Documents relevant to the active phase: `harness.md`, `context-engineering.md`, `llm.md`, `plugin-api.md`, `config.md`, `tech-notes.md`
 
-`guides/project_definition.md` aynı mimarinin İngilizce özetidir; kural içermez.
+`guides/project_definition.md` is an English architectural summary of the same design; it contains no rules.
 
-Belgeler arasında bir çelişki görürsen `docs/decisions.md` geçerlidir. Çelişkiyi kullanıcıya da bildir.
+If you spot a contradiction between documents, `docs/decisions.md` takes precedence. Report the contradiction to the user as well.
 
-## Mevcut durum
+## Current Status
 
-- Faz 0–6 uygulandı. Faz 7'nin (ajan döngüsü verimliliği, D-75–D-84) kodu ve testleri tamam; gerçek yerel modelle tekrarlı ölçüm bekliyor. Açık kalan elle doğrulamalar (gerçek Bifrost, macOS x64 ve Windows duman testleri, işletim sistemi bildirimleri) ve sonraki işler roadmap'te.
-- İlerleme yalnızca `docs/roadmap.md`'de takip edilir.
+- Phases 0–6 are implemented. Phase 7 (agent loop efficiency, D-75–D-84) plus follow-up harness improvements (D-85–D-90) are implemented and tested; remaining manual verifications (real Bifrost, macOS x64 and Windows smoke tests, OS notifications) and future items are tracked in the roadmap.
+- Progress is tracked exclusively in `docs/roadmap.md`.
 
-## Çalışma kuralları
+## Working Rules
 
-1. **Fazlara göre çalış.** İş `docs/roadmap.md`'deki sırayla yapılır. Bir fazın kabul kriterleri geçmeden sonrakine geçilmez. Biten maddeler roadmap'te `[x]` olarak işaretlenir.
-2. **Önce karar, sonra kod.** Belgelerde karşılığı olmayan bir tasarım kararı gerekiyorsa önce `docs/decisions.md`'ye eklenir; emin olunamıyorsa kullanıcıya sorulur. "Açık sorular" bölümündeki varsayılanlar kullanılabilir, ama kullanıldıkları not edilir.
-3. **Placeholder yok.** Kodda `// TODO`, sahte uygulama ya da yarım iş bırakılmaz. Kapsam dışı kalanlar roadmap'in "Sonra" bölümüne yazılır.
-4. **Belgeleri birlikte güncelle.** API değişirse `plugin-api.md`, davranış değişirse ilgili belge aynı adımda güncellenir.
-5. **Doğruladığını kaydet.** Bir kütüphane davranışını denemeyle doğruladıysan `docs/tech-notes.md`'ye ne doğrulandığını, nasıl doğrulandığını ve tarihi yaz. Tahmini bilgiyi "doğrulandı" diye yazma.
-6. **Kullanıcının dosyalarına dokunma.** Testler bile kullanıcının gerçek `~/.dsh` klasörünü kullanmaz; geçici dizin ve `DSH_HOME` ile çalışır.
+1. **Work by phase.** Follow the order in `docs/roadmap.md`. Do not advance to the next phase until the current phase's acceptance criteria pass. Mark completed items `[x]` in the roadmap.
+2. **Decide first, code second.** If a design decision is not covered by the docs, record it in `docs/decisions.md` first; ask the user if unsure. Defaults in the "Açık sorular" (Open Questions) section may be used, but note that they were used.
+3. **No placeholders.** Never leave `// TODO`, stub implementations, or half-finished work in code. Out-of-scope items go into the roadmap's "Sonra" (Later) section.
+4. **Update docs together.** When an API changes, update `plugin-api.md`; when behavior changes, update the corresponding doc in the same step.
+5. **Record what you verify.** When you verify a library behavior empirically, record what was verified, how it was verified, and the date in `docs/tech-notes.md`. Never mark assumptions as verified.
+6. **Never touch the user's files.** Even tests must never touch the user's real `~/.dsh` directory; always use temporary directories and `DSH_HOME`.
 
-## Mimari kurallar (ihlal edilmez)
+## Architectural Rules (Non-Negotiable)
 
-- **`src/core/` izole kalır.** Burada yalnızca tipler, arayüzler ve registry'ler bulunur; LLM tarafında da sadece aracı katman. `node:fs`, `node:child_process`, `fetch`/HTTP, terminal I/O ya da ajan döngüsü bu klasöre girmez.
-- **Kod somut model adı bilmez.** LLM isteklerinde `needs`/`prefer` bildirilir; modeli router seçer (`docs/llm.md`).
-- **Eklentilerin tüm kayıtları otomatik temizlenmeli.** Araç, komut, agent, widget, prompt bölümü ve pipeline adımı kayıtları servis içinde `this.ctx.effect(...)` ile yapılır. Böylece eklenti kapatılınca hepsi kendiliğinden düşer. Eklentinin kendi açtığı kaynaklar (zamanlayıcı, süreç, izleyici) da `ctx.effect` ile açılır.
-- **Terminal girdisinin tek sahibi `ui` servisidir.** Hiçbir eklenti `process.stdin` okumaz; girdi için `ctx.ui.readLine`, `choose` ve `confirm` kullanılır.
-- **Ayarlar** yalnızca `ctx.config.load(ad, varsayılan)` ile okunur. API anahtarları eklenti ayar dosyalarına yazılmaz; dosyada sadece ortam değişkeninin adı (`apiKeyEnv`) tutulur.
-- **Kimlik ve gizli bilgiler** (e-posta, usercode, şifre, token) yalnızca global `identity.json`'da durur ve yalnızca `ctx.identity` ile okunur. Gizli değerler modele, geçmişe, loglara ve tmp dosyalarına girmez (D-40). Gizli bir değer gören her eklenti (API anahtarı okuyan sağlayıcılar dahil) onu `ctx.secrets.register` ile kaydeder (D-52).
-- **Periyodik işler** için eklenti kendi zamanlayıcısını açmaz; `ctx.watch.register` kullanır (D-44). Yerel web sayfası açan eklentiler kendi sunucusunu değil `ctx.web`'i kullanır (D-45).
-- **Ara çıktılar** `ctx.tmp` ile oturum klasörüne yazılır. Eklentiler projeye ya da işletim sisteminin geçici dizinine dosya bırakmaz (D-41).
-- **Çapraz platform:**
-  - Yollar her zaman `node:path` ile işlenir.
-  - Shell seçimi ve süreç sonlandırma `docs/tech-notes.md`'deki kurallara göre yapılır.
-  - İzin desenleri karşılaştırılırken yollar `/` ile normalize edilir.
-- **Cordis:** `ctx.plugin` yerine `ctx.use` kullanılır. Cordis'in private alanlarına (`_state` gibi) dokunulmaz; durum takibi için `internal/status` event'i kullanılır.
-- **Geçmiş yalnızca `ctx.context`'in metotlarıyla değişir** (`history` salt-okunurdur) ve her değişiklik oturum günlüğüne yazılır (D-47). Araç çağrısının başlangıcı, araç çalışmadan önce günlüğe girer.
-- **Hatalar modele döner.** Araç hataları exception olarak döngüyü kırmaz; `isError: true` işaretli bir araç sonucu olarak modele gider. Hata metni bir sonraki adımı söyler (D-75).
-- **Harness mesajları işaretlidir.** Harness'in modele yazdığı `user` mesajları `origin: 'harness'` taşır. Geçmişte tur başlangıcı arayan kod `isTurnStart` (`src/core/messages.ts`) kullanır (D-76). Ajan döngüsüne davranış ekleyen eklentiler döngüyü değiştirmez, `ctx.agent.registerTurnHook` kullanır.
+- **`src/core/` stays isolated.** It contains only types, interfaces, and in-memory registries; on the LLM side, only the mediation layer. `node:fs`, `node:child_process`, `fetch`/HTTP, terminal I/O, and the agent loop never enter this directory.
+- **Code never knows concrete model names.** LLM requests declare `needs`/`prefer`; the router selects the model (`docs/llm.md`).
+- **All plugin registrations must clean up automatically.** Registrations for tools, commands, agents, widgets, prompt sections, and pipeline steps are made via `this.ctx.effect(...)` inside the service so disabling a plugin drops them automatically. Resources opened by a plugin itself (timers, processes, watchers) must also be registered with `ctx.effect`.
+- **The `ui` service is the sole owner of terminal input.** No plugin reads `process.stdin`; use `ctx.ui.readLine`, `choose`, and `confirm`.
+- **Configuration** is read exclusively via `ctx.config.load(name, defaults)`. Never write API keys into plugin config files; store only the environment variable name (`apiKeyEnv`).
+- **Identity and secrets** (email, usercode, password, token) live only in global `identity.json` and are read only via `ctx.identity`. Secret values never enter the model, history, logs, or tmp files (D-40). Any plugin that sees a secret value (including providers reading API keys) registers it with `ctx.secrets.register` (D-52).
+- **Periodic jobs** must not open their own timers; use `ctx.watch.register` (D-44). Plugins serving local web pages must not open their own HTTP servers; use `ctx.web` (D-45).
+- **Intermediate outputs** are written to the session directory via `ctx.tmp`. Plugins never leave files in the project workspace or OS temp directory (D-41).
+- **Cross-platform:**
+  - Always handle paths with `node:path`.
+  - Follow `docs/tech-notes.md` for shell selection and process termination.
+  - Normalize paths with `/` when matching permission patterns.
+- **Cordis:** Use `ctx.use` instead of `ctx.plugin`. Never touch Cordis private fields (such as `_state`); use the `internal/status` event to track status.
+- **History mutates only through `ctx.context` methods** (`history` is read-only) and every change is written to the session log (D-47). A tool call's start entry is logged before the tool runs.
+- **Errors return to the model.** Tool errors do not crash the loop as exceptions; they return to the model as a tool result with `isError: true`. Error text states the concrete next step (D-75).
+- **Harness messages are tagged.** `user` messages written by the harness carry `origin: 'harness'`. Code looking for turn boundaries in history uses `isTurnStart` (`src/core/messages.ts`) (D-76). Plugins adding behavior to the agent loop do not modify the loop; they use `ctx.agent.registerTurnHook`.
 
-## Kod stili
+## Code Style
 
-- TypeScript `strict`, ES modülleri. `any` yalnızca cordis tiplerinin yetmediği sınırlarda kullanılır, ve nedeni bir yorumla açıklanır.
-- **Dil:** Kod içindeki yorumlar İngilizce ve kısa. Kullanıcıya görünen metinler (UI, hata mesajları, araç sonucunun `display` alanı) Türkçe. Modele giden metinler (system prompt, araç açıklamaları, araç sonucunun `content` alanı, harness mesajları) İngilizce, ama modele "kullanıcının dilinde cevap ver" talimatı verilir (D-75).
-- Bağımlılık eklemeden önce düşün: her paket tek dosyalık binary'ye girer. Native modül eklenmez.
-- Dosya ve eklenti adları kebab-case, araç adları snake_case.
+- TypeScript `strict`, ES modules. Use `any` only at boundaries where Cordis types are insufficient, and explain why in a comment.
+- **Language:** Inline code comments are short and in English. User-facing text (UI, error messages, `ToolResult.display`) is in Turkish. Model-facing text (system prompt, tool descriptions, `ToolResult.content`, harness messages) is in English, with instructions to respond in the user's language (D-75).
+- Think before adding dependencies: every package is bundled into the single-file binary. Do not add native modules.
+- File and plugin names use `kebab-case`; tool names use `snake_case`.
 
-## Komutlar
+## Commands
 
-Bun sistemde kurulu değil; npm devDependency olarak projede (`node_modules/.bin/bun`).
+Bun is not installed globally; it is a project npm `devDependency` (`node_modules/.bin/bun`).
 
 ```sh
-DSH_HOME=<geçici-dizin> npm run dev -- [argümanlar]   # geliştirme modunda çalıştır
-npm test                                             # testler (bun test)
-npm run typecheck                                    # tip kontrolü (tsc --noEmit)
-npm run build:darwin-arm64                           # tek hedef; build:all altı hedefi derler
-npm run smoke:binary -- dist/dsh-darwin-arm64        # derlenmiş binary için duman testi
+DSH_HOME=<temp-dir> npm run dev -- [args]            # run in development mode
+npm test                                             # run tests (bun test)
+npm run typecheck                                    # typecheck (tsc --noEmit)
+npm run build:darwin-arm64                           # single target; build:all builds all six targets
+npm run smoke:binary -- dist/dsh-darwin-arm64        # smoke test for compiled binary
 ```
 
-## Test
+## Testing
 
-- Ajan davranışı gerçek bir LLM ile değil, `test/mock-llm.ts` içindeki senaryolu sahte OpenAI sunucusuyla test edilir.
-- Her fazın kabul kriterleri test olarak yazılır. Testle doğrulanamayanlar (Ctrl+C, Windows'ta çalıştırma) roadmap'te "elle doğrulanacak" diye işaretlenir.
-- Bir işi "bitti" diye raporlamadan önce tip kontrolü ve testler çalıştırılır. Başarısız olan bir şey varsa çıktısıyla birlikte söylenir.
-- `ctx.web` kullanan eklentilerin testlerinde `web.json`'a `{ "port": 0 }` yazılır. Token'sız isteğin `401` aldığı, sayfadaki `<script nonce="…">` bloğunun `new Function(...)` ile ayrıştığı, sayfada satır içi olay işleyicisi bulunmadığı (D-74) ve `/plugins off <ad>` sonrasında yolların düştüğü sınanır.
+- Agent behavior is tested against the scripted mock OpenAI server in `test/mock-llm.ts`, not a live LLM.
+- Every phase's acceptance criteria are written as tests. Items that cannot be automated (Ctrl+C, running on Windows) are marked for manual verification in the roadmap.
+- Run typecheck and tests before reporting a task as done. If anything fails, report it along with its output.
+- Tests for plugins using `ctx.web` set `{ "port": 0 }` in `web.json`, and verify that unauthenticated requests receive `401`, the page's `<script nonce="…">` block parses cleanly with `new Function(...)`, no inline event handlers exist on the page (D-74), and routes drop after `/plugins off <name>`.

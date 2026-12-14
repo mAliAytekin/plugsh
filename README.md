@@ -64,6 +64,21 @@ npm run build:all             # Build all six targets
 
 The Alpine x64 musl binary requires `libstdc++` on the host. Verify a compiled binary with a file-read and external-plugin smoke test via `npm run smoke:binary -- <binary-path>` (runs in an isolated temporary workspace with a local mock Ollama server).
 
+### First-Run & LLM Setup (Prebuilt Binary)
+
+Prebuilt binaries from **GitHub Releases** require **no Node.js or Bun installation**:
+
+```sh
+chmod +x dsh-darwin-arm64
+./dsh-darwin-arm64
+# macOS (if Gatekeeper blocks an unsigned downloaded binary):
+# xattr -d com.apple.quarantine ./dsh-darwin-arm64
+```
+
+On first launch, `dsh` automatically creates default config files under `~/.dsh/plugins/*.json`:
+- **Local Ollama (zero config):** If Ollama is running on `http://127.0.0.1:11434`, `dsh` discovers models automatically and is ready immediately.
+- **Cloud / OpenAI-compatible APIs** (DeepSeek, OpenRouter, vLLM, Bifrost, etc.): Export your API key as an environment variable (e.g., `export OPENROUTER_API_KEY=...` or `DEEPSEEK_API_KEY=...`) and configure the endpoint in `~/.dsh/plugins/openrouter.json` or `openai-compat.json` (plus `router.json`) — or edit them directly in the browser via `/dashboard`.
+
 ## Core Slash Commands
 
 | Command | Description |
