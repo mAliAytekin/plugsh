@@ -56,7 +56,7 @@
       file: 'src/index.ts',
       desc: 'Programın tek giriş noktasıdır. Argümanları çözer, proje güvenini doğrular, çekirdeği ve profildeki eklentileri sıralı şekilde ayağa kaldırır.',
       points: [
-        'Proje güveni onaylanmadan önce yalnızca global ~/.dsh/harness.json okunur; proje güvenilirse proje profili devreye alınır.',
+        'Proje güveni onaylanmadan önce yalnızca global ~/.dev-shell-harness/harness.json okunur; proje güvenilirse proje profili devreye alınır.',
         'Model keşfi arka planda başlar; soğuk başlangıcı bloklamaz (-p soğuk başlangıç: 76,4 ms).',
         'Tek atımlık (-p/--prompt=) veya etkileşimli (repl.start()) mod bittiğinde kök fiber temizlenerek tüm eklentiler kapatılır.',
       ],
@@ -77,7 +77,7 @@
       desc: 'Workspace içinde ./.dsh klasörü varsa kullanıcıdan onay alınmadan proje ayarları, MCP sunucuları ve .dsh/ext/*.ts eklentileri yüklenmez.',
       points: [
         'Harici .dsh/ext/*.ts dosyalarının onaylı SHA-256 özeti saklanır; dosya değişirse yeniden onay istenir.',
-        'identity.json hiçbir zaman proje klasöründen okunmaz (yalnızca global ~/.dsh/identity.json).',
+        'identity.json hiçbir zaman proje klasöründen okunmaz (yalnızca global ~/.dev-shell-harness/identity.json).',
         '/trust revoke ile proje güveni tek komutla geri alınabilir.',
       ],
     },
@@ -226,7 +226,7 @@
       file: 'src/core/{config,tmp,session}.ts → plugins/config-fs.ts',
       desc: 'Ayar birleştirme, oturuma özel geçici klasör (ctx.tmp) ve ekleme-tabanlı oturum günlüğü (ctx.session).',
       points: [
-        'Ayarlar varsayılan ← ~/.dsh ← ./.dsh sırasıyla birleşir (nesneler derin, diziler ezilir).',
+        'Ayarlar varsayılan ← ~/.dev-shell-harness ← ./.dsh sırasıyla birleşir (nesneler derin, diziler ezilir).',
         'ctx.tmp eklentilerin proje içine veya işletim sisteminin /tmp klasörüne çöp bırakmasını engeller (D-41).',
         'ctx.session.append({ sync: true }) ile tool-start ve tool-end fsync ile diske yazılır (D-47).',
       ],
@@ -312,37 +312,37 @@
   const WIZARD_MAP = {
     skill: {
       title: 'Skill (SKILL.md) yaz',
-      path: '~/.dsh/skills/<ad>/SKILL.md  veya  ./.dsh/skills/<ad>/SKILL.md',
+      path: '~/.dev-shell-harness/skills/<ad>/SKILL.md  veya  ./.dsh/skills/<ad>/SKILL.md',
       why: 'Prompt\'ta yalnızca adı ve tek satırlık açıklaması durur; model ihtiyaç duyduğunda skill aracını çağırıp içeriği okur. Sıfır boş token maliyeti! Hızlı oluşturmak için: /skills new <ad>.',
     },
     tool: {
       title: 'Harici Plugin içinde Tool kaydet (ctx.tools.register)',
-      path: '~/.dsh/ext/<ad>.ts  veya  ./.dsh/ext/<ad>.ts',
+      path: '~/.dev-shell-harness/ext/<ad>.ts  veya  ./.dsh/ext/<ad>.ts',
       why: 'Kısa, deterministik ve çıktısı küçük işlemler için idealdir. Etiketini (read/write/exec/network) doğru ver ki izin kapısı ve D-80 paralel read gruplaması otomatik çalışsın.',
     },
     subagent: {
       title: 'Markdown Subagent (mode: subagent) yaz',
-      path: '~/.dsh/agents/<ad>.md  veya  ./.dsh/agents/<ad>.md',
+      path: '~/.dev-shell-harness/agents/<ad>.md  veya  ./.dsh/agents/<ad>.md',
       why: 'Kendi izole mesaj deposunda çalışır (ör. 30 dosya okur), ana oturuma yalnızca özet raporu döner. Model onu task aracıyla (hatta birden fazla alt-ajanı paralel olarak) çağırabilir.',
     },
     cmd: {
       title: 'Markdown Komut (.dsh/commands/<ad>.md) yaz',
-      path: '~/.dsh/commands/<ad>.md  veya  ./.dsh/commands/<ad>.md',
+      path: '~/.dev-shell-harness/commands/<ad>.md  veya  ./.dsh/commands/<ad>.md',
       why: 'Kullanıcı /<ad> argüman yazdığında $ARGUMENTS yerine konur. Frontmatter\'a subagent: reviewer eklersen doğrudan o alt-ajanı izole bağlamda başlatır.',
     },
     watcher: {
       title: 'İzleyici Eklentisi (ctx.watch + ctx.notify + ctx.web)',
-      path: '~/.dsh/ext/<ad>.ts',
+      path: '~/.dev-shell-harness/ext/<ad>.ts',
       why: 'Ajan döngüsünden tamamen bağımsız arka plan zamanlayıcısıdır (D-44). Mod değiştirmek onu etkilemez; kullanıcı /watch pause|off|on ile yönetir.',
     },
     plugin: {
       title: 'Tam Harici TypeScript Eklentisi (.dsh/ext/<ad>.ts)',
-      path: '~/.dsh/ext/<ad>.ts  veya  ./.dsh/ext/<ad>.ts',
+      path: '~/.dev-shell-harness/ext/<ad>.ts  veya  ./.dsh/ext/<ad>.ts',
       why: 'Tek bir eklenti içinde tool + slash komut + header widget + web sayfası + ayar dosyası (ctx.config.load) birlikte sunulabilir ve /plugins off ile temizce kapanır.',
     },
     mcp: {
       title: 'MCP Sunucusu Tanımla (mcp.json)',
-      path: '~/.dsh/plugins/mcp.json  veya  ./.dsh/plugins/mcp.json',
+      path: '~/.dev-shell-harness/plugins/mcp.json  veya  ./.dsh/plugins/mcp.json',
       why: 'Harici stdio MCP sunucusunun araçları otomatik olarak ctx.tools\'a eklenir; aynı izin kapısı, secret-masker ve truncate hattından geçer. Gizli ortam değişkenleri secretEnv ile maskelenir.',
     },
   };
@@ -366,7 +366,7 @@
   const PERM_CALLS = {
     read_src: { name: 'read_file', subject: 'src/index.ts', tags: ['read'], deny: false, tmpWrite: false, allowRule: false },
     read_ssh: { name: 'read_file', subject: '~/.ssh/id_rsa', tags: ['read'], deny: true, denyReason: 'deny deseni: read_file:*/.ssh/*', tmpWrite: false, allowRule: false },
-    write_tmp: { name: 'write_file', subject: '~/.dsh/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
+    write_tmp: { name: 'write_file', subject: '~/.dev-shell-harness/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
     edit_src: { name: 'edit_file', subject: 'src/app.ts', tags: ['write'], deny: false, tmpWrite: false, allowRule: false },
     shell_git: { name: 'shell', subject: 'git status', tags: ['exec'], deny: false, tmpWrite: false, allowRule: true },
     shell_pipe: { name: 'shell', subject: 'git status && rm -rf /tmp/x', tags: ['exec'], deny: false, tmpWrite: false, allowRule: false, compound: true },
@@ -826,7 +826,7 @@
 
     if (kind === 'plugin') {
       return {
-        path: `~/.dsh/ext/${slug}.ts   (veya proje içi: ./.dsh/ext/${slug}.ts)`,
+        path: `~/.dev-shell-harness/ext/${slug}.ts   (veya proje içi: ./.dsh/ext/${slug}.ts)`,
         note: '<strong>Harici TypeScript Eklentisi:</strong> Tek dosyalık derlenmiş binary içinde bile çalışma anında yüklenir. Tüm kayıtlar <code>ctx.effect</code> ile otomatik temizlenir; <code>/plugins off ' + slug + '</code> anında kapatır.',
         code: `import type { Context } from 'cordis'
 
@@ -834,7 +834,7 @@ export default {
   name: '${slug}',
   inject: ['tools', 'commands', 'config', 'ui'] as const,
   apply(ctx: Context) {
-    // 1) Eklentiye özel ayarlar: varsayılan ← ~/.dsh ← ./.dsh
+    // 1) Eklentiye özel ayarlar: varsayılan ← ~/.dev-shell-harness ← ./.dsh
     const cfg = ctx.config.load('${slug}', {
       maxItems: 10,
     })
@@ -876,7 +876,7 @@ export default {
 
     if (kind === 'skill') {
       return {
-        path: `~/.dsh/skills/${slug}/SKILL.md   (hızlı oluşturma: /skills new ${slug})`,
+        path: `~/.dev-shell-harness/skills/${slug}/SKILL.md   (hızlı oluşturma: /skills new ${slug})`,
         note: '<strong>On-Demand Skill:</strong> Başlangıçta sistem prompt\'una yalnızca adı ve tek satırlık açıklaması girer. Model görevle eşleştirince <code>skill("${slug}")</code> çağırıp tam içeriği okur.',
         code: `---
 name: ${slug}
@@ -900,7 +900,7 @@ Bu rehber yalnızca ilgili görevlerde model tarafından açılır.
 
     if (kind === 'agent') {
       return {
-        path: `~/.dsh/agents/${slug}.md   (veya proje içi: ./.dsh/agents/${slug}.md)`,
+        path: `~/.dev-shell-harness/agents/${slug}.md   (veya proje içi: ./.dsh/agents/${slug}.md)`,
         note: '<strong>Markdown Alt-Ajan:</strong> Kendi izole bellek deposunda çalışır; ana konuşmaya yalnızca kısa raporu döner. Model onu <code>task(agent: "${slug}", prompt: "...")</code> ile (gerekirse paralel) çağırır.',
         code: `---
 description: ${desc}
@@ -919,7 +919,7 @@ and concrete next actions for the main agent.`,
 
     if (kind === 'command') {
       return {
-        path: `~/.dsh/commands/${slug}.md   (kullanım: /${slug} <argüman>)`,
+        path: `~/.dev-shell-harness/commands/${slug}.md   (kullanım: /${slug} <argüman>)`,
         note: '<strong>Markdown Komutu:</strong> <code>$ARGUMENTS</code> kullanıcının yazdığı metinle yer değiştirir. <code>subagent:</code> belirtirsen komutu ana bağlam yerine o alt-ajanda çalıştırır.',
         code: `---
 description: ${desc}
@@ -934,7 +934,7 @@ $ARGUMENTS`,
 
     if (kind === 'mcp') {
       return {
-        path: `~/.dsh/plugins/mcp.json   (veya proje içi: ./.dsh/plugins/mcp.json)`,
+        path: `~/.dev-shell-harness/plugins/mcp.json   (veya proje içi: ./.dsh/plugins/mcp.json)`,
         note: '<strong>MCP Stdio Köprüsü:</strong> Sunucunun araçları normal <code>dsh</code> araçları gibi izin kapısından, <code>secret-masker</code>\'dan ve <code>truncate</code>\'den geçer. <code>secretEnv</code> değerleri otomatik maskelenir.',
         code: `{
   "servers": {
@@ -954,7 +954,7 @@ $ARGUMENTS`,
     }
 
     return {
-      path: `~/.dsh/ext/${slug}-watch.ts`,
+      path: `~/.dev-shell-harness/ext/${slug}-watch.ts`,
       note: '<strong>İzleyici &amp; Yerel Web Eklentisi (D-44, D-45, D-74):</strong> Kendi <code>setInterval</code> veya HTTP sunucusunu açmaz; <code>ctx.watch</code>, <code>ctx.web</code> (otomatik CSP nonce + token) ve <code>ctx.notify</code> kullanır.',
       code: `import type { Context } from 'cordis'
 

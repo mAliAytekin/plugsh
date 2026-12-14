@@ -1,6 +1,7 @@
 import { Context } from 'cordis'
 import { AgentRegistry } from './core/agents.ts'
 import { CommandRegistry } from './core/commands.ts'
+import { I18nService, normalizeLocale } from './core/i18n.ts'
 import { LLMService } from './core/llm.ts'
 import { PluginManager } from './core/plugins.ts'
 import type { PluginCatalogEntry } from './core/plugins.ts'
@@ -16,6 +17,7 @@ import type { TrustPromptHandlers } from './plugins/config-fs.ts'
 import { ContextService } from './plugins/context-manager.ts'
 import type { ResumeReport } from './plugins/context-manager.ts'
 import { dashboardPlugin } from './plugins/dashboard.ts'
+import { createI18nPlugin } from './plugins/i18n.ts'
 import { compactSummaryPlugin } from './plugins/context/compact-summary.ts'
 import { envInfoPlugin } from './plugins/context/env-info.ts'
 import { instructionsPlugin } from './plugins/context/instructions.ts'
@@ -52,6 +54,7 @@ import { WebService } from './plugins/web.ts'
 export const VERSION = '0.1.0'
 
 const DEFAULT_PROFILE_PLUGINS = [
+  'i18n',
   'context-manager',
   'identity',
   'ollama',
@@ -110,6 +113,7 @@ export interface CliArgs {
   profile?: string
   mode?: string
   model?: string
+  lang?: string
   cwd?: string
   prompt?: string
   yes: boolean
@@ -197,6 +201,18 @@ export function parseArgs(argv: string[]): ParseArgsResult {
       continue
     }
 
+    if (token.startsWith('--lang=')) {
+      args.lang = token.slice('--lang='.length)
+      continue
+    }
+    if (token === '--lang') {
+      const taken = takeValue(token, i)
+      if (!taken) return { ok: false, error: '--lang bir değer gerektirir' }
+      args.lang = taken.value
+      i = taken.nextIdx
+      continue
+    }
+
     if (token.startsWith('--cwd=')) {
       args.cwd = token.slice('--cwd='.length)
       continue
@@ -254,7 +270,34 @@ export function parseArgs(argv: string[]): ParseArgsResult {
   return { ok: true, args }
 }
 
-export function formatHelp(): string {
+export function formatHelp(lang?: string): string {
+  const active = normalizeLocale(lang ?? process.env.DEV_SHELL_LANG ?? 'tr')
+  if (active === 'en') {
+    return [
+      `dsh v${VERSION} — plugin-based CLI coding agent`,
+      '',
+      'Usage:',
+      '  dsh [message]               Start an interactive session',
+      '  dsh -p "message"            Run a single non-interactive prompt',
+      '',
+      'Options:',
+      '  --profile=<name>            Profile to load (default: default)',
+      '  --mode=<name>               Initial mode (e.g., plan, build)',
+      '  --model=<id>                Pin a model (id from router.json)',
+      '  --lang=<code>               Interface language (e.g., en, tr)',
+      '  --cwd=<path>                Workspace root directory',
+      '  --yes, -y                   Auto-approve permission prompts (except deny)',
+      '  --resume [id]               Resume a previous session',
+      '  -p, --prompt <message>      Send a single-shot prompt',
+      '  -h, --help                  Show this help text',
+      '  -v, --version               Show version info',
+      '',
+      'Environment variables:',
+      '  DEV_SHELL_HOME              Global config directory (default: ~/.dev-shell-harness)',
+      '  DEV_SHELL_LANG              Default interface language (e.g., en, tr)',
+      '  NO_COLOR                    Disable colored output',
+    ].join('\n')
+  }
   return [
     `dsh v${VERSION} — eklenti tabanlı CLI kodlama ajanı`,
     '',
@@ -266,6 +309,7 @@ export function formatHelp(): string {
     '  --profile=<ad>              Kullanılacak profil (varsayılan: default)',
     '  --mode=<ad>                 Başlangıç modu (ör. plan, build)',
     '  --model=<id>                Modeli sabitle (router.json içindeki id)',
+    '  --lang=<kod>                Arayüz dili (ör. tr, en)',
     '  --cwd=<yol>                 Workspace kök dizini',
     '  --yes, -y                   İzin sorularını otomatik onayla (deny hariç)',
     '  --resume [id]               Önceki oturuma devam et',
@@ -275,6 +319,7 @@ export function formatHelp(): string {
     '',
     'Ortam değişkenleri:',
     '  DEV_SHELL_HOME              Global ayar klasörü (varsayılan: ~/.dev-shell-harness)',
+    '  DEV_SHELL_LANG              Varsayılan arayüz dili (ör. tr, en)',
     '  NO_COLOR                    Renkli çıktıyı kapatır',
   ].join('\n')
 }
@@ -312,6 +357,7 @@ export class UnknownProfileError extends Error {
 
 export function buildBuiltinCatalog(args: CliArgs): PluginCatalogEntry[] {
   return [
+    { name: 'i18n', component: createI18nPlugin({ cliLocale: args.lang }), source: 'builtin' },
     { name: 'context-manager', component: ContextService, required: true, source: 'builtin' },
     { name: 'identity', component: IdentityService, source: 'builtin' },
     { name: 'ollama', component: ollamaPlugin, source: 'builtin' },
@@ -370,8 +416,9 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
   const stderr = options.stderr ?? ((line) => process.stderr.write(`${line}\n`))
   const oneShot = options.args.prompt !== undefined
 
-  // 1. Core secrets registry first so session/tmp/config-fs can mask immediately
+  // 1. Core secrets & i18n registries first
   await ctx.use(SecretRegistry)
+  await ctx.use(I18nService)
 
   // 2. Disk-backed config, session log & session tmp services
   await ctx.use(ConfigFsService, {
@@ -587,7 +634,7 @@ export async function runCli(
 
   const { args } = parsed
   if (args.help) {
-    stdout(formatHelp())
+    stdout(formatHelp(args.lang))
     return 0
   }
   if (args.version) {

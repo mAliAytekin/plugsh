@@ -224,6 +224,21 @@ list(): { name: string; state: 'active' | 'failed' | 'disabled'; required: boole
 enable(name: string): Promise<void>;  disable(name: string): Promise<void>
 ```
 
+### `ctx.i18n` (D-91)
+
+```ts
+readonly locale: string
+registerLocale(code: string, messages: Record<string, string>, meta?: { label?: string }): Disposable
+hasLocale(code: string): boolean
+listLocales(): { code: string; label: string; keys: number }[]
+setLocale(code: string): boolean
+t(key: string, vars?: Record<string, string | number>): string
+```
+
+- Salt bellekte çalışır (`src/core/i18n.ts`), disk erişimi yoktur.
+- `registerLocale` `this.ctx.effect` kullanır; harici bir dil paketi eklentisi (`/plugins off`) kapatıldığında sözlüğü otomatik düşer ve aktif dil o ise varsayılan dile dönülür.
+- Yerleşik `i18n` eklentisi `tr` ve `en` sözlüklerini kaydeder, `plugins/i18n.json` (`--lang` / `DEV_SHELL_LANG` öncelikli) ayarını okur ve `/lang [kod [--save] | list]` komutunu sunar.
+
 ## Eklenti servisleri
 
 ### `ctx.ui`

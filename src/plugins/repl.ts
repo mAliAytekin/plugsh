@@ -16,6 +16,7 @@ export class ReplService extends Service {
     'config',
     'session',
     'tmp',
+    'i18n',
   ]
 
   private readonly ownCtx: Context
@@ -100,7 +101,7 @@ export class ReplService extends Service {
         }
         try {
           ctx.agents.setActive(target)
-          ctx.ui.success(`mod: ${target}`)
+          ctx.ui.success(ctx.i18n ? ctx.i18n.t('repl.mode.switched', { mode: target }) : `mod: ${target}`)
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
           ctx.ui.error(msg)

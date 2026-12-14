@@ -290,5 +290,6 @@ declare module 'cordis' {
     'repl:before-prompt'(): Awaitable<void>
     'watch:report'(id: string, report: WatchReport): void
     'notify:sent'(n: Notification): void
+    'i18n:changed'(locale: string, prev: string): void
   }
 }

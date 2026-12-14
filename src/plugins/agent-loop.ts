@@ -164,7 +164,7 @@ function firstLine(text: string): string {
 }
 
 export class AgentService extends Service {
-  static inject = ['config', 'llm', 'tools', 'agents', 'context', 'ui', 'session', 'tmp', 'secrets']
+  static inject = ['config', 'llm', 'tools', 'agents', 'context', 'ui', 'session', 'tmp', 'secrets', 'i18n']
 
   readonly cfg: AgentConfig
   private readonly ownCtx: Context
@@ -426,7 +426,9 @@ export class AgentService extends Service {
 
   async retry(): Promise<RunResult> {
     if (!this.lastUserInput) {
-      this.ownCtx.ui.warn('Yeniden denenecek önceki kullanıcı mesajı yok.')
+      this.ownCtx.ui.warn(
+        this.ownCtx.i18n?.t('agent.no_prev_msg') ?? 'Yeniden denenecek önceki kullanıcı mesajı yok.',
+      )
       return { text: '', steps: 0, stopped: 'error', error: 'Önceki mesaj yok' }
     }
     return await this.send(this.lastUserInput)
@@ -478,7 +480,9 @@ export class AgentService extends Service {
       return true
     })
 
-    ctx.ui.info(`▸ ${ctx.ui.c.bold.magenta(name)} başlatıldı`)
+    ctx.ui.info(
+      `▸ ${ctx.ui.c.bold.magenta(name)} ${ctx.i18n ? ctx.i18n.t('agent.subagent.started', { name: '' }).trim() : 'başlatıldı'}`,
+    )
 
     const res = await this.runLoop({
       agent: name,
@@ -493,11 +497,19 @@ export class AgentService extends Service {
     if (res.stopped === 'done' && res.text.trim().length > 0) {
       const preview =
         res.text.length > 400 ? `${res.text.slice(0, 400)}…` : res.text
-      ctx.ui.panel(`Alt-ajan raporu: ${name}`, preview, { color: 'green' })
+      ctx.ui.panel(
+        ctx.i18n ? ctx.i18n.t('agent.subagent.report', { name }) : `Alt-ajan raporu: ${name}`,
+        preview,
+        { color: 'green' },
+      )
     } else if (res.stopped === 'aborted') {
-      ctx.ui.warn(`[${name}] iptal edildi`)
+      ctx.ui.warn(ctx.i18n ? ctx.i18n.t('agent.subagent.aborted', { name }) : `[${name}] iptal edildi`)
     } else if (res.stopped === 'error') {
-      ctx.ui.error(`[${name}] hata: ${res.error ?? 'bilinmeyen hata'}`)
+      ctx.ui.error(
+        ctx.i18n
+          ? ctx.i18n.t('agent.subagent.error', { name, error: res.error ?? 'unknown' })
+          : `[${name}] hata: ${res.error ?? 'bilinmeyen hata'}`,
+      )
     }
 
     return res
@@ -1198,7 +1210,11 @@ export class AgentService extends Service {
     }
 
     if (opts.output === 'stream') {
-      ctx.ui.warn(`Maksimum adım sınırına (${maxSteps}) ulaşıldı.`)
+      ctx.ui.warn(
+        ctx.i18n
+          ? ctx.i18n.t('agent.max_steps', { maxSteps })
+          : `Maksimum adım sınırına (${maxSteps}) ulaşıldı.`,
+      )
     }
     return finish({ text: lastText, steps, stopped: 'max_steps' })
   }

@@ -318,7 +318,7 @@
               <select id="permCall">
                 <option value="read_src">read_file: src/index.ts [read]</option>
                 <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
-                <option value="write_tmp">write_file: ~/.dsh/sessions/.../tmp/a.py [write]</option>
+                <option value="write_tmp">write_file: ~/.dev-shell-harness/sessions/.../tmp/a.py [write]</option>
                 <option value="edit_src">edit_file: src/app.ts [write]</option>
                 <option value="shell_git">shell: git status [exec]</option>
                 <option value="shell_pipe">shell: git status && rm -rf /tmp/x [exec]</option>
@@ -460,7 +460,7 @@
           <h2>Plugin, Skill, Agent, Komut ve MCP Nasıl Eklenir?</h2>
         </div>
         <p class="lead">
-          Bir sekme seç, adını ve açıklamasını özelleştir; doğrudan kopyalayıp projene (<code>./.dsh/</code>) veya genel klasörüne (<code>~/.dsh/</code>) koyabileceğin çalışan kod anında oluşsun.
+          Bir sekme seç, adını ve açıklamasını özelleştir; doğrudan kopyalayıp projene (<code>./.dsh/</code>) veya genel klasörüne (<code>~/.dev-shell-harness/</code>) koyabileceğin çalışan kod anında oluşsun.
         </p>
 
         <div class="card">
@@ -487,7 +487,7 @@
           <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
 
           <div class="code-header">
-            <span id="extFilePath">~/.dsh/ext/release-helper.ts</span>
+            <span id="extFilePath">~/.dev-shell-harness/ext/release-helper.ts</span>
             <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Kopyala</button>
           </div>
           <pre><code id="extCode"></code></pre>
@@ -495,7 +495,7 @@
 
         <div class="callout good" style="margin-top:16px;">
           <strong>Güvenlik ve Öncelik Kuralı:</strong>
-          Proje içi <code>./.dsh/</code> dosyaları aynı adlı genel <code>~/.dsh/</code> tanımlarını ezer (ancak <code>identity.json</code> yalnızca globaldir). Proje içi kod eklentileri (<code>.dsh/ext/*.ts</code>) ve <code>mcp.json</code> dosyaları <strong>SHA-256 hash onayı</strong> gerektirir; dosya 1 bayt bile değişirse <code>dsh</code> yeniden onay sorar.
+          Proje içi <code>./.dsh/</code> dosyaları aynı adlı genel <code>~/.dev-shell-harness/</code> tanımlarını ezer (ancak <code>identity.json</code> yalnızca globaldir). Proje içi kod eklentileri (<code>.dsh/ext/*.ts</code>) ve <code>mcp.json</code> dosyaları <strong>SHA-256 hash onayı</strong> gerektirir; dosya 1 bayt bile değişirse <code>dsh</code> yeniden onay sorar.
         </div>
       </section>
 

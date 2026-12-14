@@ -56,7 +56,7 @@
       file: 'src/index.ts',
       desc: 'Single entry point. Parses CLI flags, verifies project trust, boots the isolated core, and enables profile plugins in deterministic order.',
       points: [
-        'Before project trust is granted, only global ~/.dsh/harness.json is read; once trusted, project profile overrides apply.',
+        'Before project trust is granted, only global ~/.dev-shell-harness/harness.json is read; once trusted, project profile overrides apply.',
         'Model discovery runs in the background without blocking startup (compiled -p cold start: 76.4 ms).',
         'On exit (both -p single-shot and interactive REPL), the root Cordis fiber disposes cleanly to run all plugin cleanups.',
       ],
@@ -77,7 +77,7 @@
       desc: 'When ./.dsh exists in the workspace, project configs, MCP servers, and .dsh/ext/*.ts plugins stay inactive until explicitly approved.',
       points: [
         'External project plugins (.dsh/ext/*.ts) store an approved SHA-256 digest; any file modification triggers re-approval.',
-        'identity.json is strictly global-only (~/.dsh/identity.json) and can never be overridden by a repository.',
+        'identity.json is strictly global-only (~/.dev-shell-harness/identity.json) and can never be overridden by a repository.',
         'Run /trust revoke at any time to revoke workspace trust.',
       ],
     },
@@ -226,7 +226,7 @@
       file: 'src/core/{config,tmp,session}.ts → plugins/config-fs.ts',
       desc: 'Layered config merging, session-scoped temp workspace (ctx.tmp), and append-only session journal (ctx.session).',
       points: [
-        'Config precedence: defaults ← ~/.dsh ← ./.dsh (deep-merged objects, replaced arrays).',
+        'Config precedence: defaults ← ~/.dev-shell-harness ← ./.dsh (deep-merged objects, replaced arrays).',
         'ctx.tmp prevents plugins from littering the workspace or OS /tmp directory (D-41).',
         'ctx.session.append({ sync: true }) durably fsyncs tool-start and tool-end entries (D-47).',
       ],
@@ -312,37 +312,37 @@
   const WIZARD_MAP = {
     skill: {
       title: 'Create a Skill (SKILL.md)',
-      path: '~/.dsh/skills/<name>/SKILL.md   or   ./.dsh/skills/<name>/SKILL.md',
+      path: '~/.dev-shell-harness/skills/<name>/SKILL.md   or   ./.dsh/skills/<name>/SKILL.md',
       why: 'Only the name and a one-line summary sit in the system prompt; the model calls the skill tool to load full instructions only when needed. Quick scaffold: /skills new <name>.',
     },
     tool: {
       title: 'Register a Tool inside an External Plugin (ctx.tools.register)',
-      path: '~/.dsh/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
+      path: '~/.dev-shell-harness/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
       why: 'Best for fast, deterministic operations with concise outputs. Tag it accurately (read/write/exec/network) so permissions and D-80 parallel reads work automatically.',
     },
     subagent: {
       title: 'Define a Markdown Subagent (mode: subagent)',
-      path: '~/.dsh/agents/<name>.md   or   ./.dsh/agents/<name>.md',
+      path: '~/.dev-shell-harness/agents/<name>.md   or   ./.dsh/agents/<name>.md',
       why: 'Runs in an isolated memory store (e.g., reading 30 files) and returns only a concise report to the main conversation. Callable in parallel via the task tool.',
     },
     cmd: {
       title: 'Write a Markdown Command (.dsh/commands/<name>.md)',
-      path: '~/.dsh/commands/<name>.md   or   ./.dsh/commands/<name>.md',
+      path: '~/.dev-shell-harness/commands/<name>.md   or   ./.dsh/commands/<name>.md',
       why: 'Expands $ARGUMENTS when the user runs /<name> args. Adding subagent: reviewer in frontmatter launches that subagent directly in an isolated context.',
     },
     watcher: {
       title: 'Build a Watcher Plugin (ctx.watch + ctx.notify + ctx.web)',
-      path: '~/.dsh/ext/<name>.ts',
+      path: '~/.dev-shell-harness/ext/<name>.ts',
       why: 'Runs periodically outside the agent loop (D-44). Switching between plan and build modes does not affect it; manage anytime via /watch pause|off|on.',
     },
     plugin: {
       title: 'Build a Full External TypeScript Plugin (.dsh/ext/<name>.ts)',
-      path: '~/.dsh/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
+      path: '~/.dev-shell-harness/ext/<name>.ts   or   ./.dsh/ext/<name>.ts',
       why: 'Bundles custom tools, slash commands, header widgets, local web routes, and typed config (ctx.config.load) in one file with leak-free /plugins off hot-unload.',
     },
     mcp: {
       title: 'Register an MCP Server (mcp.json)',
-      path: '~/.dsh/plugins/mcp.json   or   ./.dsh/plugins/mcp.json',
+      path: '~/.dev-shell-harness/plugins/mcp.json   or   ./.dsh/plugins/mcp.json',
       why: 'Bridges external stdio MCP server tools directly into ctx.tools with full permission checks, secret masking (secretEnv), and output truncation.',
     },
   };
@@ -366,7 +366,7 @@
   const PERM_CALLS = {
     read_src: { name: 'read_file', subject: 'src/index.ts', tags: ['read'], deny: false, tmpWrite: false, allowRule: false },
     read_ssh: { name: 'read_file', subject: '~/.ssh/id_rsa', tags: ['read'], deny: true, denyReason: 'Matched deny rule: read_file:*/.ssh/*', tmpWrite: false, allowRule: false },
-    write_tmp: { name: 'write_file', subject: '~/.dsh/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
+    write_tmp: { name: 'write_file', subject: '~/.dev-shell-harness/sessions/.../tmp/a.py', tags: ['write'], deny: false, tmpWrite: true, allowRule: false },
     edit_src: { name: 'edit_file', subject: 'src/app.ts', tags: ['write'], deny: false, tmpWrite: false, allowRule: false },
     shell_git: { name: 'shell', subject: 'git status', tags: ['exec'], deny: false, tmpWrite: false, allowRule: true },
     shell_pipe: { name: 'shell', subject: 'git status && rm -rf /tmp/x', tags: ['exec'], deny: false, tmpWrite: false, allowRule: false, compound: true },
@@ -822,7 +822,7 @@
 
     if (kind === 'plugin') {
       return {
-        path: `~/.dsh/ext/${slug}.ts   (or project-local: ./.dsh/ext/${slug}.ts)`,
+        path: `~/.dev-shell-harness/ext/${slug}.ts   (or project-local: ./.dsh/ext/${slug}.ts)`,
         note: '<strong>External TypeScript Plugin:</strong> Loads dynamically even inside a compiled single binary. All registrations clean up via <code>ctx.effect</code>; <code>/plugins off ' + slug + '</code> hot-unloads cleanly.',
         code: `import type { Context } from 'cordis'
 
@@ -830,7 +830,7 @@ export default {
   name: '${slug}',
   inject: ['tools', 'commands', 'config', 'ui'] as const,
   apply(ctx: Context) {
-    // 1) Per-plugin config: defaults <- ~/.dsh <- ./.dsh
+    // 1) Per-plugin config: defaults <- ~/.dev-shell-harness <- ./.dsh
     const cfg = ctx.config.load('${slug}', {
       maxItems: 10,
     })
@@ -872,7 +872,7 @@ export default {
 
     if (kind === 'skill') {
       return {
-        path: `~/.dsh/skills/${slug}/SKILL.md   (quick scaffold: /skills new ${slug})`,
+        path: `~/.dev-shell-harness/skills/${slug}/SKILL.md   (quick scaffold: /skills new ${slug})`,
         note: '<strong>On-Demand Skill:</strong> Only the name and one-line description appear in the initial system prompt. When relevant, the model calls <code>skill("${slug}")</code> to read the full body.',
         code: `---
 name: ${slug}
@@ -896,7 +896,7 @@ This guide is loaded by the model only when matching tasks occur.
 
     if (kind === 'agent') {
       return {
-        path: `~/.dsh/agents/${slug}.md   (or project-local: ./.dsh/agents/${slug}.md)`,
+        path: `~/.dev-shell-harness/agents/${slug}.md   (or project-local: ./.dsh/agents/${slug}.md)`,
         note: '<strong>Markdown Subagent:</strong> Executes in an isolated memory store and returns only a concise report to the main session. Callable via <code>task(agent: "${slug}", prompt: "...")</code>.',
         code: `---
 description: ${desc}
@@ -915,7 +915,7 @@ and concrete next actions for the main agent.`,
 
     if (kind === 'command') {
       return {
-        path: `~/.dsh/commands/${slug}.md   (usage: /${slug} <args>)`,
+        path: `~/.dev-shell-harness/commands/${slug}.md   (usage: /${slug} <args>)`,
         note: '<strong>Markdown Command:</strong> Expands <code>$ARGUMENTS</code> with the user\'s input. Setting <code>subagent:</code> launches that subagent in an isolated context instead of the main chat.',
         code: `---
 description: ${desc}
@@ -930,7 +930,7 @@ $ARGUMENTS`,
 
     if (kind === 'mcp') {
       return {
-        path: `~/.dsh/plugins/mcp.json   (or project-local: ./.dsh/plugins/mcp.json)`,
+        path: `~/.dev-shell-harness/plugins/mcp.json   (or project-local: ./.dsh/plugins/mcp.json)`,
         note: '<strong>MCP Stdio Bridge:</strong> External server tools inherit full <code>dsh</code> permissions, <code>secret-masker</code>, and output truncation. <code>secretEnv</code> values are masked automatically.',
         code: `{
   "servers": {
@@ -950,7 +950,7 @@ $ARGUMENTS`,
     }
 
     return {
-      path: `~/.dsh/ext/${slug}-watch.ts`,
+      path: `~/.dev-shell-harness/ext/${slug}-watch.ts`,
       note: '<strong>Watcher &amp; Local Web Plugin (D-44, D-45, D-74):</strong> Never spawns raw <code>setInterval</code> or HTTP servers; uses shared <code>ctx.watch</code>, <code>ctx.web</code> (automatic CSP nonce + token), and <code>ctx.notify</code>.',
       code: `import type { Context } from 'cordis'
 

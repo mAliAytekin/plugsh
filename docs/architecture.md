@@ -97,6 +97,7 @@ Yeni bir eklenti eklendiğinde bu ağaç da güncellenir.
 | `ctx.tmp` | core/tmp.ts (arayüz), plugins/config-fs.ts (uygulama) | Oturum klasörü, eklenti başına alt klasör, eski oturumların temizliği (D-41) | config |
 | `ctx.session` | core/session.ts (arayüz), plugins/config-fs.ts (uygulama) | Oturum günlüğüne yazma, günlüğü okuma, oturumları listeleme (D-47) | config |
 | `ctx.secrets` | core/secrets.ts | Bilinen gizli değerlerin registry'si, maskeleme (D-52) | — |
+| `ctx.i18n` | core/i18n.ts | Dil paketi registry'si, `{var}` yerelleştirme ve sıcak-kapatma (D-91) | — |
 | `ctx.plugins` | core/plugins.ts | Eklenti kataloğu, aç/kapat, yükleme hatalarını raporlama | — |
 | `ctx.tools` | core/registry.ts | Araç kaydı, profil/mod politikası, `invoke` (doğrulama → `tool:before` → çalıştırma → `tool:after`) | — |
 | `ctx.commands` | core/commands.ts | Slash komut kaydı ve çözümleme | — |

@@ -314,7 +314,7 @@
               <select id="permCall">
                 <option value="read_src">read_file: src/index.ts [read]</option>
                 <option value="read_ssh">read_file: ~/.ssh/id_rsa [read]</option>
-                <option value="write_tmp">write_file: ~/.dsh/sessions/.../tmp/a.py [write]</option>
+                <option value="write_tmp">write_file: ~/.dev-shell-harness/sessions/.../tmp/a.py [write]</option>
                 <option value="edit_src">edit_file: src/app.ts [write]</option>
                 <option value="shell_git">shell: git status [exec]</option>
                 <option value="shell_pipe">shell: git status &amp;&amp; rm -rf /tmp/x [exec]</option>
@@ -456,7 +456,7 @@
           <h2>How to Add a Plugin, Skill, Agent, Command, or MCP Server</h2>
         </div>
         <p class="lead">
-          Select a tab and customize the name &amp; description to generate copy-ready code with the exact target path under <code>./.dsh/</code> or <code>~/.dsh/</code>.
+          Select a tab and customize the name &amp; description to generate copy-ready code with the exact target path under <code>./.dsh/</code> or <code>~/.dev-shell-harness/</code>.
         </p>
 
         <div class="card">
@@ -483,7 +483,7 @@
           <div id="extMetaNote" class="callout" style="margin-top:0;"></div>
 
           <div class="code-header">
-            <span id="extFilePath">~/.dsh/ext/release-helper.ts</span>
+            <span id="extFilePath">~/.dev-shell-harness/ext/release-helper.ts</span>
             <button class="btn" id="copyExtBtn" type="button" style="padding:4px 10px;font-size:12px;">Copy</button>
           </div>
           <pre><code id="extCode"></code></pre>
@@ -491,7 +491,7 @@
 
         <div class="callout good" style="margin-top:16px;">
           <strong>Security &amp; Precedence Rule:</strong>
-          Project-local <code>./.dsh/</code> definitions override global <code>~/.dsh/</code> entries of the same name (except <code>identity.json</code>, which is strictly global). Project code plugins (<code>.dsh/ext/*.ts</code>) and <code>mcp.json</code> require <strong>SHA-256 hash approval</strong>; if a single byte changes, <code>dsh</code> re-prompts before loading.
+          Project-local <code>./.dsh/</code> definitions override global <code>~/.dev-shell-harness/</code> entries of the same name (except <code>identity.json</code>, which is strictly global). Project code plugins (<code>.dsh/ext/*.ts</code>) and <code>mcp.json</code> require <strong>SHA-256 hash approval</strong>; if a single byte changes, <code>dsh</code> re-prompts before loading.
         </div>
       </section>
 
