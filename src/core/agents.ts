@@ -1,5 +1,6 @@
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { t } from './i18n.ts'
 import type { AgentDefinition } from './types.ts'
 
 export class AgentRegistry extends Service {
@@ -22,7 +23,7 @@ export class AgentRegistry extends Service {
 
   register(def: AgentDefinition): Disposable {
     if (this.agents.has(def.name)) {
-      throw new Error(`Agent zaten kayıtlı: ${def.name}`)
+      throw new Error(t(this.ctx, 'core.agent.duplicate', { name: def.name }))
     }
     return this.ctx.effect(() => {
       this.agents.set(def.name, def)
@@ -67,10 +68,10 @@ export class AgentRegistry extends Service {
   setActive(name: string): void {
     const def = this.agents.get(name)
     if (!def) {
-      throw new Error(`Bilinmeyen mod: ${name}`)
+      throw new Error(t(this.ctx, 'core.agent.unknown_mode', { name }))
     }
     if (def.mode !== 'primary' && def.mode !== 'all') {
-      throw new Error(`'${name}' birincil mod olarak kullanılamaz`)
+      throw new Error(t(this.ctx, 'core.agent.not_primary', { name }))
     }
     const prev = this._active
     if (prev === name) return
@@ -79,7 +80,7 @@ export class AgentRegistry extends Service {
       this.ownCtx.emit('agent:mode-changed', name, prev)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      this.ownCtx.logger('agents').warn(`agent:mode-changed dinleyici hatası: ${msg}`)
+      this.ownCtx.logger('agents').warn(t(this.ownCtx, 'core.listener_error', { event: 'agent:mode-changed', error: msg }))
     }
   }
 }

@@ -1,5 +1,6 @@
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { t } from './i18n.ts'
 import type { CommandContext, CommandDefinition, CommandResult } from './types.ts'
 
 function normalizeCommandName(raw: string): string {
@@ -17,12 +18,12 @@ export class CommandRegistry extends Service {
   register(cmd: CommandDefinition): Disposable {
     const name = normalizeCommandName(cmd.name)
     if (this.commands.has(name) || this.aliases.has(name)) {
-      throw new Error(`Komut zaten kayıtlı: /${name}`)
+      throw new Error(t(this.ctx, 'core.cmd.duplicate', { name }))
     }
     const aliasList = (cmd.aliases ?? []).map(normalizeCommandName)
     for (const alias of aliasList) {
       if (this.commands.has(alias) || this.aliases.has(alias)) {
-        throw new Error(`Komut kısaltması zaten kayıtlı: /${alias}`)
+        throw new Error(t(this.ctx, 'core.cmd.alias_duplicate', { alias }))
       }
     }
 
@@ -71,7 +72,7 @@ export class CommandRegistry extends Service {
 
     const cmd = this.get(name)
     if (!cmd) {
-      throw new Error(`Bilinmeyen komut: /${name}`)
+      throw new Error(t(this.ctx, 'core.cmd.unknown', { name }))
     }
     return await cmd.run(args, c)
   }

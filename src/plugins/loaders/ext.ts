@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Component, Context } from 'cordis'
+import { t } from '../../core/i18n.ts'
 import type { HarnessConfig } from '../../core/types.ts'
 import { ConfigFsService } from '../config-fs.ts'
 
@@ -72,9 +73,7 @@ export const extLoaderPlugin = {
           !component ||
           (typeof component !== 'function' && typeof component !== 'object')
         ) {
-          ctx.ui.warn(
-            `Harici eklenti geçerli bir default export içermiyor: ${item.absPath}`,
-          )
+          ctx.ui.warn(t(ctx, 'loaders.ext.no_default', { path: item.absPath }))
           continue
         }
 
@@ -92,7 +91,7 @@ export const extLoaderPlugin = {
         loadedNames.push(pluginName)
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        ctx.ui.error(`Harici eklenti yüklenemedi (${item.name}): ${msg}`)
+        ctx.ui.error(t(ctx, 'loaders.ext.load_failed', { name: item.name, error: msg }))
       }
     }
 

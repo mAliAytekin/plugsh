@@ -3,6 +3,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Context } from 'cordis'
+import { lt, resolveText, t } from '../core/i18n.ts'
+import { BUILTIN_MESSAGES } from '../core/locales/index.ts'
 
 type FileScope = 'global' | 'project'
 type FileCategory = 'config' | 'skill' | 'command' | 'agent' | 'ext'
@@ -92,9 +94,27 @@ function openInBrowser(url: string): boolean {
   }
 }
 
-function renderDashboardHtml(): string {
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+/** `dash.*` messages for the page script, safe to embed in a `<script>` block (D-94). */
+function dashboardMessagesJson(ctx: Context): string {
+  const out: Record<string, string> = {}
+  for (const key of Object.keys(BUILTIN_MESSAGES)) {
+    if (key.startsWith('dash.')) out[key] = t(ctx, key)
+  }
+  return JSON.stringify(out)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+}
+
+function renderDashboardHtml(ctx: Context): string {
+  const h = (key: string) => escapeHtml(t(ctx, key))
+  const locale = escapeHtml(ctx.get('i18n')?.locale ?? 'tr')
   return `<!doctype html>
-<html lang="tr">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -411,27 +431,27 @@ function renderDashboardHtml(): string {
   <aside>
     <div class="brand">
       <h1>plugsh <span class="tag">Dashboard</span></h1>
-      <div class="sub" id="brandWorkspace">Yükleniyor...</div>
+      <div class="sub" id="brandWorkspace">${h('dash.loading')}</div>
     </div>
-    <button type="button" class="nav-btn active" data-tab="overview">Genel Bakış</button>
+    <button type="button" class="nav-btn active" data-tab="overview">${h('dash.nav.overview')}</button>
     <button type="button" class="nav-btn" data-tab="instructions">AGENTS.md <span class="nav-count" id="cntInstr">0</span></button>
-    <button type="button" class="nav-btn" data-tab="plugins">Plugins <span class="nav-count" id="cntPlugins">0</span></button>
-    <button type="button" class="nav-btn" data-tab="config">Ayarlar (JSON) <span class="nav-count" id="cntConfigs">0</span></button>
-    <button type="button" class="nav-btn" data-tab="skill">Skills <span class="nav-count" id="cntSkills">0</span></button>
-    <button type="button" class="nav-btn" data-tab="command">Commands <span class="nav-count" id="cntCommands">0</span></button>
-    <button type="button" class="nav-btn" data-tab="agent">Agents <span class="nav-count" id="cntAgents">0</span></button>
-    <button type="button" class="nav-btn" data-tab="ext">Harici Ext (.ts) <span class="nav-count" id="cntExts">0</span></button>
-    <button type="button" class="nav-btn" data-tab="tools">Tools &amp; Models <span class="nav-count" id="cntTools">0</span></button>
+    <button type="button" class="nav-btn" data-tab="plugins">${h('dash.nav.plugins')} <span class="nav-count" id="cntPlugins">0</span></button>
+    <button type="button" class="nav-btn" data-tab="config">${h('dash.nav.config')} <span class="nav-count" id="cntConfigs">0</span></button>
+    <button type="button" class="nav-btn" data-tab="skill">${h('dash.nav.skills')} <span class="nav-count" id="cntSkills">0</span></button>
+    <button type="button" class="nav-btn" data-tab="command">${h('dash.nav.commands')} <span class="nav-count" id="cntCommands">0</span></button>
+    <button type="button" class="nav-btn" data-tab="agent">${h('dash.nav.agents')} <span class="nav-count" id="cntAgents">0</span></button>
+    <button type="button" class="nav-btn" data-tab="ext">${h('dash.nav.ext')} <span class="nav-count" id="cntExts">0</span></button>
+    <button type="button" class="nav-btn" data-tab="tools">${h('dash.nav.tools')} <span class="nav-count" id="cntTools">0</span></button>
 
-    <div class="nav-section">Eklenti Web Uygulamaları</div>
-    <div id="pluginAppsList"><div class="note">Yok</div></div>
+    <div class="nav-section">${h('dash.nav.apps')}</div>
+    <div id="pluginAppsList"><div class="note">${h('dash.none')}</div></div>
   </aside>
 
   <main>
     <div class="topbar">
-      <h2 id="viewTitle">Genel Bakış</h2>
+      <h2 id="viewTitle">${h('dash.nav.overview')}</h2>
       <div style="display:flex;gap:8px;">
-        <button type="button" class="btn" id="refreshBtn">Yenile</button>
+        <button type="button" class="btn" id="refreshBtn">${h('dash.refresh')}</button>
       </div>
     </div>
     <div id="content"></div>
@@ -440,6 +460,14 @@ function renderDashboardHtml(): string {
   <div class="toast" id="toast"></div>
 
   <script>
+    const I18N = ${dashboardMessagesJson(ctx)};
+    function tr(key, vars) {
+      let s = Object.prototype.hasOwnProperty.call(I18N, key) ? I18N[key] : key;
+      if (vars) {
+        s = s.replace(/\\{([a-zA-Z0-9_.-]+)\\}/g, (m, n) => (vars[n] === undefined ? m : String(vars[n])));
+      }
+      return s;
+    }
     let overview = null;
     let filesByCat = { config: [], skill: [], command: [], agent: [], ext: [] };
     let instructionsData = null;
@@ -449,15 +477,15 @@ function renderDashboardHtml(): string {
     let searchTerm = '';
 
     const TAB_TITLES = {
-      overview: 'Genel Bakış',
-      instructions: 'AGENTS.md (plugsh Talimatları)',
-      plugins: 'Eklentiler (Plugins)',
-      config: 'Eklenti Ayarları (plugins/*.json)',
-      skill: 'Skills (skills/*/SKILL.md)',
-      command: 'Markdown Komutları (commands/*.md)',
-      agent: 'Agents & Modlar (agents/*.md)',
-      ext: 'Harici Eklentiler (ext/*.ts)',
-      tools: 'Araçlar & LLM Modelleri',
+      overview: tr('dash.nav.overview'),
+      instructions: tr('dash.title.instructions'),
+      plugins: tr('dash.title.plugins'),
+      config: tr('dash.title.config'),
+      skill: tr('dash.title.skill'),
+      command: tr('dash.title.command'),
+      agent: tr('dash.title.agent'),
+      ext: tr('dash.title.ext'),
+      tools: tr('dash.title.tools'),
     };
 
     function toast(msg, isErr = false) {
@@ -498,15 +526,15 @@ function renderDashboardHtml(): string {
     function defaultTemplate(category, name) {
       if (category === 'config') return '{\\n  \\n}\\n';
       if (category === 'skill') {
-        return '---\\nname: ' + name + '\\ndescription: ' + name + ' kullanım rehberi\\n---\\n\\n# ' + name + '\\n\\n1. İlk adımı buraya yaz.\\n';
+        return '---\\nname: ' + name + '\\ndescription: ' + tr('dash.tpl.skill_desc', { name }) + '\\n---\\n\\n# ' + name + '\\n\\n1. ' + tr('dash.tpl.skill_step') + '\\n';
       }
       if (category === 'command') {
-        return '---\\ndescription: /' + name + ' şablon komutu\\nusage: /' + name + ' <argüman>\\n---\\n\\nŞu konuyu incele: $ARGUMENTS\\n';
+        return '---\\ndescription: ' + tr('dash.tpl.command_desc', { name }) + '\\nusage: /' + name + ' ' + tr('dash.tpl.command_arg') + '\\n---\\n\\n' + tr('dash.tpl.command_body') + ' $ARGUMENTS\\n';
       }
       if (category === 'agent') {
-        return '---\\ndescription: ' + name + ' uzman alt-ajanı\\nmode: subagent\\ntools: { tags: [read] }\\nprefer: [reasoning]\\n---\\n\\nYou are a focused specialist. Inspect files and report clearly in the user language.\\n';
+        return '---\\ndescription: ' + tr('dash.tpl.agent_desc', { name }) + '\\nmode: subagent\\ntools: { tags: [read] }\\nprefer: [reasoning]\\n---\\n\\nYou are a focused specialist. Inspect files and report clearly in the user language.\\n';
       }
-      return 'export default {\\n  name: ' + JSON.stringify(name) + ',\\n  inject: [\\'commands\\', \\'ui\\'],\\n  apply(ctx: any) {\\n    ctx.commands.register({\\n      name: ' + JSON.stringify(name) + ',\\n      description: \\'Özel eklenti komutu\\',\\n      run() {\\n        ctx.ui.success(\\'Çalışıyor!\\')\\n      },\\n    })\\n  },\\n}\\n';
+      return 'export default {\\n  name: ' + JSON.stringify(name) + ',\\n  inject: [\\'commands\\', \\'ui\\'],\\n  apply(ctx: any) {\\n    ctx.commands.register({\\n      name: ' + JSON.stringify(name) + ',\\n      description: ' + JSON.stringify(tr('dash.tpl.ext_desc')) + ',\\n      run() {\\n        ctx.ui.success(' + JSON.stringify(tr('dash.tpl.ext_ok')) + ')\\n      },\\n    })\\n  },\\n}\\n';
     }
 
     async function refreshAll() {
@@ -529,7 +557,7 @@ function renderDashboardHtml(): string {
       const appsWrap = document.getElementById('pluginAppsList');
       appsWrap.replaceChildren();
       if (!ov.pages || ov.pages.length === 0) {
-        appsWrap.appendChild(el('div', { className: 'note', text: 'Başka aktif web eklentisi yok' }));
+        appsWrap.appendChild(el('div', { className: 'note', text: tr('dash.apps.none') }));
       } else {
         for (const p of ov.pages) {
           appsWrap.appendChild(
@@ -554,18 +582,18 @@ function renderDashboardHtml(): string {
         editorContent = data.content || '';
         render();
       } catch (err) {
-        toast('Dosya açılamadı: ' + err.message, true);
+        toast(tr('dash.toast.open_failed', { error: err.message }), true);
       }
     }
 
     function renderOverview(root) {
       const activePlugins = overview.plugins.filter((p) => p.state === 'active').length;
       const stats = el('section', { className: 'stats' }, [
-        el('div', { className: 'stat' }, [el('div', { className: 'label', text: 'Aktif Eklenti' }), el('div', { className: 'val', text: activePlugins + ' / ' + overview.plugins.length })]),
-        el('div', { className: 'stat' }, [el('div', { className: 'label', text: 'Araçlar (Tools)' }), el('div', { className: 'val', text: String(overview.tools.length) })]),
-        el('div', { className: 'stat' }, [el('div', { className: 'label', text: 'Komutlar' }), el('div', { className: 'val', text: String(overview.commands.length) })]),
-        el('div', { className: 'stat' }, [el('div', { className: 'label', text: 'Skills' }), el('div', { className: 'val', text: String(filesByCat.skill.length) })]),
-        el('div', { className: 'stat' }, [el('div', { className: 'label', text: 'Modeller' }), el('div', { className: 'val', text: String(overview.models.length) })]),
+        el('div', { className: 'stat' }, [el('div', { className: 'label', text: tr('dash.stat.plugins') }), el('div', { className: 'val', text: activePlugins + ' / ' + overview.plugins.length })]),
+        el('div', { className: 'stat' }, [el('div', { className: 'label', text: tr('dash.stat.tools') }), el('div', { className: 'val', text: String(overview.tools.length) })]),
+        el('div', { className: 'stat' }, [el('div', { className: 'label', text: tr('dash.stat.commands') }), el('div', { className: 'val', text: String(overview.commands.length) })]),
+        el('div', { className: 'stat' }, [el('div', { className: 'label', text: tr('dash.nav.skills') }), el('div', { className: 'val', text: String(filesByCat.skill.length) })]),
+        el('div', { className: 'stat' }, [el('div', { className: 'label', text: tr('dash.stat.models') }), el('div', { className: 'val', text: String(overview.models.length) })]),
       ]);
       root.appendChild(stats);
 
@@ -578,7 +606,7 @@ function renderDashboardHtml(): string {
       modeSel.addEventListener('change', async () => {
         try {
           await api('mode', 'POST', { mode: modeSel.value });
-          toast('Mod değiştirildi: ' + modeSel.value);
+          toast(tr('dash.toast.mode', { mode: modeSel.value }));
           await refreshAll();
         } catch (err) {
           toast(err.message, true);
@@ -594,7 +622,7 @@ function renderDashboardHtml(): string {
       themeSel.addEventListener('change', async () => {
         try {
           await api('theme', 'POST', { theme: themeSel.value, save: true });
-          toast('Tema kaydedildi: ' + themeSel.value);
+          toast(tr('dash.toast.theme', { theme: themeSel.value }));
           await refreshAll();
         } catch (err) {
           toast(err.message, true);
@@ -602,7 +630,7 @@ function renderDashboardHtml(): string {
       });
 
       const modelSel = el('select');
-      modelSel.appendChild(el('option', { value: '', text: 'Otomatik (router seçer)' }));
+      modelSel.appendChild(el('option', { value: '', text: tr('dash.model.auto') }));
       for (const m of overview.models) {
         const opt = el('option', { value: m.id, text: m.id + ' (' + m.provider + ')' });
         if (m.id === overview.pinnedModel) opt.selected = true;
@@ -611,7 +639,7 @@ function renderDashboardHtml(): string {
       modelSel.addEventListener('change', async () => {
         try {
           await api('model', 'POST', { model: modelSel.value || '' });
-          toast(modelSel.value ? ('Model sabitlendi: ' + modelSel.value) : 'Otomatik model seçimi aktif');
+          toast(modelSel.value ? tr('dash.toast.pinned', { model: modelSel.value }) : tr('dash.toast.auto_model'));
           await refreshAll();
         } catch (err) {
           toast(err.message, true);
@@ -620,11 +648,11 @@ function renderDashboardHtml(): string {
 
       root.appendChild(
         el('section', { className: 'card' }, [
-          el('h3', { text: 'Hızlı Kontroller' }),
+          el('h3', { text: tr('dash.quick') }),
           el('div', { className: 'controls-grid' }, [
-            el('div', { className: 'field' }, [el('label', { text: 'Aktif Çalışma Modu' }), modeSel]),
-            el('div', { className: 'field' }, [el('label', { text: 'Terminal Teması (kalıcı)' }), themeSel]),
-            el('div', { className: 'field' }, [el('label', { text: 'Sabitlenen Model' }), modelSel]),
+            el('div', { className: 'field' }, [el('label', { text: tr('dash.field.mode') }), modeSel]),
+            el('div', { className: 'field' }, [el('label', { text: tr('dash.field.theme') }), themeSel]),
+            el('div', { className: 'field' }, [el('label', { text: tr('dash.field.model') }), modelSel]),
           ]),
         ]),
       );
@@ -632,13 +660,17 @@ function renderDashboardHtml(): string {
       const pathsBody = [
         'Global PLUGSH_HOME: ' + overview.paths.global,
         'Workspace: ' + overview.paths.workspace,
-        'Proje .plugsh/: ' + (overview.paths.project ? (overview.paths.project + ' (güvenilir)') : 'Yok veya güvenilmiyor'),
+        tr('dash.paths.project', {
+          value: overview.paths.project
+            ? tr('dash.paths.project_trusted', { path: overview.paths.project })
+            : tr('dash.paths.project_none'),
+        }),
       ].join('\\n');
       root.appendChild(
         el('section', { className: 'card' }, [
-          el('h3', { text: 'Ortam & Güvenlik' }),
+          el('h3', { text: tr('dash.env') }),
           el('pre', { style: 'margin:0;white-space:pre-wrap;font-size:0.84rem;color:var(--muted);', text: pathsBody }),
-          el('div', { className: 'note', text: 'Güvenlik kuralı (D-40 / D-65): identity.json gizli değerleri bu panele asla açılmaz; düzenleme yalnızca plugins, skills, commands, agents ve ext dizinleriyle sınırlıdır.' }),
+          el('div', { className: 'note', text: tr('dash.security_note') }),
         ]),
       );
     }
@@ -647,7 +679,7 @@ function renderDashboardHtml(): string {
       const search = el('input', {
         className: 'search-bar',
         type: 'search',
-        placeholder: 'Eklenti ara...',
+        placeholder: tr('dash.plugins.search'),
         value: searchTerm,
         onInput: (ev) => { searchTerm = ev.target.value; render(); },
       });
@@ -658,7 +690,7 @@ function renderDashboardHtml(): string {
       const tbody = el('tbody');
       for (const p of rows) {
         const stateCls = p.state === 'active' ? 'b-ok' : p.state === 'failed' ? 'b-err' : 'b-muted';
-        const stateText = p.state === 'active' ? 'aktif' : p.state === 'failed' ? 'hatalı' : 'kapalı';
+        const stateText = p.state === 'active' ? tr('dash.state.active') : p.state === 'failed' ? tr('dash.state.failed') : tr('dash.state.disabled');
 
         const actions = [];
         if (!p.required) {
@@ -666,11 +698,11 @@ function renderDashboardHtml(): string {
             el('button', {
               type: 'button',
               className: 'btn btn-sm ' + (p.state === 'active' ? 'btn-danger' : 'btn-ok'),
-              text: p.state === 'active' ? 'Kapat' : 'Aç',
+              text: p.state === 'active' ? tr('dash.plugins.disable') : tr('dash.plugins.enable'),
               onClick: async () => {
                 try {
                   await api('plugins/toggle', 'POST', { name: p.name, enable: p.state !== 'active' });
-                  toast(p.name + (p.state === 'active' ? ' kapatıldı' : ' açıldı'));
+                  toast(tr(p.state === 'active' ? 'dash.toast.plugin_disabled' : 'dash.toast.plugin_enabled', { name: p.name }));
                   await refreshAll();
                 } catch (err) {
                   toast(err.message, true);
@@ -679,7 +711,7 @@ function renderDashboardHtml(): string {
             }),
           );
         } else {
-          actions.push(el('span', { className: 'badge b-info', text: 'zorunlu' }));
+          actions.push(el('span', { className: 'badge b-info', text: tr('dash.plugins.required') }));
         }
 
         const hasCfg = filesByCat.config.find((c) => c.name === p.name);
@@ -689,7 +721,7 @@ function renderDashboardHtml(): string {
               type: 'button',
               className: 'btn btn-sm',
               style: 'margin-left:6px;',
-              text: 'Ayar',
+              text: tr('dash.plugins.settings'),
               onClick: async () => {
                 activeTab = 'config';
                 updateNavActive();
@@ -713,7 +745,7 @@ function renderDashboardHtml(): string {
           search,
           el('div', { className: 'table-wrap' }, [
             el('table', {}, [
-              el('thead', {}, [el('tr', {}, [el('th', { text: 'Ad' }), el('th', { text: 'Kaynak' }), el('th', { text: 'Durum' }), el('th', { text: 'İşlem' })])]),
+              el('thead', {}, [el('tr', {}, [el('th', { text: tr('dash.col.name') }), el('th', { text: tr('dash.col.source') }), el('th', { text: tr('dash.col.state') }), el('th', { text: tr('dash.col.action') })])]),
               tbody,
             ]),
           ]),
@@ -728,7 +760,7 @@ function renderDashboardHtml(): string {
         editorContent = '';
       }
 
-      const nameInput = el('input', { type: 'text', placeholder: 'Yeni ad (örn. my-item)' });
+      const nameInput = el('input', { type: 'text', placeholder: tr('dash.files.new_name') });
       const scopeSel = el('select');
       scopeSel.appendChild(el('option', { value: 'global', text: 'global (~/.plugsh)' }));
       if (overview.paths.project) {
@@ -737,14 +769,14 @@ function renderDashboardHtml(): string {
       const createBtn = el('button', {
         type: 'button',
         className: 'btn btn-primary btn-sm',
-        text: '+ Yeni',
+        text: '+ ' + tr('dash.files.new'),
         onClick: async () => {
           const name = nameInput.value.trim();
-          if (!name) { toast('Önce bir ad yazın.', true); return; }
+          if (!name) { toast(tr('dash.toast.name_first'), true); return; }
           const tpl = defaultTemplate(category, name);
           try {
             const res = await api('file', 'PUT', { scope: scopeSel.value, category, name, content: tpl });
-            toast('Oluşturuldu: ' + name);
+            toast(tr('dash.toast.created', { name }));
             await refreshAll();
             const created = (filesByCat[category] || []).find((f) => f.name === name && f.scope === scopeSel.value);
             if (created) await openFile(created);
@@ -756,13 +788,13 @@ function renderDashboardHtml(): string {
       });
 
       const listCol = el('div', { className: 'card' }, [
-        el('h3', { text: 'Dosyalar (' + items.length + ')' }),
+        el('h3', { text: tr('dash.files.title', { count: items.length }) }),
         el('div', { className: 'new-form' }, [nameInput, scopeSel, createBtn]),
       ]);
 
       const listWrap = el('div', { className: 'file-list' });
       if (items.length === 0) {
-        listWrap.appendChild(el('div', { className: 'empty', text: 'Bu kategoride henüz dosya yok.' }));
+        listWrap.appendChild(el('div', { className: 'empty', text: tr('dash.files.empty') }));
       } else {
         for (const item of items) {
           const isSel = selectedFile && selectedFile.absPath === item.absPath;
@@ -782,7 +814,7 @@ function renderDashboardHtml(): string {
 
       const editorCol = el('div', { className: 'card' });
       if (!selectedFile) {
-        editorCol.appendChild(el('div', { className: 'empty', text: 'Düzenlemek için soldan bir dosya seçin veya yeni oluşturun.' }));
+        editorCol.appendChild(el('div', { className: 'empty', text: tr('dash.files.pick') }));
       } else {
         const textarea = el('textarea', { className: 'code-editor' });
         textarea.value = editorContent;
@@ -794,15 +826,15 @@ function renderDashboardHtml(): string {
             el('button', {
               type: 'button',
               className: 'btn btn-sm',
-              text: 'JSON Formatla',
+              text: tr('dash.files.format_json'),
               onClick: () => {
                 try {
                   const formatted = JSON.stringify(JSON.parse(textarea.value), null, 2) + '\\n';
                   textarea.value = formatted;
                   editorContent = formatted;
-                  toast('JSON geçerli ve formatlandı');
+                  toast(tr('dash.toast.json_ok'));
                 } catch (err) {
-                  toast('Geçersiz JSON: ' + err.message, true);
+                  toast(tr('dash.toast.json_bad', { error: err.message }), true);
                 }
               },
             }),
@@ -813,7 +845,7 @@ function renderDashboardHtml(): string {
           el('button', {
             type: 'button',
             className: 'btn btn-primary btn-sm',
-            text: category === 'skill' ? 'Kaydet & Yenile' : 'Kaydet',
+            text: category === 'skill' ? tr('dash.save_reload') : tr('dash.save'),
             onClick: async () => {
               try {
                 const res = await api('file', 'PUT', {
@@ -822,10 +854,10 @@ function renderDashboardHtml(): string {
                   name: selectedFile.name,
                   content: textarea.value,
                 });
-                toast(res.message || 'Kaydedildi');
+                toast(res.message || tr('dash.toast.saved'));
                 await refreshAll();
               } catch (err) {
-                toast('Kaydedilemedi: ' + err.message, true);
+                toast(tr('dash.toast.save_failed', { error: err.message }), true);
               }
             },
           }),
@@ -835,19 +867,19 @@ function renderDashboardHtml(): string {
           el('button', {
             type: 'button',
             className: 'btn btn-danger btn-sm',
-            text: 'Sil',
+            text: tr('dash.delete'),
             onClick: async () => {
               try {
                 const q = 'file?scope=' + encodeURIComponent(selectedFile.scope)
                   + '&category=' + encodeURIComponent(selectedFile.category)
                   + '&name=' + encodeURIComponent(selectedFile.name);
                 await api(q, 'DELETE');
-                toast('Silindi: ' + selectedFile.name);
+                toast(tr('dash.toast.deleted', { name: selectedFile.name }));
                 selectedFile = null;
                 editorContent = '';
                 await refreshAll();
               } catch (err) {
-                toast('Silinemedi: ' + err.message, true);
+                toast(tr('dash.toast.delete_failed', { error: err.message }), true);
               }
             },
           }),
@@ -862,11 +894,11 @@ function renderDashboardHtml(): string {
         editorCol.appendChild(textarea);
 
         const hintMap = {
-          config: 'JSON doğrulaması yapılır ve atomik olarak kaydedilir. Bazı eklenti ayarları için ilgili eklentiyi Plugins sekmesinden kapatıp açabilirsin.',
-          skill: 'Kaydettiğinde /skills reload otomatik çalışır ve modelin skill aracı anında güncellenir.',
-          command: 'Markdown komut değişiklikleri bir sonraki açılışta veya md-commands eklentisi yeniden açıldığında uygulanır.',
-          agent: 'Agent değişiklikleri bir sonraki açılışta veya md-agents eklentisi yeniden açıldığında uygulanır.',
-          ext: 'Harici .ts eklentilerindeki değişiklikler plugsh yeniden başlatıldığında yüklenir.',
+          config: tr('dash.hint.config'),
+          skill: tr('dash.hint.skill'),
+          command: tr('dash.hint.command'),
+          agent: tr('dash.hint.agent'),
+          ext: tr('dash.hint.ext'),
         };
         editorCol.appendChild(el('div', { className: 'note', text: hintMap[category] || '' }));
       }
@@ -888,10 +920,10 @@ function renderDashboardHtml(): string {
 
       root.appendChild(
         el('section', { className: 'card' }, [
-          el('h3', { text: 'Aktif Araçlar (' + overview.tools.length + ')' }),
+          el('h3', { text: tr('dash.tools.title', { count: overview.tools.length }) }),
           el('div', { className: 'table-wrap' }, [
             el('table', {}, [
-              el('thead', {}, [el('tr', {}, [el('th', { text: 'Araç' }), el('th', { text: 'Etiketler' }), el('th', { text: 'Açıklama' })])]),
+              el('thead', {}, [el('tr', {}, [el('th', { text: tr('dash.col.tool') }), el('th', { text: tr('dash.col.tags') }), el('th', { text: tr('dash.col.description') })])]),
               toolRows,
             ]),
           ]),
@@ -910,10 +942,10 @@ function renderDashboardHtml(): string {
       }
       root.appendChild(
         el('section', { className: 'card' }, [
-          el('h3', { text: 'Aktif Slash Komutları (' + overview.commands.length + ')' }),
+          el('h3', { text: tr('dash.commands.title', { count: overview.commands.length }) }),
           el('div', { className: 'table-wrap' }, [
             el('table', {}, [
-              el('thead', {}, [el('tr', {}, [el('th', { text: 'Komut' }), el('th', { text: 'Alias' }), el('th', { text: 'Açıklama' })])]),
+              el('thead', {}, [el('tr', {}, [el('th', { text: tr('dash.col.command') }), el('th', { text: tr('dash.col.alias') }), el('th', { text: tr('dash.col.description') })])]),
               cmdRows,
             ]),
           ]),
@@ -925,7 +957,7 @@ function renderDashboardHtml(): string {
         const isPinned = overview.pinnedModel === m.id;
         modelRows.appendChild(
           el('tr', {}, [
-            el('td', {}, [el('strong', { text: m.id }), isPinned ? el('span', { className: 'badge b-ok', style: 'margin-left:6px;', text: 'sabit' }) : null]),
+            el('td', {}, [el('strong', { text: m.id }), isPinned ? el('span', { className: 'badge b-ok', style: 'margin-left:6px;', text: tr('dash.models.pinned_badge') }) : null]),
             el('td', { text: m.provider }),
             el('td', { text: Math.round(m.context / 1000) + 'k' }),
             el('td', {}, [
@@ -936,11 +968,11 @@ function renderDashboardHtml(): string {
               el('button', {
                 type: 'button',
                 className: 'btn btn-sm',
-                text: isPinned ? 'Kaldır' : 'Sabitle',
+                text: isPinned ? tr('dash.models.unpin') : tr('dash.models.pin'),
                 onClick: async () => {
                   try {
                     await api('model', 'POST', { model: isPinned ? '' : m.id });
-                    toast(isPinned ? 'Sabitleme kaldırıldı' : ('Sabitlendi: ' + m.id));
+                    toast(isPinned ? tr('dash.toast.unpinned') : tr('dash.toast.pinned', { model: m.id }));
                     await refreshAll();
                   } catch (err) {
                     toast(err.message, true);
@@ -953,12 +985,12 @@ function renderDashboardHtml(): string {
       }
       root.appendChild(
         el('section', { className: 'card' }, [
-          el('h3', { text: 'Keşfedilen LLM Modelleri (' + overview.models.length + ')' }),
+          el('h3', { text: tr('dash.models.title', { count: overview.models.length }) }),
           overview.models.length === 0
-            ? el('div', { className: 'empty', text: 'Katalogda model yok.' })
+            ? el('div', { className: 'empty', text: tr('dash.models.empty') })
             : el('div', { className: 'table-wrap' }, [
                 el('table', {}, [
-                  el('thead', {}, [el('tr', {}, [el('th', { text: 'Model' }), el('th', { text: 'Sağlayıcı' }), el('th', { text: 'Context' }), el('th', { text: 'Yetenekler' }), el('th', { text: 'İşlem' })])]),
+                  el('thead', {}, [el('tr', {}, [el('th', { text: tr('dash.col.model') }), el('th', { text: tr('dash.col.provider') }), el('th', { text: tr('dash.col.context') }), el('th', { text: tr('dash.col.caps') }), el('th', { text: tr('dash.col.action') })])]),
                   modelRows,
                 ]),
               ]),
@@ -972,17 +1004,7 @@ function renderDashboardHtml(): string {
         project: { exists: false, filename: 'AGENTS.md', path: '', content: '' },
       };
 
-      const globalTemplate = [
-        '# plugsh Global Talimatları (~/.plugsh/AGENTS.md)',
-        '',
-        'Bu dosya plugsh\\'ı çalıştırdığın tüm projelerde system prompt\\'a otomatik eklenir.',
-        '',
-        '## Genel Tercihler',
-        '- Yanıtları kısa, net ve Türkçe ver.',
-        '- Değişiklik yapmadan önce ilgili dosyaları oku ve ardından test/tip kontrolü çalıştır.',
-        '- Gizli bilgileri (API anahtarı, şifre, token) asla dosyalara veya çıktılara yazma.',
-        '',
-      ].join('\\n');
+      const globalTemplate = tr('dash.tpl.global_instructions');
 
       const buildCard = (targetKey, title, subtitle, info, tpl) => {
         const ta = el('textarea', { className: 'code-editor', style: 'min-height:240px;' });
@@ -990,7 +1012,7 @@ function renderDashboardHtml(): string {
 
         const statusBadge = el('span', {
           className: 'badge ' + (info.exists ? 'b-ok' : 'b-muted'),
-          text: info.exists ? 'aktif' : 'henüz yok',
+          text: info.exists ? tr('dash.state.active') : tr('dash.instr.missing'),
         });
 
         const btns = [];
@@ -999,7 +1021,7 @@ function renderDashboardHtml(): string {
             el('button', {
               type: 'button',
               className: 'btn btn-sm',
-              text: 'Şablon Doldur',
+              text: tr('dash.instr.fill'),
               onClick: () => { ta.value = tpl; },
             }),
           );
@@ -1012,10 +1034,10 @@ function renderDashboardHtml(): string {
             onClick: async () => {
               try {
                 const res = await api('instructions', 'PUT', { target: targetKey, content: ta.value });
-                toast(res.message || 'Kaydedildi');
+                toast(res.message || tr('dash.toast.saved'));
                 await refreshAll();
               } catch (err) {
-                toast('Kaydedilemedi: ' + err.message, true);
+                toast(tr('dash.toast.save_failed', { error: err.message }), true);
               }
             },
           }),
@@ -1037,8 +1059,8 @@ function renderDashboardHtml(): string {
       root.appendChild(
         buildCard(
           'global',
-          'Global plugsh Talimatları (~/.plugsh/AGENTS.md)',
-          'Tüm projelerde plugsh\\'ın genel davranışını yönetir. Kaydedildiğinde bir sonraki turda otomatik devreye girer.',
+          tr('dash.instr.global_title'),
+          tr('dash.instr.global_sub'),
           data.global,
           globalTemplate,
         ),
@@ -1047,10 +1069,10 @@ function renderDashboardHtml(): string {
       root.appendChild(
         buildCard(
           'project',
-          'Proje Talimatları (' + (data.project.filename || 'AGENTS.md') + ')',
-          'Yalnızca bu çalışma alanı için geçerlidir. Global talimatların ardından system prompt\\'a eklenir.',
+          tr('dash.instr.project_title', { file: data.project.filename || 'AGENTS.md' }),
+          tr('dash.instr.project_sub'),
           data.project,
-          '# Proje Talimatları\\n\\n- Proje mimarisi ve çalışma kurallarını buraya yaz.\\n',
+          tr('dash.tpl.project_instructions'),
         ),
       );
     }
@@ -1085,10 +1107,10 @@ function renderDashboardHtml(): string {
     }
 
     document.getElementById('refreshBtn').addEventListener('click', () => {
-      refreshAll().then(() => toast('Yenilendi')).catch((err) => toast(err.message, true));
+      refreshAll().then(() => toast(tr('dash.toast.refreshed'))).catch((err) => toast(err.message, true));
     });
 
-    refreshAll().catch((err) => toast('Yükleme hatası: ' + err.message, true));
+    refreshAll().catch((err) => toast(tr('dash.toast.load_failed', { error: err.message }), true));
   </script>
 </body>
 </html>`
@@ -1137,7 +1159,7 @@ export const dashboardPlugin = {
     ): { ok: true; absPath: string; relPath: string; categoryDir: string; normalizedName: string } | { ok: false; status: number; error: string } => {
       const rootDir = resolveScopeRoot(scope)
       if (!rootDir) {
-        return { ok: false, status: 403, error: 'Proje .plugsh/ klasörü mevcut değil veya güvenilir işaretli değil.' }
+        return { ok: false, status: 403, error: t(ctx, 'dash.err.project_untrusted') }
       }
 
       const trimmed = rawName.trim()
@@ -1154,7 +1176,7 @@ export const dashboardPlugin = {
         return {
           ok: false,
           status: 400,
-          error: `Geçersiz dosya adı: "${rawName}". Sadece harf, rakam, '.', '_' ve '-' kullanın.`,
+          error: t(ctx, 'dash.err.bad_name', { name: rawName }),
         }
       }
 
@@ -1162,7 +1184,7 @@ export const dashboardPlugin = {
         return {
           ok: false,
           status: 403,
-          error: `"${cleanName}" dosyası güvenlik politikası gereği web panelinden erişilemez.`,
+          error: t(ctx, 'dash.err.forbidden_file', { name: cleanName }),
         }
       }
 
@@ -1188,7 +1210,7 @@ export const dashboardPlugin = {
       }
 
       if (!isManagedPath(scopeAnchor(scope), absPath)) {
-        return { ok: false, status: 403, error: 'Yol güvenlik sınırı dışında.' }
+        return { ok: false, status: 403, error: t(ctx, 'dash.err.outside') }
       }
 
       return { ok: true, absPath, relPath, categoryDir, normalizedName: cleanName }
@@ -1322,7 +1344,7 @@ export const dashboardPlugin = {
 
     // --- Routes under `/dashboard/...` ---
     ctx.web.route('GET', '', () => {
-      return new Response(renderDashboardHtml(), {
+      return new Response(renderDashboardHtml(ctx), {
         status: 200,
         headers: { 'content-type': 'text/html; charset=utf-8' },
       })
@@ -1340,7 +1362,7 @@ export const dashboardPlugin = {
         activeMode: ctx.agents.active,
         modes: ctx.agents.list('primary').map((a) => ({
           name: a.name,
-          description: a.description,
+          description: resolveText(a.description),
         })),
         activeTheme: ctx.ui.activeTheme,
         themes: ctx.ui.listThemes(),
@@ -1355,21 +1377,21 @@ export const dashboardPlugin = {
           local: Boolean(m.local),
         })),
         plugins: ctx.plugins.list(),
-        tools: ctx.tools.list().map((t) => ({
-          name: t.name,
-          description: t.description,
-          tags: t.tags,
+        tools: ctx.tools.list().map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          tags: tool.tags,
         })),
         commands: ctx.commands.list().map((c) => ({
           name: c.name,
           aliases: c.aliases ?? [],
-          usage: c.usage ?? '',
-          description: c.description,
+          usage: resolveText(c.usage),
+          description: resolveText(c.description),
         })),
         agents: ctx.agents.list().map((a) => ({
           name: a.name,
           mode: a.mode,
-          description: a.description,
+          description: resolveText(a.description),
           prefer: a.prefer ?? [],
           needs: a.needs ?? [],
         })),
@@ -1388,14 +1410,14 @@ export const dashboardPlugin = {
       const name = url.searchParams.get('name') ?? ''
 
       if (!isValidScope(scope) || !isValidCategory(category)) {
-        return jsonResponse({ error: 'Geçersiz scope veya category parametresi.' }, 400)
+        return jsonResponse({ error: t(ctx, 'dash.err.bad_scope') }, 400)
       }
       const target = resolveTargetFile(scope, category, name)
       if (!target.ok) {
         return jsonResponse({ error: target.error }, target.status)
       }
       if (!fs.existsSync(target.absPath)) {
-        return jsonResponse({ error: 'Dosya bulunamadı.' }, 404)
+        return jsonResponse({ error: t(ctx, 'dash.err.not_found') }, 404)
       }
       const raw = fs.readFileSync(target.absPath, 'utf8')
       return jsonResponse({
@@ -1417,7 +1439,7 @@ export const dashboardPlugin = {
         const content = typeof body.content === 'string' ? body.content : ''
 
         if (!isValidScope(scope) || !isValidCategory(category)) {
-          return jsonResponse({ error: 'Geçersiz scope veya category.' }, 400)
+          return jsonResponse({ error: t(ctx, 'dash.err.bad_scope') }, 400)
         }
         const target = resolveTargetFile(scope, category, name)
         if (!target.ok) {
@@ -1431,16 +1453,16 @@ export const dashboardPlugin = {
             finalContent = `${JSON.stringify(parsed, null, 2)}\n`
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
-            return jsonResponse({ error: `Geçersiz JSON: ${msg}` }, 400)
+            return jsonResponse({ error: t(ctx, 'dash.err.bad_json', { error: msg }) }, 400)
           }
         }
 
         atomicWriteFile(target.absPath, finalContent)
 
-        let message = `Kaydedildi: ${target.relPath}`
+        let message = t(ctx, 'dash.msg.saved', { path: target.relPath })
         if (category === 'skill' && ctx.commands.get('skills')) {
           await ctx.commands.execute('/skills reload', { cwd: ctx.config.paths.workspace })
-          message = `Skill kaydedildi ve canlı yenilendi: ${target.normalizedName}`
+          message = t(ctx, 'dash.msg.skill_saved', { name: target.normalizedName })
         }
 
         const st = fs.statSync(target.absPath)
@@ -1469,20 +1491,20 @@ export const dashboardPlugin = {
       const name = url.searchParams.get('name') ?? ''
 
       if (!isValidScope(scope) || !isValidCategory(category)) {
-        return jsonResponse({ error: 'Geçersiz scope veya category.' }, 400)
+        return jsonResponse({ error: t(ctx, 'dash.err.bad_scope') }, 400)
       }
       const target = resolveTargetFile(scope, category, name)
       if (!target.ok) {
         return jsonResponse({ error: target.error }, target.status)
       }
       if (!fs.existsSync(target.absPath)) {
-        return jsonResponse({ error: 'Dosya bulunamadı.' }, 404)
+        return jsonResponse({ error: t(ctx, 'dash.err.not_found') }, 404)
       }
 
       if (category === 'skill') {
         const skillDir = path.dirname(target.absPath)
         if (!isInsideDir(target.categoryDir, skillDir)) {
-          return jsonResponse({ error: 'Yol güvenlik sınırı dışında.' }, 403)
+          return jsonResponse({ error: t(ctx, 'dash.err.outside') }, 403)
         }
         fs.rmSync(skillDir, { recursive: true, force: true })
         if (ctx.commands.get('skills')) {
@@ -1498,7 +1520,7 @@ export const dashboardPlugin = {
     ctx.web.route('GET', 'api/instructions', () => {
       const globalPath = path.join(ctx.config.paths.global, 'AGENTS.md')
       if (!isManagedPath(ctx.config.paths.global, globalPath)) {
-        return jsonResponse({ error: 'Talimat dosyası yolu güvenlik sınırı dışında.' }, 403)
+        return jsonResponse({ error: t(ctx, 'dash.err.instr_outside') }, 403)
       }
       const globalExists = fs.existsSync(globalPath) && fs.statSync(globalPath).isFile()
       const globalContent = globalExists ? ctx.secrets.mask(fs.readFileSync(globalPath, 'utf8')) : ''
@@ -1511,7 +1533,7 @@ export const dashboardPlugin = {
       let projExists = false
       if (!isManagedPath(workspace, projAgents) ||
           (!fs.existsSync(projAgents) && !isManagedPath(workspace, projClaude))) {
-        return jsonResponse({ error: 'Talimat dosyası yolu güvenlik sınırı dışında.' }, 403)
+        return jsonResponse({ error: t(ctx, 'dash.err.instr_outside') }, 403)
       }
       if (fs.existsSync(projAgents) && fs.statSync(projAgents).isFile()) {
         projPath = projAgents
@@ -1536,35 +1558,35 @@ export const dashboardPlugin = {
         const target = body.target
         const content = typeof body.content === 'string' ? body.content : ''
         if (target !== 'global' && target !== 'project') {
-          return jsonResponse({ error: 'Geçersiz hedef: yalnızca global veya project olabilir.' }, 400)
+          return jsonResponse({ error: t(ctx, 'dash.err.bad_target') }, 400)
         }
 
         let filePath: string
         let label: string
         if (target === 'global') {
           filePath = path.join(ctx.config.paths.global, 'AGENTS.md')
-          label = 'Global AGENTS.md'
+          label = t(ctx, 'dash.label.global_agents')
         } else {
           const workspace = ctx.config.paths.workspace
           const projAgents = path.join(workspace, 'AGENTS.md')
           const projClaude = path.join(workspace, 'CLAUDE.md')
           if (!fs.existsSync(projAgents) && fs.existsSync(projClaude)) {
             filePath = projClaude
-            label = 'Proje CLAUDE.md'
+            label = t(ctx, 'dash.label.project_claude')
           } else {
             filePath = projAgents
-            label = 'Proje AGENTS.md'
+            label = t(ctx, 'dash.label.project_agents')
           }
         }
 
         if (!isManagedPath(scopeAnchor(target), filePath)) {
-          return jsonResponse({ error: 'Talimat dosyası yolu güvenlik sınırı dışında.' }, 403)
+          return jsonResponse({ error: t(ctx, 'dash.err.instr_outside') }, 403)
         }
         atomicWriteFile(filePath, content)
         return jsonResponse({
           ok: true,
           path: filePath,
-          message: `${label} kaydedildi (bir sonraki turda otomatik geçerli olur).`,
+          message: t(ctx, 'dash.msg.instr_saved', { label }),
         })
       } catch (err) {
         return jsonResponse({ error: err instanceof Error ? err.message : String(err) }, 400)
@@ -1576,10 +1598,10 @@ export const dashboardPlugin = {
         const body = (await req.json()) as { name?: unknown; enable?: unknown }
         const name = typeof body.name === 'string' ? body.name.trim() : ''
         const enable = Boolean(body.enable)
-        if (!name) return jsonResponse({ error: 'Eklenti adı gerekli.' }, 400)
+        if (!name) return jsonResponse({ error: t(ctx, 'dash.err.plugin_required') }, 400)
         if (name === 'dashboard' && !enable) {
           return jsonResponse(
-            { error: 'Dashboard kendini web arayüzünden kapatamaz; terminalde `/plugins off dashboard` kullanın.' },
+            { error: t(ctx, 'dash.err.self_disable') },
             400,
           )
         }
@@ -1595,7 +1617,7 @@ export const dashboardPlugin = {
       try {
         const body = (await req.json()) as { mode?: unknown }
         const mode = typeof body.mode === 'string' ? body.mode.trim() : ''
-        if (!mode) return jsonResponse({ error: 'Mod adı gerekli.' }, 400)
+        if (!mode) return jsonResponse({ error: t(ctx, 'dash.err.mode_required') }, 400)
         ctx.agents.setActive(mode)
         return jsonResponse({ ok: true, mode })
       } catch (err) {
@@ -1607,7 +1629,7 @@ export const dashboardPlugin = {
       try {
         const body = (await req.json()) as { theme?: unknown; save?: unknown }
         const theme = typeof body.theme === 'string' ? body.theme.trim() : ''
-        if (!theme) return jsonResponse({ error: 'Tema adı gerekli.' }, 400)
+        if (!theme) return jsonResponse({ error: t(ctx, 'dash.err.theme_required') }, 400)
         ctx.ui.setTheme(theme, { save: Boolean(body.save) })
         return jsonResponse({ ok: true, theme })
       } catch (err) {
@@ -1625,7 +1647,7 @@ export const dashboardPlugin = {
         }
         const exists = ctx.llm.models().some((m) => m.id === model)
         if (!exists) {
-          return jsonResponse({ error: `Model katalogda bulunamadı: ${model}` }, 404)
+          return jsonResponse({ error: t(ctx, 'llm.model_not_found', { model }) }, 404)
         }
         ctx.llm.pin(model)
         return jsonResponse({ ok: true, pinned: model })
@@ -1639,7 +1661,7 @@ export const dashboardPlugin = {
       name: 'dashboard',
       aliases: ['dash', 'web'],
       usage: '[open | url]',
-      description: 'Yerel web kontrol panelini gösterir veya tarayıcıda açar',
+      description: lt(ctx, 'dash.cmd.desc'),
       async run(args) {
         await ctx.web.ready()
         const dashUrl = ctx.web.url()
@@ -1653,21 +1675,21 @@ export const dashboardPlugin = {
         if (sub === 'open') {
           const opened = openInBrowser(dashUrl)
           if (opened) {
-            ctx.ui.success(`Kontrol paneli tarayıcıda açıldı: ${dashUrl}`)
+            ctx.ui.success(t(ctx, 'dash.cmd.opened', { url: dashUrl }))
           } else {
-            ctx.ui.info(`Kontrol paneli URL: ${dashUrl}`)
+            ctx.ui.info(t(ctx, 'dash.cmd.url', { url: dashUrl }))
           }
           return
         }
 
         const otherPages = ctx.web.listPages().filter((p) => p.plugin !== 'dashboard')
         const lines = [
-          `Kontrol paneli: ${dashUrl}`,
-          `Tarayıcıda açmak için: /dashboard open`,
+          t(ctx, 'dash.cmd.panel', { url: dashUrl }),
+          t(ctx, 'dash.cmd.open_hint'),
         ]
         if (otherPages.length > 0) {
           lines.push('')
-          lines.push('Diğer eklenti web sayfaları:')
+          lines.push(t(ctx, 'dash.cmd.other_pages'))
           for (const p of otherPages) {
             lines.push(`  • ${p.plugin}: ${p.url}`)
           }

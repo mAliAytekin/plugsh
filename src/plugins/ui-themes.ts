@@ -1,4 +1,5 @@
 import type { Context } from 'cordis'
+import { lt, t } from '../core/i18n.ts'
 import type { UiThemePalette } from './ui.ts'
 
 export const BUILTIN_THEMES: Record<string, Partial<UiThemePalette>> = {
@@ -132,12 +133,17 @@ export const BUILTIN_THEMES: Record<string, Partial<UiThemePalette>> = {
 
 function renderThemePreview(ctx: Context): void {
   const sample = [
-    `${ctx.ui.badge(' BUILD ', 'buildBadge')} ${ctx.ui.badge(' PLAN ', 'planBadge')}  ${ctx.ui.colorize('accent', '● vurgu')}  ${ctx.ui.colorize('prompt', '❯ istem')}`,
-    `${ctx.ui.colorize('info', 'ℹ bilgi')} · ${ctx.ui.colorize('success', '✓ başarı')} · ${ctx.ui.colorize('warn', '⚠ uyarı')} · ${ctx.ui.colorize('error', '✗ hata')}`,
-    `Bağlam: ${ctx.ui.progressBar(0.45)} %45 · ${ctx.ui.progressBar(0.85)} %85`,
-    ctx.ui.diff('@@ -1,2 +1,2 @@\n-eski satır\n+yeni satır'),
+    `${ctx.ui.badge(' BUILD ', 'buildBadge')} ${ctx.ui.badge(' PLAN ', 'planBadge')}  ${ctx.ui.colorize('accent', `● ${t(ctx, 'theme.sample.accent')}`)}  ${ctx.ui.colorize('prompt', `❯ ${t(ctx, 'theme.sample.prompt')}`)}`,
+    [
+      ctx.ui.colorize('info', `ℹ ${t(ctx, 'theme.sample.info')}`),
+      ctx.ui.colorize('success', `✓ ${t(ctx, 'theme.sample.success')}`),
+      ctx.ui.colorize('warn', `⚠ ${t(ctx, 'theme.sample.warn')}`),
+      ctx.ui.colorize('error', `✗ ${t(ctx, 'theme.sample.error')}`),
+    ].join(' · '),
+    `${t(ctx, 'theme.sample.context')}: ${ctx.ui.progressBar(0.45)} %45 · ${ctx.ui.progressBar(0.85)} %85`,
+    ctx.ui.diff(`@@ -1,2 +1,2 @@\n-${t(ctx, 'theme.sample.old_line')}\n+${t(ctx, 'theme.sample.new_line')}`),
   ].join('\n')
-  ctx.ui.panel(`Tema Önizleme: ${ctx.ui.activeTheme}`, sample)
+  ctx.ui.panel(t(ctx, 'theme.preview_title', { theme: ctx.ui.activeTheme }), sample)
 }
 
 /**
@@ -164,8 +170,8 @@ export const uiThemesPlugin = {
 
     ctx.commands.register({
       name: 'theme',
-      usage: '[ad [--save] | preview]',
-      description: 'Terminal renk temasını listeler, önizler veya değiştirir',
+      usage: lt(ctx, 'theme.cmd.usage'),
+      description: lt(ctx, 'theme.cmd.desc'),
       run(args) {
         const parts = args.trim().split(/\s+/).filter(Boolean)
         const target = parts[0]
@@ -178,8 +184,8 @@ export const uiThemesPlugin = {
             return `${mark}${name}`
           })
           ctx.ui.panel(
-            `Temalar (aktif: ${active})`,
-            `${lines.join('\n')}\n\nKullanım: /theme <ad> [--save] · /theme preview`,
+            t(ctx, 'theme.list_title', { active }),
+            `${lines.join('\n')}\n\n${t(ctx, 'theme.usage_hint')}`,
           )
           return
         }
@@ -192,9 +198,7 @@ export const uiThemesPlugin = {
         try {
           ctx.ui.setTheme(target, { save })
           ctx.ui.success(
-            save
-              ? `Tema kalıcı olarak değiştirildi: ${target}`
-              : `Tema değiştirildi: ${target}`,
+            t(ctx, save ? 'theme.switched_saved' : 'theme.switched', { theme: target }),
           )
           renderThemePreview(ctx)
         } catch (err) {

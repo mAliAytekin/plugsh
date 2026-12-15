@@ -151,7 +151,7 @@ export const mdAgentsPlugin = {
 
         discovered.set(name, {
           name,
-          description: String(meta.description ?? `${name} ajanı`),
+          description: String(meta.description ?? `${name} agent`),
           mode,
           prompt: body,
           tools: parseToolPolicy(meta.tools),

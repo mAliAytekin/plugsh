@@ -7,6 +7,7 @@ import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
 import { Marked } from 'marked'
 import { markedTerminal } from 'marked-terminal'
+import { t } from '../core/i18n.ts'
 import type { ToolEvent, ToolResult } from '../core/types.ts'
 
 export const INTERRUPT = Symbol('ui:interrupt')
@@ -84,6 +85,8 @@ export interface ToolRenderer {
 export interface ChoiceOption<K extends string> {
   key: K
   label: string
+  /** Key the user types; defaults to `key`. Lets the letter follow the UI language (D-94). */
+  hotkey?: string
 }
 
 export interface CompletionMatch {
@@ -285,9 +288,7 @@ export class TerminalUI extends Service {
 
   setTheme(name: string, opts?: { save?: boolean }): void {
     if (!this.themes.has(name)) {
-      throw new Error(
-        `Bilinmeyen tema: '${name}'. Mevcut temalar: ${this.listThemes().join(', ')}`,
-      )
+      throw new Error(t(this.ownCtx, 'ui.theme.unknown', { name, available: this.listThemes().join(', ') }))
     }
     this._activeTheme = name
     this.desiredTheme = name
@@ -372,7 +373,7 @@ export class TerminalUI extends Service {
         process.exit(130)
       }
       this.lastIdleInterruptAt = now
-      this.warn('Çıkmak için 1,5 saniye içinde tekrar Ctrl+C basın.')
+      this.warn(t(this.ownCtx, 'ui.ctrl_c_again'))
     }
     this.ctx.effect(() => {
       process.on('SIGINT', onSigint)
@@ -673,7 +674,7 @@ export class TerminalUI extends Service {
             }
             this.lastIdleInterruptAt = now
             this.stderr.write('\n')
-            this.warn('Çıkmak için 1,5 saniye içinde tekrar Ctrl+C basın.')
+            this.warn(t(this.ownCtx, 'ui.ctrl_c_again'))
             finish(INTERRUPT)
           })
 
@@ -705,8 +706,8 @@ export class TerminalUI extends Service {
         new Promise<K | null>((resolve) => {
           const hints = choices
             .map((ch) => {
-              const keyLabel =
-                ch.key === def ? ch.key.toUpperCase() : ch.key.toLowerCase()
+              const hotkey = ch.hotkey ?? ch.key
+              const keyLabel = ch.key === def ? hotkey.toUpperCase() : hotkey.toLowerCase()
               return `[${keyLabel}] ${ch.label}`
             })
             .join(' / ')
@@ -742,13 +743,13 @@ export class TerminalUI extends Service {
               }
               const matched = choices.find(
                 (ch) =>
-                  ch.key.toLowerCase() === ans || ch.label.toLowerCase() === ans,
+                  (ch.hotkey ?? ch.key).toLowerCase() === ans || ch.label.toLowerCase() === ans,
               )
               if (matched) {
                 finish(matched.key)
                 return
               }
-              this.stderr.write(this.colorize('warn', 'Geçersiz seçim, tekrar deneyin.\n'))
+              this.stderr.write(this.colorize('warn', `${t(this.ownCtx, 'ui.invalid_choice')}\n`))
               ask()
             })
           }
@@ -761,15 +762,20 @@ export class TerminalUI extends Service {
   async confirm(question: string, def = false): Promise<boolean | null> {
     const choice = await this.choose<'e' | 'h'>(
       question,
-      [
-        { key: 'e', label: 'Evet' },
-        { key: 'h', label: 'Hayır' },
-      ],
+      yesNoChoices(this.ownCtx),
       def ? 'e' : 'h',
     )
     if (choice === null) return null
     return choice === 'e'
   }
+}
+
+/** Localized yes/no options with stable keys 'e'/'h' (D-94). */
+export function yesNoChoices(ctx: Context): ChoiceOption<'e' | 'h'>[] {
+  return [
+    { key: 'e', label: t(ctx, 'common.yes'), hotkey: t(ctx, 'common.yes.key') },
+    { key: 'h', label: t(ctx, 'common.no'), hotkey: t(ctx, 'common.no.key') },
+  ]
 }
 
 declare module 'cordis' {

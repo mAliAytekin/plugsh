@@ -23,7 +23,7 @@ export const DEFAULT_BIFROST_CONFIG: BifrostConfig = {
 
 export function createBifrostProvider(
   cfg: BifrostConfig,
-  opts: { apiKey?: string; globalLocalModels: string[] },
+  opts: { apiKey?: string; globalLocalModels: string[]; ctx?: Context },
 ): ProviderDefinition {
   const localSet = new Set(opts.globalLocalModels)
 
@@ -48,6 +48,7 @@ export function createBifrostProvider(
 
     chat(req) {
       return streamOpenAiChat(req, {
+        ctx: opts.ctx,
         providerId: 'bifrost',
         baseUrl: cfg.baseUrl,
         apiKey: opts.apiKey,
@@ -79,6 +80,7 @@ export const bifrostPlugin = {
       createBifrostProvider(cfg, {
         apiKey,
         globalLocalModels,
+        ctx,
       }),
     )
   },

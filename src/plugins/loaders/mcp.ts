@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import type { Context, Disposable } from 'cordis'
+import { lt, t } from '../../core/i18n.ts'
 import type { JSONSchema, ToolImage, ToolResult, ToolTag } from '../../core/types.ts'
 
 export interface McpServerConfig {
@@ -140,7 +141,7 @@ class StdioMcpConnection {
     this.lastError = undefined
 
     const env = await this.buildEnv()
-    if (this.stopping) throw new Error('MCP bağlantısı kapatıldı')
+    if (this.stopping) throw new Error(t(this.ctx, 'mcp.closed'))
     const cwd = this.cfg.cwd
       ? this.ctx.config.resolvePath(this.cfg.cwd)
       : this.ctx.config.paths.workspace
@@ -167,13 +168,19 @@ class StdioMcpConnection {
 
     child.on('exit', (code, signal) => {
       this.rejectAllPending(
-        new Error(`MCP sunucusu '${this.name}' kapandı (kod=${code ?? 'yok'}, sinyal=${signal ?? 'yok'})`),
+        new Error(
+          t(this.ctx, 'mcp.exited', {
+            name: this.name,
+            code: code ?? t(this.ctx, 'common.none'),
+            signal: signal ?? t(this.ctx, 'common.none'),
+          }),
+        ),
       )
       this.disposeTools()
       if (!this.stopping) {
         this.state = 'crashed'
-        this.lastError = `Süreç beklenmedik şekilde sonlandı (kod=${code ?? 'yok'})`
-        this.ctx.ui.warn(`MCP sunucusu kapandı: ${this.name} (${this.lastError})`)
+        this.lastError = t(this.ctx, 'mcp.crashed', { code: code ?? t(this.ctx, 'common.none') })
+        this.ctx.ui.warn(t(this.ctx, 'mcp.crashed_notice', { name: this.name, error: this.lastError }))
       } else {
         this.state = 'stopped'
       }
@@ -211,7 +218,7 @@ class StdioMcpConnection {
       this.pending.delete(msg.id)
       clearTimeout(p.timer)
       if (msg.error) {
-        p.reject(new Error(`MCP hatası (${msg.error.code}): ${msg.error.message}`))
+        p.reject(new Error(t(this.ctx, 'mcp.rpc_error', { code: msg.error.code, error: msg.error.message })))
       } else {
         p.resolve(msg.result)
       }
@@ -221,14 +228,14 @@ class StdioMcpConnection {
     if (msg.method === 'notifications/tools/list_changed') {
       void this.refreshTools().catch((err) => {
         const m = err instanceof Error ? err.message : String(err)
-        this.ctx.logger('mcp').warn(`Araç listesi yenilenemedi (${this.name}): ${m}`)
+        this.ctx.logger('mcp').warn(t(this.ctx, 'mcp.refresh_failed', { name: this.name, error: m }))
       })
     }
   }
 
   private sendRaw(payload: Record<string, unknown>): void {
     if (!this.child?.stdin || this.child.stdin.destroyed) {
-      throw new Error(`MCP sunucusu '${this.name}' çalışmıyor`)
+      throw new Error(t(this.ctx, 'mcp.not_running', { name: this.name }))
     }
     this.child.stdin.write(`${JSON.stringify(payload)}\n`)
   }
@@ -250,13 +257,13 @@ class StdioMcpConnection {
       signal?.throwIfAborted()
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new Error(`MCP isteği zaman aşımına uğradı (${this.name}/${method}, ${limit} ms)`))
+        reject(new Error(t(this.ctx, 'mcp.timeout', { name: this.name, method, ms: limit })))
       }, limit)
       this.pending.set(id, { resolve, reject, timer })
       onAbort = () => {
         if (!this.pending.delete(id)) return
         clearTimeout(timer)
-        reject(new Error('MCP isteği iptal edildi.'))
+        reject(new Error(t(this.ctx, 'mcp.aborted')))
         try {
           this.notify('notifications/cancelled', { requestId: id, reason: 'User cancelled' })
         } catch { /* The server may already have exited. */ }
@@ -349,7 +356,7 @@ class StdioMcpConnection {
           }
 
           const toolResult: ToolResult = {
-            content: textParts.join('\n') || (images.length > 0 ? '[görsel üretildi]' : '(boş sonuç)'),
+            content: textParts.join('\n') || (images.length > 0 ? '[image generated]' : '(empty result)'),
             ...(res?.isError ? { isError: true } : {}),
             ...(images.length > 0 ? { images } : {}),
           }
@@ -365,7 +372,7 @@ class StdioMcpConnection {
 
   async stop(): Promise<void> {
     this.stopping = true
-    this.rejectAllPending(new Error(`MCP sunucusu durduruldu: ${this.name}`))
+    this.rejectAllPending(new Error(t(this.ctx, 'mcp.stopped', { name: this.name })))
     this.disposeTools()
     if (this.child) {
       const child = this.child
@@ -399,20 +406,20 @@ export const mcpLoaderPlugin = {
         await conn.stop()
         conn.state = 'crashed'
         conn.lastError = msg
-        ctx.ui.warn(`MCP sunucusu başlatılamadı (${name}): ${msg}`)
+        ctx.ui.warn(t(ctx, 'mcp.start_failed', { name, error: msg }))
       }
     }
 
     ctx.commands.register({
       name: 'mcp',
-      usage: '[restart <ad>]',
-      description: 'MCP sunucularının durumunu gösterir veya yeniden başlatır',
+      usage: lt(ctx, 'mcp.cmd.usage'),
+      description: lt(ctx, 'mcp.cmd.desc'),
       async run(args) {
         const parts = args.trim().split(/\s+/).filter(Boolean)
         if (parts[0] === 'restart' && parts[1]) {
           const target = connections.get(parts[1])
           if (!target) {
-            ctx.ui.error(`MCP sunucusu bulunamadı: ${parts[1]}`)
+            ctx.ui.error(t(ctx, 'mcp.not_found', { name: parts[1] }))
             return
           }
           await target.stop()
@@ -420,32 +427,32 @@ export const mcpLoaderPlugin = {
           connections.set(target.name, replacement)
           try {
             await replacement.start()
-            ctx.ui.success(`MCP sunucusu yeniden başlatıldı: ${target.name} (${replacement.toolCount} araç)`)
+            ctx.ui.success(t(ctx, 'mcp.restarted', { name: target.name, count: replacement.toolCount }))
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
             await replacement.stop()
             replacement.state = 'crashed'
             replacement.lastError = msg
-            ctx.ui.error(`MCP sunucusu yeniden başlatılamadı (${target.name}): ${msg}`)
+            ctx.ui.error(t(ctx, 'mcp.restart_failed', { name: target.name, error: msg }))
           }
           return
         }
 
         if (connections.size === 0) {
-          ctx.ui.info('Yapılandırılmış aktif MCP sunucusu yok (mcp.json).')
+          ctx.ui.info(t(ctx, 'mcp.none'))
           return
         }
         const lines = Array.from(connections.values()).map((c) => {
           const badge =
             c.state === 'ready'
-              ? ctx.ui.c.green('● hazır')
+              ? ctx.ui.c.green(`● ${t(ctx, 'mcp.state.ready')}`)
               : c.state === 'crashed'
-                ? ctx.ui.c.red('✗ hatalı')
+                ? ctx.ui.c.red(`✗ ${t(ctx, 'repl.plugins.state.failed')}`)
                 : ctx.ui.c.dim(`○ ${c.state}`)
           const errPart = c.lastError ? ` — ${c.lastError}` : ''
-          return `  ${c.name} · ${badge} · ${c.toolCount} araç${errPart}`
+          return `  ${c.name} · ${badge} · ${t(ctx, 'mcp.tool_count', { count: c.toolCount })}${errPart}`
         })
-        ctx.ui.panel(`MCP Sunucuları (${connections.size})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'mcp.title', { count: connections.size }), lines.join('\n'))
       },
     })
   },

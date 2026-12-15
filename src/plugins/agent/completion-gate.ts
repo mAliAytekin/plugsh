@@ -1,4 +1,5 @@
 import type { Context } from 'cordis'
+import { t } from '../../core/i18n.ts'
 import type { FinishNudge, TurnState } from '../../core/types.ts'
 import { resolveTestCommand } from '../context/env-info.ts'
 import { DEFAULT_SOURCE_EXTENSIONS, checksSinceLastChange, isSourcePath } from './checks.ts'
@@ -73,7 +74,7 @@ export const completionGatePlugin = {
             message:
               `[harness] You changed ${fileList(sources)} but have not run anything that checks the change since the last edit. ` +
               `Before finishing, ${how}, and fix any failure. If it cannot be verified, say so explicitly in your final answer.`,
-            display: 'doğrulama hatırlatması: değişiklikten sonra kontrol çalıştırılmadı',
+            display: t(ctx, 'agent.gate.verification_missing'),
           })
         }
 
@@ -84,7 +85,7 @@ export const completionGatePlugin = {
             message:
               `[harness] The last check failed (step ${last.step}): \`${commandLabel(last.subject)}\`\n${last.excerpt}\n` +
               'Fix the failure before finishing, or explain precisely why it cannot pass.',
-            display: 'son kontrol başarısız; model uyarıldı',
+            display: t(ctx, 'agent.gate.check_failed'),
           })
         }
 
@@ -122,7 +123,7 @@ export const completionGatePlugin = {
           message:
             `[harness] An independent review of your changes reported:\n${report}\n` +
             'Fix the real problems (ignore anything that is not an actual issue), check again, then give your final answer.',
-          display: 'otomatik inceleme sorun bildirdi',
+          display: t(ctx, 'agent.gate.review_issues'),
         }
       },
     })

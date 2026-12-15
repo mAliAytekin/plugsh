@@ -8,6 +8,7 @@ import type { Disposable } from 'cordis'
 import type { ToolSpec } from '../core/llm.ts'
 import type { LogEntry } from '../core/session.ts'
 import type { Awaitable, ChatMessage, ToolEvent, ToolResult, TurnState } from '../core/types.ts'
+import { t } from '../core/i18n.ts'
 import { isTurnStart } from '../core/messages.ts'
 import { TRUNCATE_NOTE_RE_GLOBAL, truncationNote } from './context/truncate.ts'
 
@@ -149,20 +150,20 @@ export function formatTokensShort(n: number): string {
   return String(n)
 }
 
-export function validateMessages(messages: readonly ChatMessage[]): string | null {
+export function validateMessages(messages: readonly ChatMessage[], ctx?: Context): string | null {
   let expectedToolIds: Set<string> | null = null
 
   for (let i = 0; i < messages.length; i++) {
     const msg = messages[i]!
 
     if (msg.role === 'system') {
-      return `Mesaj #${i} beklenmeyen 'system' rolü taşıyor`
+      return t(ctx, 'context.validate.system_role', { index: i })
     }
 
     if (expectedToolIds !== null) {
       if (msg.role === 'tool') {
         if (!msg.tool_call_id || !expectedToolIds.has(msg.tool_call_id)) {
-          return `Mesaj #${i} eşleşmeyen tool_call_id içeriyor: ${msg.tool_call_id ?? '(yok)'}`
+          return t(ctx, 'context.validate.unmatched_id', { index: i, id: msg.tool_call_id ?? t(ctx, 'common.none') })
         }
         expectedToolIds.delete(msg.tool_call_id)
         if (expectedToolIds.size === 0) {
@@ -170,11 +171,11 @@ export function validateMessages(messages: readonly ChatMessage[]): string | nul
         }
         continue
       }
-      return `Mesaj #${i} öncesi eksik araç sonucu: ${Array.from(expectedToolIds).join(', ')}`
+      return t(ctx, 'context.validate.missing_before', { index: i, ids: Array.from(expectedToolIds).join(', ') })
     }
 
     if (msg.role === 'tool') {
-      return `Mesaj #${i} öncesinde eşleşen bir tool_call olmadan 'tool' rolü kullanılmış`
+      return t(ctx, 'context.validate.orphan_tool', { index: i })
     }
 
     if (msg.role === 'assistant' && msg.tool_calls && msg.tool_calls.length > 0) {
@@ -183,7 +184,7 @@ export function validateMessages(messages: readonly ChatMessage[]): string | nul
   }
 
   if (expectedToolIds !== null && expectedToolIds.size > 0) {
-    return `Eksik araç sonucu: ${Array.from(expectedToolIds).join(', ')}`
+    return t(ctx, 'context.validate.missing', { ids: Array.from(expectedToolIds).join(', ') })
   }
 
   return null
@@ -528,7 +529,7 @@ export class ContextService extends Service {
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        this.ownCtx.logger('context').warn(`Dinamik prompt bölümü hatası (${section.id}): ${msg}`)
+        this.ownCtx.logger('context').warn(t(this.ownCtx, 'context.dynamic_section_error', { id: section.id, error: msg }))
       }
     }
     return parts.length > 0 ? parts.join('\n') : undefined
@@ -575,7 +576,7 @@ export class ContextService extends Service {
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        this.ownCtx.logger('context').warn(`Prompt bölümü hatası (${section.id}): ${msg}`)
+        this.ownCtx.logger('context').warn(t(this.ownCtx, 'context.section_error', { id: section.id, error: msg }))
       }
     }
 
@@ -597,9 +598,9 @@ export class ContextService extends Service {
     )
 
     if (this.cfg.validate) {
-      const baseErr = validateMessages(view)
+      const baseErr = validateMessages(view, this.ownCtx)
       if (baseErr) {
-        throw new Error(`Bağlam doğrulama hatası (kaynak: history): ${baseErr}`)
+        throw new Error(t(this.ownCtx, 'context.validate.history', { error: baseErr }))
       }
     }
 
@@ -618,9 +619,9 @@ export class ContextService extends Service {
       })
 
       if (this.cfg.validate) {
-        const stepErr = validateMessages(view)
+        const stepErr = validateMessages(view, this.ownCtx)
         if (stepErr) {
-          throw new Error(`Bağlam doğrulama hatası (adım: ${step.id}): ${stepErr}`)
+          throw new Error(t(this.ownCtx, 'context.validate.step', { id: step.id, error: stepErr }))
         }
       }
     }
@@ -640,9 +641,7 @@ export class ContextService extends Service {
     )
 
     if (steps.length === 0) {
-      this.ownCtx.ui.warn(
-        'Bağlam eşiği aşıldı ancak aktif bir overflow (compaction) eklentisi yok. /clear kullanabilirsiniz.',
-      )
+      this.ownCtx.ui.warn(t(this.ownCtx, 'context.no_overflow'))
       return false
     }
 
@@ -662,7 +661,7 @@ export class ContextService extends Service {
           history: this._history, focus: opts?.focus, force: opts?.force, signal: opts?.signal,
         })
       } catch (err) {
-        if (!opts?.signal?.aborted) this.ownCtx.ui.warn(`Bağlam özetlenemedi: ${err instanceof Error ? err.message : String(err)}`)
+        if (!opts?.signal?.aborted) this.ownCtx.ui.warn(t(this.ownCtx, 'context.compact_failed', { error: err instanceof Error ? err.message : String(err) }))
         return false
       }
       if (opts?.signal?.aborted) return false
@@ -681,9 +680,9 @@ export class ContextService extends Service {
       ]
 
       if (this.cfg.validate) {
-        const validationErr = validateMessages(newHistory)
+        const validationErr = validateMessages(newHistory, this.ownCtx)
         if (validationErr) {
-          throw new Error(`Bağlam doğrulama hatası (adım: ${step.id}): ${validationErr}`)
+          throw new Error(t(this.ownCtx, 'context.validate.step', { id: step.id, error: validationErr }))
         }
       }
 
@@ -727,10 +726,10 @@ export class ContextService extends Service {
         this.ownCtx.emit('context:compacted', info)
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        this.ownCtx.logger('context').warn(`context:compacted dinleyici hatası: ${msg}`)
+        this.ownCtx.logger('context').warn(t(this.ownCtx, 'core.listener_error', { event: 'context:compacted', error: msg }))
       }
       this.ownCtx.ui.info(
-        `Bağlam özetlendi (${formatTokensShort(beforeTokens)} → ${formatTokensShort(afterTokens)} token). Geri almak için: /compact undo`,
+        t(this.ownCtx, 'context.compacted', { before: formatTokensShort(beforeTokens), after: formatTokensShort(afterTokens) }),
       )
       return true
     }

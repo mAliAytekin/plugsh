@@ -1,5 +1,6 @@
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { t as tx } from './i18n.ts'
 import type {
   Awaitable,
   JSONSchema,
@@ -90,7 +91,7 @@ export class ToolRegistry extends Service {
 
   setPermissionGate(gate: PermissionGate): Disposable {
     if (this.permissionGate) {
-      throw new Error('İzin kapısı zaten kayıtlı')
+      throw new Error(tx(this.ctx, 'core.tools.gate_duplicate'))
     }
     return this.ctx.effect(() => {
       this.permissionGate = gate
@@ -108,7 +109,7 @@ export class ToolRegistry extends Service {
 
   register(tool: ToolDefinition): Disposable {
     if (this.tools.has(tool.name)) {
-      throw new Error(`Araç zaten kayıtlı: ${tool.name}`)
+      throw new Error(tx(this.ctx, 'core.tools.duplicate', { name: tool.name }))
     }
     return this.ctx.effect(() => {
       this.tools.set(tool.name, tool)
@@ -151,7 +152,7 @@ export class ToolRegistry extends Service {
       const available = t.allowedTools ?? this.list(activePolicy).map((def) => def.name)
       return failure(
         `Unknown tool: ${call.function.name}. Available tools: ${available.join(', ') || '(none)'}.`,
-        `Bilinmeyen araç: ${call.function.name}`,
+        tx(this.ctx, 'core.tools.unknown', { name: call.function.name }),
       )
     }
 
@@ -163,14 +164,14 @@ export class ToolRegistry extends Service {
     } catch (err) {
       return failure(
         `Invalid tool arguments (JSON parse error: ${formatError(err)}). Send the arguments as one JSON object that matches the tool schema.`,
-        `Geçersiz araç argümanları (JSON hatası): ${formatError(err)}`,
+        tx(this.ctx, 'core.tools.bad_json', { error: formatError(err) }),
       )
     }
 
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
       return failure(
         'Invalid tool arguments: expected a JSON object that matches the tool schema.',
-        'Geçersiz araç argümanları: JSON nesnesi bekleniyordu',
+        tx(this.ctx, 'core.tools.not_object'),
       )
     }
 
@@ -183,12 +184,12 @@ export class ToolRegistry extends Service {
         const expected = Object.keys(tool.parameters.properties ?? {}).join(', ')
         return failure(
           `${error}. Parameters of ${tool.name}: ${expected || '(none)'}; required: ${(tool.parameters.required ?? []).join(', ') || '(none)'}.`,
-          `Geçersiz araç argümanları: ${error}`,
+          tx(this.ctx, 'core.tools.bad_args', { error }),
         )
       }
       subject = tool.subject?.(args) ?? ''
     } catch (err) {
-      return failure(`Invalid tool arguments: ${formatError(err)}`, `Geçersiz araç argümanları: ${formatError(err)}`)
+      return failure(`Invalid tool arguments: ${formatError(err)}`, tx(this.ctx, 'core.tools.bad_args', { error: formatError(err) }))
     }
 
     const event: ToolEvent = {
@@ -211,12 +212,12 @@ export class ToolRegistry extends Service {
           )
         }
       } catch (err) {
-        return failure(`Permission check failed: ${formatError(err)}`, `İzin kontrolü başarısız: ${formatError(err)}`)
+        return failure(`Permission check failed: ${formatError(err)}`, tx(this.ctx, 'core.tools.perm_check_failed', { error: formatError(err) }))
       }
     } else if (!isReadOnlyTool(tool)) {
       return failure(
         'Permission layer is not loaded; this tool cannot run. Only read-only tools are available.',
-        'İzin katmanı yüklü değil; bu araç çalıştırılamaz',
+        tx(this.ctx, 'perm.not_loaded'),
       )
     }
 
@@ -227,7 +228,7 @@ export class ToolRegistry extends Service {
         return failure(`Blocked: ${denied}`, denied)
       }
     } catch (err) {
-      this.ctx.logger('tools').warn(`tool:before dinleyici hatası: ${formatError(err)}`)
+      this.ctx.logger('tools').warn(tx(this.ctx, 'core.listener_error', { event: 'tool:before', error: formatError(err) }))
     }
 
     // Optional hook invoked after validation & permission pass, immediately before execute()
@@ -241,14 +242,14 @@ export class ToolRegistry extends Service {
       const rawResult = await tool.execute(args, t)
       result = typeof rawResult === 'string' ? { content: rawResult } : rawResult
     } catch (err) {
-      result = failure(`Tool error (${tool.name}): ${formatError(err)}`, `Araç hatası (${tool.name}): ${formatError(err)}`)
+      result = failure(`Tool error (${tool.name}): ${formatError(err)}`, tx(this.ctx, 'core.tools.error', { name: tool.name, error: formatError(err) }))
     }
 
     // Notify observers; listener errors must not break the loop
     try {
       this.ctx.emit('tool:after', event, result)
     } catch (err) {
-      this.ctx.logger('tools').warn(`tool:after dinleyici hatası: ${formatError(err)}`)
+      this.ctx.logger('tools').warn(tx(this.ctx, 'core.listener_error', { event: 'tool:after', error: formatError(err) }))
     }
 
     return result

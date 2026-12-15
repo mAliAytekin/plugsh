@@ -1,4 +1,5 @@
 import type { Context } from 'cordis'
+import { t } from '../../core/i18n.ts'
 import type { ModelInfo, RouteRequest, RouteResult, RouterFn } from '../../core/llm.ts'
 
 export interface RouterConfig {
@@ -40,6 +41,7 @@ function preferenceScore(model: ModelInfo, prefer?: string[]): number {
 export function sanitizeRouterModels(
   models: ModelInfo[],
   onWarn: (msg: string) => void,
+  ctx?: Context,
 ): ModelInfo[] {
   return models.map((raw) => {
     let warned = false
@@ -61,9 +63,7 @@ export function sanitizeRouterModels(
       warned = true
     }
     if (warned) {
-      onWarn(
-        `router.json içindeki '${raw.id}' modelinde 'local' yok sayıldı; yerel bilgisi yalnızca sağlayıcıdan gelir.`,
-      )
+      onWarn(t(ctx, 'llm.router.local_ignored', { id: raw.id }))
     }
     return copy
   })
@@ -71,7 +71,7 @@ export function sanitizeRouterModels(
 
 export function createCapabilityRouter(
   cfg: RouterConfig,
-  opts: { onWarn?: (msg: string) => void } = {},
+  opts: { onWarn?: (msg: string) => void; ctx?: Context } = {},
 ): RouterFn {
   return (req: RouteRequest, catalog: ModelInfo[]): RouteResult => {
     if (catalog.length === 0) {
@@ -130,9 +130,7 @@ export function createCapabilityRouter(
         return { ok: true, model: pinnedEligible, fallback: isFallback }
       }
       if (!excludeSet.has(req.pin) && catalog.some((m) => m.id === req.pin)) {
-        opts.onWarn?.(
-          `Sabitlenen model '${req.pin}' bu isteğin gereksinimlerini karşılamıyor; uygun başka bir model seçiliyor.`,
-        )
+        opts.onWarn?.(t(opts.ctx, 'llm.router.pin_unfit', { model: req.pin }))
       }
     }
 
@@ -165,13 +163,13 @@ export const routerPlugin = {
   inject: ['config', 'llm', 'ui'] as const,
   apply(ctx: Context) {
     const cfg = ctx.config.load('router', DEFAULT_ROUTER_CONFIG)
-    const sanitized = sanitizeRouterModels(cfg.models ?? [], (msg) => ctx.ui.warn(msg))
+    const sanitized = sanitizeRouterModels(cfg.models ?? [], (msg) => ctx.ui.warn(msg), ctx)
 
     ctx.llm.setManualModels(sanitized)
     ctx.llm.setRouter(
       createCapabilityRouter(
         { ...cfg, models: sanitized },
-        { onWarn: (msg) => ctx.ui.warn(msg) },
+        { onWarn: (msg) => ctx.ui.warn(msg), ctx },
       ),
     )
   },

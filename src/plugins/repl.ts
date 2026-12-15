@@ -1,4 +1,5 @@
 import { Context, Service } from 'cordis'
+import { lt, resolveText, t } from '../core/i18n.ts'
 import { ConfigFsService } from './config-fs.ts'
 import { formatTokensShort } from './context-manager.ts'
 import { CYCLE_MODE, INTERRUPT } from './ui.ts'
@@ -33,17 +34,18 @@ export class ReplService extends Service {
     ctx.commands.register({
       name: 'help',
       aliases: ['?'],
-      description: 'Kullanılabilir slash komutlarını listeler',
+      description: lt(ctx, 'repl.cmd.help.desc'),
       run: () => {
         const lines = ctx.commands.list().map((cmd) => {
           const aliasPart =
             cmd.aliases && cmd.aliases.length > 0
               ? ` (${cmd.aliases.map((a) => `/${a}`).join(', ')})`
               : ''
-          const usagePart = cmd.usage ? ` ${cmd.usage}` : ''
-          return `  /${cmd.name}${usagePart}${aliasPart} — ${cmd.description}`
+          const usage = resolveText(cmd.usage)
+          const usagePart = usage ? ` ${usage}` : ''
+          return `  /${cmd.name}${usagePart}${aliasPart} — ${resolveText(cmd.description)}`
         })
-        ctx.ui.panel('Komutlar', lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.help.title'), lines.join('\n'))
       },
     })
 
@@ -51,57 +53,61 @@ export class ReplService extends Service {
       name: 'clear',
       aliases: ['cls'],
       usage: '[screen]',
-      description: 'Ekranı ve konuşma geçmişini temizler (`/clear screen` yalnızca ekranı temizler)',
+      description: lt(ctx, 'repl.cmd.clear.desc'),
       run: (args) => {
         const screenOnly = args.trim().toLowerCase() === 'screen'
         ctx.ui.clearScreen()
         if (screenOnly) {
-          ctx.ui.success('Ekran temizlendi (konuşma geçmişi korundu).')
+          ctx.ui.success(t(ctx, 'repl.cleared.screen'))
           return
         }
         ctx.context.clear()
         ctx.ui.banner('plugsh', [
-          `tema: ${ctx.ui.activeTheme} · mod: ${ctx.agents.active || 'build'} · oturum: ${ctx.session.id}`,
-          `workspace: ${ctx.config.paths.workspace}`,
+          t(ctx, 'repl.clear.banner', {
+            theme: ctx.ui.activeTheme,
+            mode: ctx.agents.active || 'build',
+            session: ctx.session.id,
+          }),
+          t(ctx, 'repl.banner.workspace', { path: ctx.config.paths.workspace }),
         ])
-        ctx.ui.success('Ekran ve konuşma geçmişi temizlendi.')
+        ctx.ui.success(t(ctx, 'repl.cleared.all'))
       },
     })
 
     ctx.commands.register({
       name: 'tools',
-      description: 'Aktif profilde kullanılabilen araçları listeler',
+      description: lt(ctx, 'repl.cmd.tools.desc'),
       run: () => {
         const list = ctx.tools.list()
         if (list.length === 0) {
-          ctx.ui.info('Kayıtlı aktif araç yok.')
+          ctx.ui.info(t(ctx, 'repl.tools.none'))
           return
         }
         const lines = list.map(
-          (t) => `  ${t.name} [${t.tags.join(', ')}] — ${t.description}`,
+          (tool) => `  ${tool.name} [${tool.tags.join(', ')}] — ${tool.description}`,
         )
-        ctx.ui.panel(`Araçlar (${list.length})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.tools.title', { count: list.length }), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'mode',
-      usage: '[ad]',
-      description: 'Aktif çalışma modunu (plan/build) gösterir veya değiştirir (Shift+Tab)',
+      usage: lt(ctx, 'repl.cmd.mode.usage'),
+      description: lt(ctx, 'repl.cmd.mode.desc'),
       run: (args) => {
         const target = args.trim()
         const primaries = ctx.agents.list('primary')
         if (!target) {
           const lines = primaries.map((a) => {
             const mark = a.name === ctx.agents.active ? '★ ' : '  '
-            return `${mark}${a.name} — ${a.description}`
+            return `${mark}${a.name} — ${resolveText(a.description)}`
           })
-          ctx.ui.panel('Modlar (Shift+Tab ile geçiş)', lines.join('\n'))
+          ctx.ui.panel(t(ctx, 'repl.mode.title'), lines.join('\n'))
           return
         }
         try {
           ctx.agents.setActive(target)
-          ctx.ui.success(ctx.i18n ? ctx.i18n.t('repl.mode.switched', { mode: target }) : `mod: ${target}`)
+          ctx.ui.success(t(ctx, 'repl.mode.switched', { mode: target }))
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
           ctx.ui.error(msg)
@@ -112,45 +118,45 @@ export class ReplService extends Service {
     ctx.commands.register({
       name: 'model',
       usage: '[id | auto]',
-      description: 'Katalogdaki modelleri listeler veya bir modeli sabitler',
+      description: lt(ctx, 'repl.cmd.model.desc'),
       run: (args) => {
         const arg = args.trim()
         if (arg === 'auto' || arg === 'clear' || arg === 'none') {
           ctx.llm.pin(undefined)
-          ctx.ui.success('Model sabitlemesi kaldırıldı (otomatik seçim aktif).')
+          ctx.ui.success(t(ctx, 'repl.model.unpinned'))
           return
         }
         if (arg) {
           const found = ctx.llm.models().find((m) => m.id === arg)
           if (!found) {
-            ctx.ui.error(`Model katalogda bulunamadı: ${arg}`)
+            ctx.ui.error(t(ctx, 'llm.model_not_found', { model: arg }))
             return
           }
           ctx.llm.pin(found.id)
-          ctx.ui.success(`Model sabitlendi: ${found.id} (${found.provider})`)
+          ctx.ui.success(t(ctx, 'repl.model.pinned', { model: found.id, provider: found.provider }))
           return
         }
 
         const models = ctx.llm.models()
         if (models.length === 0) {
-          ctx.ui.warn(ctx.i18n.t('llm.catalog.empty'))
+          ctx.ui.warn(t(ctx, 'llm.catalog.empty'))
           return
         }
         const pinned = ctx.llm.pinned
         const lines = models.map((m) => {
           const mark = m.id === pinned ? '★ ' : '  '
-          const caps = m.caps.length > 0 ? m.caps.join(', ') : 'yetenek yok'
-          const localTag = m.local ? ' · yerel' : ''
+          const caps = m.caps.length > 0 ? m.caps.join(', ') : t(ctx, 'repl.model.no_caps')
+          const localTag = m.local ? ` · ${t(ctx, 'repl.model.local')}` : ''
           return `${mark}${m.id} (${m.provider}) · ${m.context} tok · [${caps}]${localTag}`
         })
-        ctx.ui.panel(`Modeller (${models.length})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.model.title', { count: models.length }), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'plugins',
-      usage: '[on <ad> | off <ad>]',
-      description: 'Eklentileri listeler, açar veya kapatır',
+      usage: lt(ctx, 'repl.cmd.plugins.usage'),
+      description: lt(ctx, 'repl.cmd.plugins.desc'),
       run: async (args) => {
         const parts = args.trim().split(/\s+/).filter(Boolean)
         const sub = parts[0]
@@ -159,10 +165,10 @@ export class ReplService extends Service {
         if (sub === 'on' && target) {
           try {
             await ctx.plugins.enable(target)
-            ctx.ui.success(`Eklenti açıldı: ${target}`)
+            ctx.ui.success(t(ctx, 'repl.plugins.enabled', { name: target }))
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
-            ctx.ui.error(`Eklenti açılamadı (${target}): ${msg}`)
+            ctx.ui.error(t(ctx, 'repl.plugins.enable_failed', { name: target, error: msg }))
           }
           return
         }
@@ -170,10 +176,10 @@ export class ReplService extends Service {
         if (sub === 'off' && target) {
           try {
             await ctx.plugins.disable(target)
-            ctx.ui.success(`Eklenti kapatıldı: ${target}`)
+            ctx.ui.success(t(ctx, 'repl.plugins.disabled', { name: target }))
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
-            ctx.ui.error(`Eklenti kapatılamadı (${target}): ${msg}`)
+            ctx.ui.error(t(ctx, 'repl.plugins.disable_failed', { name: target, error: msg }))
           }
           return
         }
@@ -182,64 +188,67 @@ export class ReplService extends Service {
         const lines = statuses.map((p) => {
           const badge =
             p.state === 'active'
-              ? ctx.ui.c.green('● aktif')
+              ? ctx.ui.c.green(`● ${t(ctx, 'repl.plugins.state.active')}`)
               : p.state === 'failed'
-                ? ctx.ui.c.red('✗ hatalı')
-                : ctx.ui.c.dim('○ kapalı')
-          const req = p.required ? ' (zorunlu)' : ''
+                ? ctx.ui.c.red(`✗ ${t(ctx, 'repl.plugins.state.failed')}`)
+                : ctx.ui.c.dim(`○ ${t(ctx, 'repl.plugins.state.disabled')}`)
+          const req = p.required ? ` (${t(ctx, 'repl.plugins.required')})` : ''
           const errPart = p.error ? ` — ${p.error}` : ''
           return `  ${p.name}${req} · ${badge}${errPart}`
         })
-        ctx.ui.panel(`Eklentiler (${statuses.length})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.plugins.title', { count: statuses.length }), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'trust',
       usage: '[revoke]',
-      description: 'Proje güven durumunu gösterir veya güveni geri alır',
+      description: lt(ctx, 'repl.cmd.trust.desc'),
       run: (args) => {
         const cfg = ctx.config
         if (!(cfg instanceof ConfigFsService)) {
-          ctx.ui.info(`Proje güveni: ${cfg.projectTrusted ? 'güvenilir' : 'güvenilmiyor'}`)
+          ctx.ui.info(t(ctx, cfg.projectTrusted ? 'repl.trust.trusted' : 'repl.trust.untrusted'))
           return
         }
         if (args.trim() === 'revoke') {
           const removed = cfg.revokeProjectTrust()
           if (removed) {
-            ctx.ui.success(
-              'Proje güveni geri alındı. Değişiklik bir sonraki başlatmada tam olarak geçerli olur.',
-            )
+            ctx.ui.success(t(ctx, 'repl.trust.revoked'))
           } else {
-            ctx.ui.info('Bu proje zaten güvenilen projeler listesinde değildi.')
+            ctx.ui.info(t(ctx, 'repl.trust.not_listed'))
           }
           return
         }
         const status = cfg.getTrustStatus()
         const lines = [
-          `Workspace:  ${status.workspace}`,
-          `Durum:      ${status.state}${status.persisted ? ' (kalıcı)' : ''}`,
-          `Onaylılar:  ${status.approvedFiles.length > 0 ? status.approvedFiles.join(', ') : '(yok)'}`,
+          t(ctx, 'repl.trust.workspace', { path: status.workspace }),
+          t(ctx, 'repl.trust.state', {
+            state: status.state,
+            persisted: status.persisted ? ` (${t(ctx, 'repl.trust.persisted')})` : '',
+          }),
+          t(ctx, 'repl.trust.approved', {
+            files: status.approvedFiles.length > 0 ? status.approvedFiles.join(', ') : t(ctx, 'common.none'),
+          }),
           ...(status.ignoredFiles.length > 0
-            ? [`Yok sayılan: ${status.ignoredFiles.join(', ')}`]
+            ? [t(ctx, 'repl.trust.ignored', { files: status.ignoredFiles.join(', ') })]
             : []),
         ]
-        ctx.ui.panel('Proje Güveni', lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'trust.title'), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'compact',
-      usage: '[odak | undo]',
-      description: 'Konuşma geçmişini özetler veya son özetlemeyi geri alır',
+      usage: lt(ctx, 'repl.cmd.compact.usage'),
+      description: lt(ctx, 'repl.cmd.compact.desc'),
       run: async (args) => {
         const trimmed = args.trim()
         if (trimmed === 'undo') {
           const restored = await ctx.context.undoCompact()
           if (restored) {
-            ctx.ui.success('Son compaction geri alındı; özgün mesajlar geri yüklendi.')
+            ctx.ui.success(t(ctx, 'repl.compact.undone'))
           } else {
-            ctx.ui.info('Geri alınacak bir compaction kaydı yok.')
+            ctx.ui.info(t(ctx, 'repl.compact.nothing_to_undo'))
           }
           return
         }
@@ -248,7 +257,7 @@ export class ReplService extends Service {
           focus: trimmed || undefined,
         })
         if (!didCompact) {
-          ctx.ui.info('Özetlenecek yeterli geçmiş yok.')
+          ctx.ui.info(t(ctx, 'repl.compact.not_enough'))
         }
       },
     })
@@ -256,12 +265,12 @@ export class ReplService extends Service {
     ctx.commands.register({
       name: 'context',
       usage: '[pipeline | dump]',
-      description: 'Bağlam token dağılımını, pipeline adımlarını gösterir veya son isteği diske yazar',
+      description: lt(ctx, 'repl.cmd.context.desc'),
       run: async (args) => {
         const sub = args.trim().toLowerCase()
         if (sub === 'dump') {
           const dumpedPath = await ctx.context.dumpLastRequest()
-          ctx.ui.success(`Son istek yazıldı: ${dumpedPath}`)
+          ctx.ui.success(t(ctx, 'repl.context.dumped', { path: dumpedPath }))
           return
         }
 
@@ -269,14 +278,14 @@ export class ReplService extends Service {
 
         if (sub === 'pipeline') {
           if (info.pipelineSteps.length === 0) {
-            ctx.ui.info('Kayıtlı pipeline adımı yok.')
+            ctx.ui.info(t(ctx, 'repl.context.no_steps'))
             return
           }
           const lines = info.pipelineSteps.map((s) => {
             const metric =
               s.lastDurationMs !== undefined
                 ? ` · ${s.lastDurationMs.toFixed(1)} ms · Δ ${Math.round((s.lastDeltaChars ?? 0) / 4)} tok`
-                : ' · (henüz çalışmadı)'
+                : ` · (${t(ctx, 'repl.context.not_run')})`
             return `  [${s.stage}] #${s.order} ${s.id}${metric}`
           })
           ctx.ui.panel('Context Pipeline', lines.join('\n'))
@@ -284,49 +293,53 @@ export class ReplService extends Service {
         }
 
         const sectionLines = info.systemSections.map(
-          (s) => `    ${s.id} (${s.kind}, #${s.order}): ~${s.tokens} tok (${s.chars} karakter)`,
+          (s) => `    ${s.id} (${s.kind}, #${s.order}): ~${s.tokens} tok (${t(ctx, 'repl.context.chars', { count: s.chars })})`,
         )
         const lines = [
-          `Pencere:     ${formatTokensShort(info.estimatedTotal)} / ${formatTokensShort(info.window)} tok (eşik: %${Math.round(info.compactAt * 100)})`,
-          `Araçlar:     ~${info.toolsTokens} tok`,
-          `Geçmiş:      ~${info.historyTokens} tok`,
-          `Son görünüm: ~${info.lastViewTokens} tok`,
-          'System prompt bölümleri:',
-          ...(sectionLines.length > 0 ? sectionLines : ['    (yok)']),
+          t(ctx, 'repl.context.window', {
+            used: formatTokensShort(info.estimatedTotal),
+            window: formatTokensShort(info.window),
+            percent: Math.round(info.compactAt * 100),
+          }),
+          t(ctx, 'repl.context.tools', { tokens: info.toolsTokens }),
+          t(ctx, 'repl.context.history', { tokens: info.historyTokens }),
+          t(ctx, 'repl.context.last_view', { tokens: info.lastViewTokens }),
+          t(ctx, 'repl.context.sections'),
+          ...(sectionLines.length > 0 ? sectionLines : [`    ${t(ctx, 'common.none')}`]),
         ]
-        ctx.ui.panel('Bağlam Özeti', lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.context.title'), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'sessions',
-      description: 'Bu workspace için kayıtlı oturumları listeler',
+      description: lt(ctx, 'repl.cmd.sessions.desc'),
       run: () => {
         const list = ctx.session.list({ workspace: ctx.config.paths.workspace })
         if (list.length === 0) {
-          ctx.ui.info('Kayıtlı oturum bulunamadı.')
+          ctx.ui.info(t(ctx, 'repl.sessions.none'))
           return
         }
         const lines = list.slice(0, 15).map((s) => {
           const date = new Date(s.updatedAt).toISOString().replace('T', ' ').slice(0, 16)
           const mark = s.id === ctx.session.id ? '● ' : '  '
-          return `${mark}${s.id} · ${date} · profil: ${s.profile}\n    devam: plugsh --resume ${s.id}`
+          return `${mark}${t(ctx, 'repl.sessions.line', { id: s.id, date, profile: s.profile })}`
         })
-        ctx.ui.panel(`Oturumlar (${list.length})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'repl.sessions.title', { count: list.length }), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'tmp',
-      description: 'Bu oturumun geçici çıktı (tmp) klasörünü gösterir',
+      description: lt(ctx, 'repl.cmd.tmp.desc'),
       run: () => {
-        ctx.ui.info(`Oturum tmp klasörü: ${ctx.tmp.root}`)
+        ctx.ui.info(t(ctx, 'repl.tmp.path', { path: ctx.tmp.root }))
       },
     })
 
     ctx.commands.register({
       name: 'retry',
-      description: 'Son başarısız veya kesilmiş kullanıcı mesajını yeniden dener',
+      description: lt(ctx, 'repl.cmd.retry.desc'),
       run: async () => {
         await ctx.agent.retry()
       },
@@ -335,7 +348,7 @@ export class ReplService extends Service {
     ctx.commands.register({
       name: 'exit',
       aliases: ['quit', 'q'],
-      description: 'Oturumdan çıkar',
+      description: lt(ctx, 'repl.cmd.exit.desc'),
       run: () => ({ exit: true }),
     })
   }
@@ -351,7 +364,7 @@ export class ReplService extends Service {
         await ctx.parallel('repl:before-prompt')
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        ctx.logger('repl').warn(`repl:before-prompt hatası: ${msg}`)
+        ctx.logger('repl').warn(t(ctx, 'core.listener_error', { event: 'repl:before-prompt', error: msg }))
       }
 
       ctx.ui.printHeader()
@@ -369,7 +382,7 @@ export class ReplService extends Service {
           const idx = primaries.findIndex((a) => a.name === ctx.agents.active)
           const next = primaries[(idx + 1) % primaries.length]!
           ctx.agents.setActive(next.name)
-          ctx.ui.info(`mod: ${next.name}`)
+          ctx.ui.info(t(ctx, 'repl.mode.cycled', { mode: next.name }))
         }
         continue
       }

@@ -4,7 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { Writable } from 'node:stream'
 import { Context } from 'cordis'
-import { I18nService } from '../src/core/i18n.ts'
+import { I18nService, t, tBuiltin } from '../src/core/i18n.ts'
+import { BUILTIN_MESSAGES } from '../src/core/locales/index.ts'
 import { bootstrap, formatHelp, parseArgs } from '../src/index.ts'
 
 describe('Plugin-based i18n layer (D-91)', () => {
@@ -144,6 +145,88 @@ describe('Plugin-based i18n layer (D-91)', () => {
       await ctx.plugins.disable('i18n-de')
       expect(ctx.i18n.hasLocale('de')).toBe(false)
       expect(ctx.i18n.locale).toBe('tr')
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  test('built-in dictionaries: every key has tr and en with the same {placeholders} (D-94)', () => {
+    const vars = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',')
+    const mismatched: string[] = []
+    for (const [key, pair] of Object.entries(BUILTIN_MESSAGES)) {
+      const [tr, en] = pair
+      if (!tr || !en || vars(tr) !== vars(en)) mismatched.push(key)
+    }
+    expect(mismatched).toEqual([])
+  })
+
+  test('t() without the i18n service falls back to built-in Turkish; tBuiltin serves pre-context text', () => {
+    expect(t(undefined, 'repl.help.title')).toBe('Komutlar')
+    expect(t(new Context(), 'repl.help.title')).toBe('Komutlar')
+    expect(tBuiltin('en', 'repl.help.title')).toBe('Commands')
+    expect(tBuiltin('xx', 'repl.help.title')).toBe('Komutlar')
+  })
+
+  test('no Turkish user-facing literals outside src/core/locales (D-94)', () => {
+    // Intentional model-facing markers kept for history/format compatibility (roadmap "Sonra").
+    const allowed: Record<string, RegExp[]> = {
+      'plugins/agent-loop.ts': [/kullanıcı tarafından kesildi/, /bağlantı kesildi/],
+      // Legacy-format regexes so older session logs still parse.
+      'plugins/context-manager.ts': [/dosya artık mevcut değil\|file no longer exists/],
+      'plugins/context/truncate.ts': [/karakter kırpıldı; tamamı/],
+      'plugins/llm/ollama.ts': [/\[araç görseli/],
+      'plugins/llm/lib/openai-wire.ts': [/\[araç görseli/],
+      'plugins/llm/vision.ts': [/\[görsel/],
+    }
+    const srcDir = path.join(import.meta.dir, '..', 'src')
+    const offenders: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        const rel = path.relative(srcDir, full).split(path.sep).join('/')
+        if (entry.isDirectory()) {
+          if (rel !== 'core/locales') walk(full)
+          continue
+        }
+        if (!entry.name.endsWith('.ts')) continue
+        const lines = fs.readFileSync(full, 'utf8').split('\n')
+        lines.forEach((line, i) => {
+          const code = line.replace(/^\s*(\/\/|\*|\/\*).*$/, '').replace(/\s\/\/\s.*$/, '')
+          if (!/[çğıöşüÇĞİÖŞÜ]/.test(code)) return
+          if ((allowed[rel] ?? []).some((re) => re.test(code))) return
+          offenders.push(`${rel}:${i + 1}: ${line.trim()}`)
+        })
+      }
+    }
+    walk(srcDir)
+    expect(offenders).toEqual([])
+  })
+
+  test('/lang en switches /help descriptions and titles to English', async () => {
+    const out: string[] = []
+    const stdoutStream = new Writable({
+      write(chunk, _enc, cb) {
+        out.push(String(chunk))
+        cb()
+      },
+    })
+    const res = await bootstrap({
+      args: { yes: false, help: false, version: false, cwd: workspaceDir },
+      globalDir,
+      uiOptions: { interactive: false, stdout: stdoutStream, stderr: stdoutStream },
+    })
+    const { ctx } = res
+    try {
+      await ctx.commands.execute('/help')
+      expect(out.join('')).toContain('Kullanılabilir slash komutlarını listeler')
+
+      await ctx.commands.execute('/lang en')
+      out.length = 0
+      await ctx.commands.execute('/help')
+      const text = out.join('')
+      expect(text).toContain('Commands')
+      expect(text).toContain('List available slash commands')
+      expect(text).not.toContain('Kullanılabilir slash komutlarını listeler')
     } finally {
       await ctx.fiber.dispose()
     }

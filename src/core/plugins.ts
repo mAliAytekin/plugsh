@@ -1,5 +1,6 @@
 import { Context, Service } from 'cordis'
 import type { Component, Fiber } from 'cordis'
+import { t } from './i18n.ts'
 
 // Cordis declares FiberState as an ambient const enum in its .d.ts, which cannot be
 // accessed as a runtime value under isolatedModules/verbatimModuleSyntax.
@@ -97,7 +98,7 @@ export class PluginManager extends Service {
   async enable(name: string): Promise<void> {
     const rec = this.records.get(name)
     if (!rec) {
-      throw new Error(`Bilinmeyen eklenti: ${name}`)
+      throw new Error(t(this.ctx, 'core.plugin.unknown', { name }))
     }
     if (rec.state === 'active' && rec.fiber) {
       return
@@ -134,10 +135,10 @@ export class PluginManager extends Service {
   async disable(name: string): Promise<void> {
     const rec = this.records.get(name)
     if (!rec) {
-      throw new Error(`Bilinmeyen eklenti: ${name}`)
+      throw new Error(t(this.ctx, 'core.plugin.unknown', { name }))
     }
     if (rec.entry.required) {
-      throw new Error(`Zorunlu eklenti kapatılamaz: ${name}`)
+      throw new Error(t(this.ctx, 'core.plugin.required', { name }))
     }
     if (!rec.fiber) {
       rec.state = 'disabled'

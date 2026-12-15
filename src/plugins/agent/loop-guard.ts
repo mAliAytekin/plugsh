@@ -1,4 +1,5 @@
 import type { Context } from 'cordis'
+import { t } from '../../core/i18n.ts'
 import type { ToolResult, ToolTag, TurnState, TurnToolRecord } from '../../core/types.ts'
 
 export interface LoopGuardConfig {
@@ -102,9 +103,9 @@ export const loopGuardPlugin = {
         if (cfg.maxConsecutiveSkips > 0 && skips >= cfg.maxConsecutiveSkips) {
           turn.note('loop-break', label(last))
           turn.requestFinalAnswer('repeated skipped tool calls without workspace changes')
-          tell(`art arda tekrarlanan çağrılar durduruldu: ${label(last)}; son yanıt isteniyor`)
+          tell(t(ctx, 'agent.guard.loop_break', { call: label(last) }))
         } else {
-          tell(`tekrarlanan çağrı çalıştırılmadı: ${label(last)} (adım ${steps(matched)})`)
+          tell(t(ctx, 'agent.guard.skipped', { call: label(last), steps: steps(matched) }))
         }
         return {
           content: [
@@ -112,7 +113,7 @@ export const loopGuardPlugin = {
             last.excerpt,
             '[Running it again cannot change anything. Use that result, change the arguments or the approach, or finish with what you know.]',
           ].join('\n'),
-          display: `tekrarlanan çağrı çalıştırılmadı (adım ${steps(matched)})`,
+          display: t(ctx, 'agent.guard.skipped_display', { steps: steps(matched) }),
           isError: true,
         }
       },
@@ -156,7 +157,7 @@ export const loopGuardPlugin = {
               ? `[Note: the same call failed the same way at step ${prev.step}, and nothing changed in between. Repeating it will fail again. Find the cause instead (check paths with list_dir or find_files, read the error) or try a different approach.]`
               : `[Note: same call and same result as step ${prev.step}; no files changed in between. Use the earlier result instead of repeating the call.]`,
           )
-          tell(`tekrar eden çağrı modele bildirildi: ${label(record)}`)
+          tell(t(ctx, 'agent.guard.repeat_noted', { call: label(record) }))
         }
 
         if (record.isError && cfg.errorStreak > 0) {
@@ -170,7 +171,7 @@ export const loopGuardPlugin = {
             notes.push(
               `[Note: the last ${streak} tool calls failed. Stop and re-check your assumptions: confirm paths with list_dir or find_files, read each error message, and change the approach instead of retrying.]`,
             )
-            tell(`art arda ${streak} hata; model uyarıldı`)
+            tell(t(ctx, 'agent.guard.error_streak', { count: streak }))
           }
         }
 

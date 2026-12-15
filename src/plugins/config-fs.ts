@@ -14,6 +14,7 @@ import type {
   SessionInfo,
 } from '../core/session.ts'
 import { TmpService } from '../core/tmp.ts'
+import { t } from '../core/i18n.ts'
 import type { ChatMessage, ProjectTrustState } from '../core/types.ts'
 
 export interface ConfigFsOptions {
@@ -175,7 +176,8 @@ export class ConfigFsService extends ConfigService {
     this.workspaceDir = path.resolve(expandHome(options.workspace ?? process.cwd()))
     this.projectPlugshDir = path.join(this.workspaceDir, '.plugsh')
     this.onInfo = options.onInfo ?? ((msg) => process.stderr.write(`${msg}\n`))
-    this.onWarn = options.onWarn ?? ((msg) => process.stderr.write(`uyarı: ${msg}\n`))
+    this.onWarn =
+      options.onWarn ?? ((msg) => process.stderr.write(`${t(ctx, 'common.warning_prefix', { message: msg })}\n`))
   }
 
   get projectTrusted(): boolean {
@@ -205,7 +207,7 @@ export class ConfigFsService extends ConfigService {
     if (!this.projectTrusted || !hash) return undefined
     const source = fs.readFileSync(absPath, 'utf8')
     if (sha256(source) === hash) return { source, hash }
-    this.onWarn(`Proje eklentisi değişmiş, yeni onay gerekiyor: ${absPath}`)
+    this.onWarn(t(this.ctx, 'config.ext_changed', { path: absPath }))
     return undefined
   }
 
@@ -253,7 +255,7 @@ export class ConfigFsService extends ConfigService {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      this.onWarn(`trust.json okunamadı: ${msg}`)
+      this.onWarn(t(this.ctx, 'config.trust_unreadable', { error: msg }))
     }
     return { projects: {} }
   }
@@ -360,7 +362,7 @@ export class ConfigFsService extends ConfigService {
           ...summary.configFiles.map((f) => f.relPath),
           ...summary.extFiles.map((f) => f.relPath),
         ]
-        warn('güvenilmeyen proje (.plugsh) etkileşimsiz modda yok sayıldı')
+        warn(t(this.ctx, 'config.untrusted_ignored'))
         return {
           hasProjectPlugsh: true,
           state: 'denied',
@@ -451,7 +453,7 @@ export class ConfigFsService extends ConfigService {
       if (!opts.interactive || !opts.prompts) {
         ignoredFiles.push(file.relPath)
         warn(
-          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (plugsh'ı etkileşimli açıp onaylayın)`,
+          t(this.ctx, isNew ? 'config.file_new_ignored' : 'config.file_changed_ignored', { path: file.relPath }),
         )
         continue
       }
@@ -459,7 +461,12 @@ export class ConfigFsService extends ConfigService {
       const prevContent = knownHash ? this.loadSnapshot(knownHash) : ''
       const patch = isNew
         ? createTwoFilesPatch('/dev/null', file.relPath, '', file.content)
-        : createTwoFilesPatch(`${file.relPath} (onaylı)`, `${file.relPath} (yeni)`, prevContent, file.content)
+        : createTwoFilesPatch(
+              `${file.relPath} (${t(this.ctx, 'config.diff.approved')})`,
+              `${file.relPath} (${t(this.ctx, 'config.diff.new')})`,
+              prevContent,
+              file.content,
+            )
 
       const allowed = await opts.prompts.askFileChange({
         relPath: file.relPath,
@@ -490,7 +497,7 @@ export class ConfigFsService extends ConfigService {
       if (!opts.interactive || !opts.prompts) {
         ignoredFiles.push(file.relPath)
         warn(
-          `${file.relPath} ${isNew ? 'yeni eklenmiş' : 'değişmiş'}, onaylanmadığı için yok sayıldı (plugsh'ı etkileşimli açıp onaylayın)`,
+          t(this.ctx, isNew ? 'config.file_new_ignored' : 'config.file_changed_ignored', { path: file.relPath }),
         )
         continue
       }
@@ -498,7 +505,12 @@ export class ConfigFsService extends ConfigService {
       const prevContent = knownHash ? this.loadSnapshot(knownHash) : ''
       const patch = isNew
         ? createTwoFilesPatch('/dev/null', file.relPath, '', file.content)
-        : createTwoFilesPatch(`${file.relPath} (onaylı)`, `${file.relPath} (yeni)`, prevContent, file.content)
+        : createTwoFilesPatch(
+              `${file.relPath} (${t(this.ctx, 'config.diff.approved')})`,
+              `${file.relPath} (${t(this.ctx, 'config.diff.new')})`,
+              prevContent,
+              file.content,
+            )
 
       const allowed = await opts.prompts.askFileChange({
         relPath: file.relPath,
@@ -577,13 +589,13 @@ export class ConfigFsService extends ConfigService {
     try {
       const raw = fs.readFileSync(filePath, 'utf8')
       if (expectedHash && sha256(raw) !== expectedHash) {
-        this.onWarn(`Proje ayarı değişmiş, yeni onay gerekiyor: ${filePath}`)
+        this.onWarn(t(this.ctx, 'config.project_changed', { path: filePath }))
         return { exists: false }
       }
       return { exists: true, data: JSON.parse(raw) as unknown }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      this.onWarn(`Ayar dosyası okunamadı (${filePath}): ${msg}`)
+      this.onWarn(t(this.ctx, 'config.unreadable', { path: filePath, error: msg }))
       return { exists: true, data: undefined }
     }
   }
@@ -601,7 +613,7 @@ export class ConfigFsService extends ConfigService {
     // First run: neither global nor (when eligible) project file exists -> write defaults to global
     if (!globalRes.exists && !projectRes.exists) {
       this.writeJsonFile(globalPath, defaults)
-      this.onInfo(`Varsayılan ayar dosyası oluşturuldu: ${globalPath}`)
+      this.onInfo(t(this.ctx, 'config.default_created', { path: globalPath }))
       return cloneValue(defaults)
     }
 
@@ -610,14 +622,14 @@ export class ConfigFsService extends ConfigService {
       if (isPlainObject(globalRes.data)) {
         merged = deepMerge(merged, globalRes.data)
       } else {
-        this.onWarn(`Ayar dosyası JSON nesnesi olmalı (${globalPath}); varsayılanlar kullanılıyor`)
+        this.onWarn(t(this.ctx, 'config.not_object_global', { path: globalPath }))
       }
     }
     if (projectRes.data !== undefined) {
       if (isPlainObject(projectRes.data)) {
         merged = deepMerge(merged, projectRes.data)
       } else {
-        this.onWarn(`Ayar dosyası JSON nesnesi olmalı (${projectPath}); proje ayarı yok sayıldı`)
+        this.onWarn(t(this.ctx, 'config.not_object_project', { path: projectPath }))
       }
     }
     return merged
@@ -625,7 +637,7 @@ export class ConfigFsService extends ConfigService {
 
   save<T>(name: string, value: T, scope: 'global' | 'project' = 'global'): void {
     if (scope === 'project' && !this.projectTrusted) {
-      throw new Error('Güvenilmeyen proje klasörüne ayar kaydedilemez')
+      throw new Error(t(this.ctx, 'config.save_untrusted'))
     }
     const targetPath = this.pluginConfigPath(name, scope)
     this.writeJsonFile(targetPath, value)
@@ -834,7 +846,7 @@ export class SessionFsService extends SessionLog {
   async reopen(id: string): Promise<ReopenResult> {
     const targetPath = this.logPathFor(id)
     if (!fs.existsSync(targetPath)) {
-      throw new Error(`Oturum günlüğü bulunamadı: ${id}`)
+      throw new Error(t(this.ctx, 'config.session_log_missing', { id }))
     }
 
     const buf = fs.readFileSync(targetPath)

@@ -1,4 +1,6 @@
 import type { Context } from 'cordis'
+import { t } from '../core/i18n.ts'
+import { yesNoChoices } from './ui.ts'
 import type { PermissionDecision, ToolEvent, ToolTag } from '../core/types.ts'
 
 export interface PermissionsConfig {
@@ -116,7 +118,7 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
             recordDecision(e.callId, 'deny', 'rule')
             return {
               allow: false,
-              reason: `İzin kuralı tarafından reddedildi: ${pat}`,
+              reason: t(ctx, 'perm.denied.rule', { rule: pat }),
             }
           }
         }
@@ -167,17 +169,15 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
           recordDecision(e.callId, 'deny', 'rule')
           return {
             allow: false,
-            reason:
-              ctx.i18n?.t('perm.denied.noninteractive') ??
-              'Etkileşimsiz modda onay verilemiyor; allow listesine ekleyin ya da --yes kullanın.',
+            reason: t(ctx, 'perm.denied.noninteractive'),
           }
         }
 
         // 6. Interactive approval panel
         const bodyLines: string[] = [
-          ctx.i18n ? ctx.i18n.t('perm.panel.agent', { agent: e.context.agent }) : `Ajan:  ${e.context.agent}`,
-          `Tool:  ${toolName}`,
-          ...(subject ? [ctx.i18n ? ctx.i18n.t('perm.panel.subject', { subject }) : `Konu:  ${subject}`] : []),
+          t(ctx, 'perm.panel.agent', { agent: e.context.agent }),
+          t(ctx, 'perm.panel.tool', { tool: toolName }),
+          ...(subject ? [t(ctx, 'perm.panel.subject', { subject })] : []),
         ]
 
         if (e.tool.preview) {
@@ -192,17 +192,16 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
         }
 
         ctx.ui.panel(
-          ctx.i18n ? ctx.i18n.t('perm.panel.title', { tool: toolName }) : 'İzin Gerekli',
+          t(ctx, 'perm.panel.title', { tool: toolName }),
           bodyLines.join('\n'),
           { color: 'yellow' },
         )
 
         const answer = await ctx.ui.choose<'e' | 'h' | 'o'>(
-          ctx.i18n?.t('perm.prompt.question') ?? `${toolName} çalıştırılsın mı?`,
+          t(ctx, 'perm.prompt.question', { tool: toolName }),
           [
-            { key: 'e', label: ctx.i18n?.t('perm.choice.yes') ?? 'Evet' },
-            { key: 'h', label: ctx.i18n?.t('perm.choice.no') ?? 'Hayır' },
-            { key: 'o', label: ctx.i18n?.t('perm.choice.session') ?? 'Oturum boyunca evet' },
+            ...yesNoChoices(ctx),
+            { key: 'o', label: t(ctx, 'perm.choice.session'), hotkey: t(ctx, 'perm.choice.session.key') },
           ],
           'e',
         )
@@ -219,8 +218,8 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
         }
 
         if (answer === 'h') {
-          const reasonInput = await ctx.ui.readLine('Neden (isteğe bağlı, Enter ile geç): ')
-          const baseDenied = ctx.i18n?.t('perm.denied.user') ?? 'Kullanıcı reddetti'
+          const reasonInput = await ctx.ui.readLine(`${t(ctx, 'perm.reason_prompt')} `)
+          const baseDenied = t(ctx, 'perm.denied.user')
           const reasonText =
             typeof reasonInput === 'string' && reasonInput.trim().length > 0
               ? `${baseDenied}: ${reasonInput.trim()}`
@@ -231,7 +230,7 @@ export function createPermissionsPlugin(options: PermissionsPluginOptions = {}) 
 
         // Ctrl+C / closed prompt
         recordDecision(e.callId, 'deny', 'user')
-        return { allow: false, reason: 'Kullanıcı iptal etti' }
+        return { allow: false, reason: t(ctx, 'perm.denied.cancelled') }
       }
 
       ctx.tools.setPermissionGate(gate)

@@ -21,6 +21,7 @@
 - **`ctx.plugin` deprecated.** Yerine `ctx.use` kullanılmalı (`registry.d.ts`'de böyle yazıyor).
 - **`waterfall` beklediğimiz gibi değil.** Cordis'in kendi `internal/*` event'lerinde imza `(…args, next)` biçiminde, yani middleware gibi çalışıyor; "değeri sırayla dönüştür" anlamına gelmiyor. Context pipeline bu yüzden kendi küçük kayıt yapımızla yazılacak.
 - **Bağımlılıklar.** v4'ün yalnızca iki bağımlılığı var: `cosmokit` ve `@standard-schema/spec`. Logger, Context'in içinde yerleşik geliyor.
+- **`ctx.get` inject kuralına takılmıyor (doğrulandı: 2026-12-15, scratchpad'de bun deneme betiği, `cordis@4.0.0-rc.15`).** `inject` listesinde olmayan bir servise `ctx.i18n` ile erişmek "cannot get property without inject" hatası fırlatıyor. `ctx.get('i18n')` ise servis kuruluysa servisi, değilse `undefined` döndürüyor. `t()` yardımcısı bu yüzden `ctx.get` kullanır ve hiçbir eklentinin `inject` listesine `i18n` eklemesi gerekmez (D-94).
 - **Sürüm geçmişi.** v3 (`3.18.1`) en son 2024-09'da yayınlandı. v4 `rc.15` ise 2026-12-07'de yayınlandı. Birçok API `@experimental` etiketli.
 
 ## Cordis v4: doğrulanacaklar

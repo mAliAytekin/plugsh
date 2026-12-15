@@ -1,3 +1,5 @@
+import type { LocalizedText } from './i18n.ts'
+
 export type Awaitable<T> = T | PromiseLike<T>
 
 export interface JSONSchema {
@@ -117,8 +119,9 @@ export interface CommandResult {
 
 export interface CommandDefinition {
   name: string
-  description: string
-  usage?: string
+  /** Resolved when shown (`resolveText`), so a function follows `/lang` switches (D-94). */
+  description: LocalizedText
+  usage?: LocalizedText
   aliases?: string[]
   run(args: string, c: CommandContext): Awaitable<void | CommandResult>
 }
@@ -127,7 +130,8 @@ export interface CommandDefinition {
 
 export interface AgentDefinition {
   name: string
-  description: string
+  /** Resolved when shown or sent (`resolveText`) (D-94). */
+  description: LocalizedText
   mode: 'primary' | 'subagent' | 'all'
   prompt: string
   tools?: ToolPolicy

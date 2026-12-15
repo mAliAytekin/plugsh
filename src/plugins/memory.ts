@@ -2,6 +2,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Context } from 'cordis'
+import { lt, t } from '../core/i18n.ts'
 
 export interface MemoryConfig {
   indexMaxChars: number
@@ -159,7 +160,7 @@ export const memoryPlugin = {
       if (indexParts.length > 0) {
         let combined = indexParts.join('\n\n')
         if (cfg.indexMaxChars > 0 && combined.length > cfg.indexMaxChars) {
-          combined = `${combined.slice(0, cfg.indexMaxChars)}\n[… hafıza indeksi kırpıldı]`
+          combined = `${combined.slice(0, cfg.indexMaxChars)}\n[… memory index truncated]`
         }
         sections.push(combined)
       }
@@ -207,7 +208,11 @@ export const memoryPlugin = {
       }) {
         const safeName = sanitizeNoteName(args.name)
         if (!safeName) {
-          return { content: 'Geçersiz not adı.', isError: true }
+          return {
+            content: 'Invalid note name. Use letters, digits, dashes or underscores.',
+            display: t(ctx, 'memory.invalid_name'),
+            isError: true,
+          }
         }
         // Reject any note containing known secrets (D-39, D-52)
         if (
@@ -216,7 +221,8 @@ export const memoryPlugin = {
           ctx.secrets.mask(args.name) !== args.name
         ) {
           return {
-            content: 'Not gizli bir değer içerdiği için hafızaya kaydedilmedi.',
+            content: 'Not saved: the note contains a secret value. Remove the secret and save it again.',
+            display: t(ctx, 'memory.secret_rejected'),
             isError: true,
           }
         }
@@ -237,8 +243,11 @@ export const memoryPlugin = {
 
         fs.writeFileSync(filePath, body, 'utf8')
         rebuildIndexFile(dir, args.scope)
-        ctx.ui.info(`● hafızaya kaydedildi: ${safeName}`)
-        return `Hafıza notu kaydedildi (${args.scope}): ${safeName}`
+        ctx.ui.info(`● ${t(ctx, 'memory.saved_notice', { name: safeName })}`)
+        return {
+          content: `Memory note saved (${args.scope}): ${safeName}`,
+          display: t(ctx, 'memory.saved', { scope: args.scope, name: safeName }),
+        }
       },
     })
 
@@ -267,7 +276,11 @@ export const memoryPlugin = {
             }
           }
         }
-        return { content: `Hafıza notu bulunamadı: ${safeName}`, isError: true }
+        return {
+          content: `Memory note not found: ${safeName}`,
+          display: t(ctx, 'memory.not_found', { name: safeName }),
+          isError: true,
+        }
       },
     })
 
@@ -295,7 +308,8 @@ export const memoryPlugin = {
         // D-53: if name exists in both scopes and scope is omitted, require explicit scope
         if (!args.scope && inProj && inUser) {
           return {
-            content: `'${safeName}' hem proje hem kullanıcı hafızasında mevcut. Lütfen scope ('project' veya 'user') belirtin.`,
+            content: `'${safeName}' exists in both project and user memory. Call again with scope 'project' or 'user'.`,
+            display: t(ctx, 'memory.ambiguous_scope', { name: safeName }),
             isError: true,
           }
         }
@@ -303,25 +317,33 @@ export const memoryPlugin = {
         const targetScope: MemoryScope | undefined =
           args.scope ?? (inProj ? 'project' : inUser ? 'user' : undefined)
         if (!targetScope) {
-          return { content: `Hafıza notu bulunamadı: ${safeName}`, isError: true }
+          return {
+            content: `Memory note not found: ${safeName}`,
+            display: t(ctx, 'memory.not_found', { name: safeName }),
+            isError: true,
+          }
         }
         const targetPath = path.join(dirForScope(targetScope), `${safeName}.md`)
         if (!fs.existsSync(targetPath)) {
           return {
-            content: `Hafıza notu bulunamadı (${targetScope}): ${safeName}`,
+            content: `Memory note not found (${targetScope}): ${safeName}`,
+            display: t(ctx, 'memory.not_found_scope', { scope: targetScope, name: safeName }),
             isError: true,
           }
         }
         fs.unlinkSync(targetPath)
         rebuildIndexFile(dirForScope(targetScope), targetScope)
-        return `Hafıza notu silindi (${targetScope}): ${safeName}`
+        return {
+          content: `Memory note deleted (${targetScope}): ${safeName}`,
+          display: t(ctx, 'memory.deleted', { scope: targetScope, name: safeName }),
+        }
       },
     })
 
     ctx.commands.register({
       name: 'memory',
-      usage: '[show <ad> | delete <ad> [user|project]]',
-      description: 'Kalıcı hafıza notlarını listeler, açar veya siler',
+      usage: lt(ctx, 'memory.cmd.usage'),
+      description: lt(ctx, 'memory.cmd.desc'),
       run(args) {
         const parts = args.trim().split(/\s+/).filter(Boolean)
         const sub = parts[0]
@@ -333,12 +355,12 @@ export const memoryPlugin = {
             if (fs.existsSync(p)) {
               const parsed = parseNoteFile(p, sc)
               if (parsed) {
-                ctx.ui.panel(`Hafıza (${sc}): ${parsed.name}`, parsed.content)
+                ctx.ui.panel(t(ctx, 'memory.show_title', { scope: sc, name: parsed.name }), parsed.content)
                 return
               }
             }
           }
-          ctx.ui.error(`Hafıza notu bulunamadı: ${safeName}`)
+          ctx.ui.error(t(ctx, 'memory.not_found', { name: safeName }))
           return
         }
 
@@ -349,59 +371,57 @@ export const memoryPlugin = {
           const projPath = path.join(projectDir, `${safeName}.md`)
           const userPath = path.join(userDir, `${safeName}.md`)
           if (!explicitScope && fs.existsSync(projPath) && fs.existsSync(userPath)) {
-            ctx.ui.error(
-              `'${safeName}' iki kapsamda da var. '/memory delete ${safeName} project' veya 'user' yazın.`,
-            )
+            ctx.ui.error(t(ctx, 'memory.delete_ambiguous', { name: safeName }))
             return
           }
           const targetScope: MemoryScope | undefined =
             explicitScope ?? (fs.existsSync(projPath) ? 'project' : fs.existsSync(userPath) ? 'user' : undefined)
           if (!targetScope) {
-            ctx.ui.error(`Hafıza notu bulunamadı: ${safeName}`)
+            ctx.ui.error(t(ctx, 'memory.not_found', { name: safeName }))
             return
           }
           const targetPath = path.join(dirForScope(targetScope), `${safeName}.md`)
           if (!fs.existsSync(targetPath)) {
-            ctx.ui.error(`Hafıza notu bulunamadı (${targetScope}): ${safeName}`)
+            ctx.ui.error(t(ctx, 'memory.not_found_scope', { scope: targetScope, name: safeName }))
             return
           }
           fs.unlinkSync(targetPath)
           rebuildIndexFile(dirForScope(targetScope), targetScope)
-          ctx.ui.success(`Hafıza notu silindi (${targetScope}): ${safeName}`)
+          ctx.ui.success(t(ctx, 'memory.deleted', { scope: targetScope, name: safeName }))
           return
         }
 
         const projNotes = listNotesInDir(projectDir, 'project')
         const userNotes = listNotesInDir(userDir, 'user')
         if (projNotes.length === 0 && userNotes.length === 0) {
-          ctx.ui.info('Henüz kayıtlı hafıza notu yok.')
+          ctx.ui.info(t(ctx, 'memory.none'))
           return
         }
         const lines: string[] = []
         if (projNotes.length > 0) {
-          lines.push('Proje notları:')
+          lines.push(t(ctx, 'memory.project_notes'))
           for (const n of projNotes) {
             lines.push(`  • ${n.name} (${n.type}) — ${n.description}`)
           }
         }
         if (userNotes.length > 0) {
-          lines.push('Kullanıcı notları:')
+          lines.push(t(ctx, 'memory.user_notes'))
           for (const n of userNotes) {
             lines.push(`  • ${n.name} (${n.type}) — ${n.description}`)
           }
         }
-        ctx.ui.panel('Hafıza Notları', lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'memory.title'), lines.join('\n'))
       },
     })
 
     ctx.commands.register({
       name: 'remember',
-      usage: '<metin>',
-      description: 'Verilen bilgiyi modele kalıcı hafızaya kaydettirir',
+      usage: lt(ctx, 'memory.remember.usage'),
+      description: lt(ctx, 'memory.remember.desc'),
       run(args) {
         const text = args.trim()
         if (!text) {
-          ctx.ui.warn('Kullanım: /remember <kaydedilecek bilgi>')
+          ctx.ui.warn(t(ctx, 'memory.remember.hint'))
           return
         }
         return {

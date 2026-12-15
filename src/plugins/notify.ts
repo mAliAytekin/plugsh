@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { Context, Service } from 'cordis'
+import { t } from '../core/i18n.ts'
 import type { Notification } from '../core/types.ts'
 
 export interface NotifyConfig {
@@ -198,8 +199,8 @@ export class NotifyService extends Service {
     const ts = this.now()
     this.dispatch({
       key: `${key}:resolved`,
-      title: `${key} (düzeldi)`,
-      body: body ?? 'Durum normale döndü.',
+      title: t(this.ownCtx, 'notify.resolved_title', { key }),
+      body: body ?? t(this.ownCtx, 'notify.resolved_body'),
       level: 'info',
       ts,
     })

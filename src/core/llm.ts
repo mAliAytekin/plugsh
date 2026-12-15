@@ -1,6 +1,7 @@
 import { estimateMessageTokens } from './token-estimate.ts'
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { t } from './i18n.ts'
 import type { Cap, ChatMessage, JSONSchema, ToolCall, Usage } from './types.ts'
 
 export interface ToolSpec {
@@ -148,11 +149,11 @@ export const DEFAULT_LLM_CONFIG: LlmConfig = {
 
 const DEFAULT_OUTPUT_RESERVE = 8000
 
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+function sleep(ms: number, abortedMessage: string, signal?: AbortSignal): Promise<void> {
   if (ms <= 0) return Promise.resolve()
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new ProviderError('aborted', 'İstek iptal edildi'))
+      reject(new ProviderError('aborted', abortedMessage))
       return
     }
     const timer = setTimeout(() => {
@@ -162,7 +163,7 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
     const onAbort = () => {
       clearTimeout(timer)
       cleanup()
-      reject(new ProviderError('aborted', 'İstek iptal edildi'))
+      reject(new ProviderError('aborted', abortedMessage))
     }
     const cleanup = () => {
       signal?.removeEventListener('abort', onAbort)
@@ -226,7 +227,7 @@ export class LLMService extends Service {
 
   registerProvider(provider: ProviderDefinition): Disposable {
     if (this.providers.has(provider.id)) {
-      throw new Error(`Sağlayıcı zaten kayıtlı: ${provider.id}`)
+      throw new Error(t(this.ctx, 'llm.provider_duplicate', { id: provider.id }))
     }
     return this.ctx.effect(() => {
       this.providers.set(provider.id, provider)
@@ -242,7 +243,7 @@ export class LLMService extends Service {
           })
           .catch((err) => {
             const msg = err instanceof Error ? err.message : String(err)
-            this.ownCtx.logger('llm').warn(`Model keşfi başarısız (${provider.id}): ${msg}`)
+            this.ownCtx.logger('llm').warn(t(this.ownCtx, 'llm.discovery_failed', { id: provider.id, error: msg }))
           })
           .finally(() => {
             this.pendingDiscoveries.delete(discoveryPromise)
@@ -428,7 +429,7 @@ export class LLMService extends Service {
     if (req.model) {
       const explicit = this.models().find((m) => m.id === req.model)
       if (!explicit) {
-        throw new ProviderError('bad_request', `Model katalogda bulunamadı: ${req.model}`)
+        throw new ProviderError('bad_request', t(this.ownCtx, 'llm.model_not_found', { model: req.model }))
       }
       model = explicit
     } else {
@@ -441,7 +442,7 @@ export class LLMService extends Service {
         agent: req.agent,
       })
       if (!routed.ok) {
-        throw new ProviderError(routed.reason === 'context' ? 'context_length' : 'unsupported', `Uygun model seçilemedi (${routed.reason})`)
+        throw new ProviderError(routed.reason === 'context' ? 'context_length' : 'unsupported', t(this.ownCtx, 'llm.no_route', { reason: routed.reason }))
       }
       model = routed.model
     }
@@ -449,11 +450,11 @@ export class LLMService extends Service {
     const hasCapabilities = [...needs].every((cap) => model.caps.includes(cap))
     const hasRequirements = (req.require ?? []).every((tag) => modelMatchesRequire(model, tag))
     if (!hasCapabilities || !hasRequirements) {
-      throw new ProviderError('unsupported', `Model istek gereksinimlerini karşılamıyor: ${model.id}`)
+      throw new ProviderError('unsupported', t(this.ownCtx, 'llm.model_unfit', { model: model.id }))
     }
     const provider = this.providers.get(model.provider)
     if (!provider) {
-      throw new ProviderError('unsupported', `Sağlayıcı yüklü değil: ${model.provider}`)
+      throw new ProviderError('unsupported', t(this.ownCtx, 'llm.provider_missing', { provider: model.provider }))
     }
 
     const maxAttempts = Math.max(0, this.cfg.retries) + 1
@@ -483,7 +484,7 @@ export class LLMService extends Service {
       if (req.signal) {
         if (req.signal.aborted) {
           if (timer) clearTimeout(timer)
-          throw new ProviderError('aborted', 'İstek iptal edildi')
+          throw new ProviderError('aborted', t(this.ownCtx, 'llm.aborted'))
         }
         req.signal.addEventListener('abort', onCallerAbort, { once: true })
       }
@@ -517,7 +518,7 @@ export class LLMService extends Service {
             this.ownCtx.emit('llm:usage', usage, req.agent)
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err)
-            this.ownCtx.logger('llm').warn(`llm:usage dinleyici hatası: ${msg}`)
+            this.ownCtx.logger('llm').warn(t(this.ownCtx, 'core.listener_error', { event: 'llm:usage', error: msg }))
           }
         }
 
@@ -537,9 +538,9 @@ export class LLMService extends Service {
       } catch (rawErr) {
         let pErr: ProviderError
         if (req.signal?.aborted) {
-          pErr = new ProviderError('aborted', 'İstek iptal edildi', { cause: rawErr })
+          pErr = new ProviderError('aborted', t(this.ownCtx, 'llm.aborted'), { cause: rawErr })
         } else if (timedOut) {
-          pErr = new ProviderError('timeout', `LLM isteği zaman aşımına uğradı (${this.cfg.timeoutMs} ms)`, {
+          pErr = new ProviderError('timeout', t(this.ownCtx, 'llm.timeout', { ms: this.cfg.timeoutMs }), {
             cause: rawErr,
           })
         } else if (rawErr instanceof ProviderError) {
@@ -563,7 +564,7 @@ export class LLMService extends Service {
 
         if (pErr.retryable && attempt < maxAttempts) {
           const backoffMs = pErr.retryAfterMs ?? Math.min(4000, 300 * 2 ** (attempt - 1))
-          await sleep(backoffMs, req.signal)
+          await sleep(backoffMs, t(this.ownCtx, 'llm.aborted'), req.signal)
           continue
         }
 

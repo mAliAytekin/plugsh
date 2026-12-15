@@ -1,11 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Context } from 'cordis'
+import { lt } from '../../core/i18n.ts'
+import type { LocalizedText } from '../../core/i18n.ts'
 import { parseFrontmatter } from './md-agents.ts'
 
 interface MdCommandEntry {
   name: string
-  description: string
+  description: LocalizedText
   usage?: string
   aliases?: string[]
   agent?: string
@@ -37,7 +39,10 @@ export const mdCommandsPlugin = {
 
         discovered.set(name, {
           name,
-          description: String(meta.description ?? `/${name} şablon komutu`),
+          description:
+            meta.description !== undefined
+              ? String(meta.description)
+              : lt(ctx, 'loaders.md_command.default_desc', { name }),
           usage: typeof meta.usage === 'string' ? meta.usage : undefined,
           aliases: Array.isArray(meta.aliases) ? meta.aliases.map(String) : undefined,
           agent: typeof meta.agent === 'string' && meta.agent ? meta.agent : undefined,

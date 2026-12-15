@@ -159,7 +159,7 @@ interface ToolPolicy { tags?: ToolTag[]; allow?: string[]; deny?: string[] }
 
 ```ts
 interface CommandDefinition {
-  name: string; description: string; usage?: string; aliases?: string[]
+  name: string; description: LocalizedText; usage?: LocalizedText; aliases?: string[]   // LocalizedText: D-94
   run(args: string, c: CommandContext): Awaitable<void | CommandResult>
 }
 interface CommandResult { prompt?: string; exit?: boolean }   // prompt: ana ajana mesaj olarak gönderilir
@@ -173,7 +173,7 @@ execute(line: string): Promise<CommandResult | void>
 ```ts
 interface AgentDefinition {
   name: string
-  description: string                    // task aracının açıklamasına girer
+  description: LocalizedText             // task aracının açıklamasına girer (modele giden metin İngilizce olmalı)
   mode: 'primary' | 'subagent' | 'all'
   prompt: string                         // system prompt (veya ona eklenecek metin)
   tools?: ToolPolicy                     // profil politikasıyla kesiştirilir
@@ -237,7 +237,23 @@ t(key: string, vars?: Record<string, string | number>): string
 
 - Salt bellekte çalışır (`src/core/i18n.ts`), disk erişimi yoktur.
 - `registerLocale` `this.ctx.effect` kullanır; harici bir dil paketi eklentisi (`/plugins off`) kapatıldığında sözlüğü otomatik düşer ve aktif dil o ise varsayılan dile dönülür.
-- Yerleşik `i18n` eklentisi `tr` ve `en` sözlüklerini kaydeder, `plugins/i18n.json` (`--lang` / `PLUGSH_LANG` öncelikli) ayarını okur ve `/lang [kod [--save] | list]` komutunu sunar.
+- Yerleşik `tr` ve `en` sözlükleri `src/core/locales/` altında alan dosyalarında `'anahtar': ['tr', 'en']` çiftleri olarak tutulur ve servis kurulurken kalıcı temel katman olarak yüklenir (D-94). Yinelenen anahtar başlangıçta hata verir. Harici paketler bu anahtarları ezebilir veya yeni dil ekleyebilir.
+- Yerleşik `i18n` eklentisi `plugins/i18n.json` (`--lang` / `PLUGSH_LANG` öncelikli) ayarını okur ve `/lang [kod [--save] | list]` komutunu sunar. İlk dil güven sorusundan önce seçilir.
+
+Yardımcılar (`src/core/i18n.ts`, D-94):
+
+```ts
+type LocalizedText = string | (() => string)
+t(ctx: Context | undefined, key: string, vars?: I18nVars): string   // ctx.get('i18n') kullanır; inject gerekmez, servis yoksa yerleşik TR
+lt(ctx: Context, key: string, vars?: I18nVars): () => string        // tembel metin: komut/ajan açıklaması, usage
+resolveText(text: LocalizedText | undefined): string                // LocalizedText okuyan her yer bunu kullanır
+tBuiltin(locale: string, key: string, vars?: I18nVars): string      // bağlam kurulmadan önceki CLI metni (--help, argüman hataları)
+```
+
+- Kullanıcıya görünen her metin (UI, hata mesajı, `ToolResult.display`) bir sözlük anahtarından `t()` ile üretilir. Kayıt anında sabitlenen metinler (komut açıklaması, `usage`) `lt()` ile verilir ki `/lang` sonrası `/help` yeni dilde görünsün.
+- Modele giden metin (`ToolResult.content`, araç açıklamaları, harness mesajları) sözlüğe girmez, İngilizce kalır (D-75).
+- Bağlam dışı yardımcılar isteğe bağlı `ctx` alır ve dil seçimini ondan yapar: `createOllamaProvider(cfg, ctx?)`, `OpenAiWireOptions.ctx`, `sanitizeRouterModels(models, onWarn, ctx?)`, `createCapabilityRouter(cfg, { onWarn, ctx })`, `parseImagePathsFromText(text, cwd, cfg, ctx?)`, `validateMessages(messages, ctx?)`.
+- `test/i18n.test.ts` her anahtarın iki dilde aynı `{değişken}` adlarını taşıdığını ve `src/core/locales` dışında Türkçe metin kalmadığını (izinli eski işaretler hariç) denetler.
 
 ## Eklenti servisleri
 
@@ -265,7 +281,8 @@ badge(text: string, bgRole: keyof UiThemePalette, fgRole?: keyof UiThemePalette)
 registerCompleter(fn: (line: string) => { items: string[]; replace: string } | undefined): Disposable   // Tab tamamlama (D-64)
 complete(line: string): [string[], string]
 readLine(prompt: string): Promise<string | null | typeof INTERRUPT | typeof CYCLE_MODE>
-choose<K extends string>(question: string, choices: { key: K; label: string }[], def?: K): Promise<K | null>
+choose<K extends string>(question: string, choices: { key: K; label: string; hotkey?: string }[], def?: K): Promise<K | null>
+// hotkey: ekranda gösterilen/eşleşen harf (arayüz diline göre); dönen değer her zaman sabit key'dir (D-94)
 confirm(question: string, def?: boolean): Promise<boolean | null>
 interactive: boolean
 ```

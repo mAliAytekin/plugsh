@@ -432,7 +432,7 @@ describe('Faz 3: Modes, subagents, memory & vision', () => {
 
     // Secret-containing memory_save was rejected
     const badResult = ctx1.context.history.find((m) => m.role === 'tool' && m.tool_call_id === 'mem_bad')
-    expect(String(badResult?.content)).toContain('gizli bir değer')
+    expect(String(badResult?.content)).toContain('contains a secret value')
 
     // Session 2: new session's system prompt DOES contain the saved note index line!
     mockMain.reset()

@@ -4,6 +4,7 @@ import path from 'node:path'
 import type { Context } from 'cordis'
 import { DEFAULT_PERMISSIONS_CONFIG, matchesPermissionPattern } from './permissions.ts'
 import { createTwoFilesPatch } from 'diff'
+import { t as tx } from '../core/i18n.ts'
 import type { ToolContext, ToolResult } from '../core/types.ts'
 
 const MAX_READ_LINES = 2000
@@ -90,11 +91,11 @@ export function notFoundHints(target: string, cwd: string): string[] {
   return lines
 }
 
-function notFound(kind: 'File' | 'Directory' | 'Path', target: string, cwd: string): ToolResult {
-  const tr = kind === 'File' ? 'Dosya bulunamadı' : kind === 'Directory' ? 'Dizin bulunamadı' : 'Yol bulunamadı'
+function notFound(ctx: Context, kind: 'File' | 'Directory' | 'Path', target: string, cwd: string): ToolResult {
+  const key = kind === 'File' ? 'tools.not_found.file' : kind === 'Directory' ? 'tools.not_found.dir' : 'tools.not_found.path'
   return fail(
     [`${kind} not found: ${target}`, ...notFoundHints(target, cwd)].join('\n'),
-    `${tr}: ${shownPath(target, cwd)}`,
+    tx(ctx, key, { path: shownPath(target, cwd) }),
   )
 }
 
@@ -231,6 +232,7 @@ function killProcessTree(pid: number): void {
 }
 
 function runShellCommand(
+  ctx: Context,
   command: string,
   cwd: string,
   timeoutMs: number,
@@ -238,7 +240,7 @@ function runShellCommand(
 ): Promise<ToolResult> {
   return new Promise((resolve) => {
     if (signal.aborted) {
-      resolve(fail('[cancelled by the user]', '[iptal edildi]'))
+      resolve(fail('[cancelled by the user]', tx(ctx, 'agent.cancelled')))
       return
     }
 
@@ -282,7 +284,7 @@ function runShellCommand(
 
     child.on('error', (err) => {
       cleanup()
-      resolve(fail(`Could not start the shell (${bin}): ${err.message}`, `Kabuk komutu başlatılamadı: ${err.message}`))
+      resolve(fail(`Could not start the shell (${bin}): ${err.message}`, tx(ctx, 'tools.shell.spawn_failed', { error: err.message })))
     })
 
     child.on('close', (code) => {
@@ -295,14 +297,14 @@ function runShellCommand(
 
       // The status comes first so it survives truncation and is read first (D-75)
       if (aborted) {
-        resolve(fail(['[cancelled by the user]', output].filter(Boolean).join('\n'), '[iptal edildi]'))
+        resolve(fail(['[cancelled by the user]', output].filter(Boolean).join('\n'), tx(ctx, 'agent.cancelled')))
         return
       }
       if (timedOut) {
         resolve(fail(
           [`[timed out after ${timeoutMs} ms; the process was killed. Use a longer timeoutMs or a non-interactive command.]`, output]
             .filter(Boolean).join('\n'),
-          `zaman aşımı: ${timeoutMs} ms`,
+          tx(ctx, 'tools.shell.timeout', { ms: timeoutMs }),
         ))
         return
       }
@@ -311,7 +313,7 @@ function runShellCommand(
       if (exitCode !== 0) {
         resolve(fail(
           [`[exit code: ${exitCode}]`, output || '(no output)'].join('\n'),
-          `çıkış kodu ${exitCode}${outputLine ? `: ${outputLine}` : ''}`,
+          tx(ctx, 'tools.shell.exit_code', { code: exitCode, output: outputLine ? `: ${outputLine}` : '' }),
         ))
         return
       }
@@ -322,6 +324,7 @@ function runShellCommand(
 }
 
 function applyEditContent(
+  ctx: Context,
   original: string,
   oldText: string,
   newText: string,
@@ -339,14 +342,14 @@ function applyEditContent(
   }
 
   if (!target) {
-    return { ok: false, error: 'old_text is empty. Give the exact text to replace (use write_file to create a file).', display: 'old_text boş' }
+    return { ok: false, error: 'old_text is empty. Give the exact text to replace (use write_file to create a file).', display: tx(ctx, 'tools.edit.empty') }
   }
 
   if (!original.includes(target)) {
     return {
       ok: false,
       error: `old_text was not found in the file.\n${editMismatchHint(original, oldText)}`,
-      display: 'Aranan metin dosyada bulunamadı.',
+      display: tx(ctx, 'tools.edit.not_found'),
     }
   }
 
@@ -367,7 +370,7 @@ function applyEditContent(
       error:
         `old_text matches ${lines.length}${lines.length === 20 ? '+' : ''} places (starting at lines ${lines.join(', ')}). ` +
         'Include more surrounding lines to make it unique, or set replace_all: true to change every occurrence.',
-      display: 'Aranan metin dosyada birden fazla kez geçiyor.',
+      display: tx(ctx, 'tools.edit.ambiguous'),
     }
   }
 
@@ -438,7 +441,7 @@ export const toolsBasePlugin = {
           typeof args.timeoutMs === 'number' && args.timeoutMs > 0
             ? args.timeoutMs
             : DEFAULT_SHELL_TIMEOUT_MS
-        return await runShellCommand(args.command, workDir, timeoutMs, t.signal)
+        return await runShellCommand(ctx, args.command, workDir, timeoutMs, t.signal)
       },
     })
 
@@ -462,20 +465,20 @@ export const toolsBasePlugin = {
       execute(args: { path: string; offset?: number; limit?: number }, t: ToolContext) {
         const filePath = resolveUserPath(args.path, t.cwd)
         if (!fs.existsSync(filePath)) {
-          return notFound('File', filePath, t.cwd)
+          return notFound(ctx, 'File', filePath, t.cwd)
         }
         const stat = fs.statSync(filePath)
         if (!stat.isFile()) {
           return fail(
             `Not a file: ${filePath} (it is a directory). Use list_dir to see its contents.`,
-            `Bu yol bir dosya değil: ${shownPath(filePath, t.cwd)}`,
+            tx(ctx, 'tools.not_a_file', { path: shownPath(filePath, t.cwd) }),
           )
         }
 
         const { deny } = ctx.config.load('permissions', DEFAULT_PERMISSIONS_CONFIG)
         const target = readablePath(filePath, deny, 'read_file')
         if (!target) {
-          return fail('Reading this file is not allowed by the permission rules. Do not retry it.', 'Dosya okuma izni reddedildi.')
+          return fail('Reading this file is not allowed by the permission rules. Do not retry it.', tx(ctx, 'tools.read_denied'))
         }
         const raw = fs.readFileSync(target, 'utf8')
         if (raw.length === 0) return '(empty file)'
@@ -541,20 +544,20 @@ export const toolsBasePlugin = {
               : ''
             return fail(
               `Cannot write ${filePath} (${code}: permission denied). Write workspace files using relative paths from ${t.cwd}.${tmpHint}`,
-              `Dosya yazılamadı (${code}): ${shownPath(filePath, t.cwd)}`,
+              tx(ctx, 'tools.write_failed', { code: code ?? '', path: shownPath(filePath, t.cwd) }),
             )
           }
           throw err
         }
         const bytes = Buffer.byteLength(args.content, 'utf8')
         if (previous === undefined) {
-          return { content: `Created ${filePath} (${bytes} bytes).`, display: `Dosya yazıldı: ${filePath}` }
+          return { content: `Created ${filePath} (${bytes} bytes).`, display: tx(ctx, 'tools.written', { path: filePath }) }
         }
         return {
           content:
             `Overwrote ${filePath} (${bytes} bytes; previously ${previous} bytes). ` +
             'For small changes to an existing file, prefer edit_file so unrelated code stays intact.',
-          display: `Dosya yazıldı: ${filePath}`,
+          display: tx(ctx, 'tools.written', { path: filePath }),
         }
       },
     })
@@ -586,6 +589,7 @@ export const toolsBasePlugin = {
         if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return undefined
         const original = fs.readFileSync(filePath, 'utf8')
         const applied = applyEditContent(
+          ctx,
           original,
           args.old_text,
           args.new_text,
@@ -600,14 +604,15 @@ export const toolsBasePlugin = {
       ) {
         const filePath = resolveUserPath(args.path, t.cwd)
         if (!fs.existsSync(filePath)) {
-          const missing = notFound('File', filePath, t.cwd)
+          const missing = notFound(ctx, 'File', filePath, t.cwd)
           return { ...missing, content: `${missing.content}\nTo create a new file, use write_file.` }
         }
         if (!fs.statSync(filePath).isFile()) {
-          return fail(`Not a file: ${filePath}`, `Bu yol bir dosya değil: ${shownPath(filePath, t.cwd)}`)
+          return fail(`Not a file: ${filePath}`, tx(ctx, 'tools.not_a_file', { path: shownPath(filePath, t.cwd) }))
         }
         const original = fs.readFileSync(filePath, 'utf8')
         const applied = applyEditContent(
+          ctx,
           original,
           args.old_text,
           args.new_text,
@@ -623,14 +628,14 @@ export const toolsBasePlugin = {
           if (code === 'EPERM' || code === 'EACCES' || code === 'EROFS') {
             return fail(
               `Cannot write ${filePath} (${code}: permission denied).`,
-              `Dosya yazılamadı (${code}): ${shownPath(filePath, t.cwd)}`,
+              tx(ctx, 'tools.write_failed', { code: code ?? '', path: shownPath(filePath, t.cwd) }),
             )
           }
           throw err
         }
         return {
           content: `Edited ${filePath} (${applied.replacements} replacement${applied.replacements === 1 ? '' : 's'}).`,
-          display: `Dosya düzenlendi: ${filePath}`,
+          display: tx(ctx, 'tools.edited', { path: filePath }),
         }
       },
     })
@@ -651,13 +656,13 @@ export const toolsBasePlugin = {
       execute(args: { path?: string }, t: ToolContext) {
         const dirPath = resolveUserPath(args.path ?? '.', t.cwd)
         if (!fs.existsSync(dirPath)) {
-          return notFound('Directory', dirPath, t.cwd)
+          return notFound(ctx, 'Directory', dirPath, t.cwd)
         }
         const stat = fs.statSync(dirPath)
         if (!stat.isDirectory()) {
           return fail(
             `Not a directory: ${dirPath} (it is a file). Use read_file to read it.`,
-            `Bu yol bir dizin değil: ${shownPath(dirPath, t.cwd)}`,
+            tx(ctx, 'tools.not_a_dir', { path: shownPath(dirPath, t.cwd) }),
           )
         }
         const entries = fs.readdirSync(dirPath, { withFileTypes: true })
@@ -709,18 +714,18 @@ export const toolsBasePlugin = {
           const msg = err instanceof Error ? err.message : String(err)
           return fail(
             `Invalid regular expression: ${msg}. Escape special characters such as ( ) [ ] . * + ? or search for a simpler literal.`,
-            `Geçersiz düzenli ifade: ${msg}`,
+            tx(ctx, 'tools.bad_regex', { error: msg }),
           )
         }
 
         const rootPath = resolveUserPath(args.path ?? '.', t.cwd)
         if (!fs.existsSync(rootPath)) {
-          return notFound('Path', rootPath, t.cwd)
+          return notFound(ctx, 'Path', rootPath, t.cwd)
         }
 
         const { deny } = ctx.config.load('permissions', DEFAULT_PERMISSIONS_CONFIG)
         if (!readablePath(rootPath, deny, 'grep')) {
-          return fail('Reading this path is not allowed by the permission rules. Do not retry it.', 'Dosya okuma izni reddedildi.')
+          return fail('Reading this path is not allowed by the permission rules. Do not retry it.', tx(ctx, 'tools.read_denied'))
         }
         const globRe = args.glob ? globToRegExp(args.glob) : undefined
         const files: string[] = []
@@ -792,7 +797,7 @@ export const toolsBasePlugin = {
       execute(args: { pattern?: string; path?: string }, t: ToolContext) {
         const rootPath = resolveUserPath(args.path ?? '.', t.cwd)
         if (!fs.existsSync(rootPath)) {
-          return notFound('Directory', rootPath, t.cwd)
+          return notFound(ctx, 'Directory', rootPath, t.cwd)
         }
         const allFiles: string[] = []
         walkFiles(rootPath, allFiles, 5000, t.signal)

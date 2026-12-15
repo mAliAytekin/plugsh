@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { Context, Service } from 'cordis'
+import { lt, t } from '../core/i18n.ts'
 
 export interface IdentityFieldSpec {
   value?: string
@@ -56,9 +57,7 @@ export class IdentityService extends Service {
     try {
       const mode = fs.statSync(idPath).mode & 0o777
       if ((mode & 0o077) !== 0 && Object.keys(this.cfg.fields ?? {}).length > 0) {
-        this.ownCtx.ui.warn(
-          `identity.json dosya izinleri çok geniş (${mode.toString(8)}); önerilen: chmod 600 ${idPath}`,
-        )
+        this.ownCtx.ui.warn(t(this.ownCtx, 'identity.perms_wide', { mode: mode.toString(8), path: idPath }))
       }
     } catch {
       // Ignore stat errors
@@ -132,25 +131,27 @@ export class IdentityService extends Service {
   private registerWhoamiCommand(): void {
     this.ownCtx.commands.register({
       name: 'whoami',
-      description: 'Tanımlı kimlik alanlarını gösterir (gizli değerler maskelenir)',
+      description: lt(this.ownCtx, 'identity.cmd.desc'),
       run: () => {
         const entries = Object.entries(this.cfg.fields ?? {})
         if (entries.length === 0) {
           this.ownCtx.ui.info(
-            `identity.json içinde tanımlı alan yok (${path.join(this.ownCtx.config.paths.global, 'plugins', 'identity.json')}).`,
+            t(this.ownCtx, 'identity.none', {
+              path: path.join(this.ownCtx.config.paths.global, 'plugins', 'identity.json'),
+            }),
           )
           return
         }
         const lines = entries.map(([name, spec]) => {
           if (spec.secret) {
             const allowStr = spec.allow?.length ? `allow: [${spec.allow.join(', ')}]` : 'allow: []'
-            return `  ${name}: •••• (gizli · ${allowStr})`
+            return `  ${name}: •••• (${t(this.ownCtx, 'identity.secret')} · ${allowStr})`
           }
-          const val = this.resolveNonCmdValue(spec) ?? (spec.cmd ? '(cmd)' : '(boş)')
-          const exposeTag = spec.exposeToModel ? ' · modele açık' : ''
+          const val = this.resolveNonCmdValue(spec) ?? (spec.cmd ? '(cmd)' : t(this.ownCtx, 'identity.empty'))
+          const exposeTag = spec.exposeToModel ? ` · ${t(this.ownCtx, 'identity.exposed')}` : ''
           return `  ${name}: ${val}${exposeTag}`
         })
-        this.ownCtx.ui.panel('Kimlik (identity.json)', lines.join('\n'))
+        this.ownCtx.ui.panel(t(this.ownCtx, 'identity.title'), lines.join('\n'))
       },
     })
   }
@@ -159,7 +160,7 @@ export class IdentityService extends Service {
     const spec = this.cfg.fields?.[field]
     if (!spec) return undefined
     if (spec.secret) {
-      throw new Error(`'${field}' gizli bir alandır; get() yerine secret() kullanın.`)
+      throw new Error(t(this.ownCtx, 'identity.use_secret', { field }))
     }
     return this.resolveFieldValue(field, spec)
   }
@@ -167,18 +168,18 @@ export class IdentityService extends Service {
   async secret(field: string): Promise<string> {
     const spec = this.cfg.fields?.[field]
     if (!spec) {
-      throw new Error(`Kimlik alanı bulunamadı: ${field}`)
+      throw new Error(t(this.ownCtx, 'identity.field_missing', { field }))
     }
     const caller = this.ctx.fiber.name || ''
     const allowList = Array.isArray(spec.allow) ? spec.allow : []
     if (!caller || !allowList.includes(caller)) {
       throw new Error(
-        `'${caller || 'bilinmeyen'}' eklentisinin '${field}' gizli alanına erişim izni yok.`,
+        t(this.ownCtx, 'identity.access_denied', { caller: caller || t(this.ownCtx, 'identity.unknown_caller'), field }),
       )
     }
     const val = this.resolveFieldValue(field, spec)
     if (val === undefined) {
-      throw new Error(`'${field}' gizli alanının değeri çözümlenemedi.`)
+      throw new Error(t(this.ownCtx, 'identity.unresolved', { field }))
     }
     this.ownCtx.secrets.register(field, val)
     return val

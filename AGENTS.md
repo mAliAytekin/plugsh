@@ -57,7 +57,7 @@ If you spot a contradiction between documents, `docs/decisions.md` takes precede
 ## Code Style
 
 - TypeScript `strict`, ES modules. Use `any` only at boundaries where Cordis types are insufficient, and explain why in a comment.
-- **Language:** Inline code comments are short and in English. User-facing text (UI, error messages, `ToolResult.display`) is in Turkish. Model-facing text (system prompt, tool descriptions, `ToolResult.content`, harness messages) is in English, with instructions to respond in the user's language (D-75).
+- **Language:** Inline code comments are short and in English. User-facing text (UI, error messages, `ToolResult.display`) is never hard-coded: add a `[tr, en]` pair to the matching `src/core/locales/*.ts` dictionary and render it with `t()` (or `lt()` for text fixed at registration, such as command descriptions); Turkish is the default locale (D-94). Model-facing text (system prompt, tool descriptions, `ToolResult.content`, harness messages) is in English, with instructions to respond in the user's language (D-75).
 - Think before adding dependencies: every package is bundled into the single-file binary. Do not add native modules.
 - File and plugin names use `kebab-case`; tool names use `snake_case`.
 

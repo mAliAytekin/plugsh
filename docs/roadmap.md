@@ -286,7 +286,17 @@ Kabul kriterlerinin ilk yedisi `test/faz7.test.ts`'de test olarak yazıldı ve g
 
 Yerel 4B modelle tek tekrarlı beş görev ölçümü 6/20 kabul grubu ve 0/5 tam görevle sonuçlandı. [Rapor](../benchmark/phase7/report.md)
 
+## Tam yerelleştirme (D-94)
+
+- [x] Yerleşik `tr`/`en` sözlükleri `src/core/locales/` altında; `t`, `lt`, `resolveText`, `tBuiltin` yardımcıları
+- [x] Kullanıcıya görünen bütün metinler (CLI, REPL, UI, izinler, ajan döngüsü, sağlayıcılar, yükleyiciler, dashboard) sözlükten geliyor; komut ve ajan açıklamaları tembel (`/lang` sonrası `/help` yeni dilde)
+- [x] İlk dil güven sorusundan önce seçiliyor; seçim harfleri arayüz diline uyuyor (`ChoiceOption.hotkey`)
+- [x] `memory`, `look_at_image`, MCP ve `skill` araçlarının model içeriği İngilizce, `display` yerelleştirilmiş (D-75 uyumu)
+- [x] Koruma testleri: anahtar ve `{değişken}` uyumu, sözlük dışında Türkçe metin taraması, `/lang en` + `/help`
+
 ## Sonra
+
+- [ ] Modele giden kalan Türkçe işaretleri İngilizceye çevirmek: geçmiş kesinti işaretleri (`[kullanıcı tarafından kesildi]`, `[bağlantı kesildi]`) ve görsel işaretleri (`[görsel: …]`, `[araç görseli: …]`). Eski oturum günlükleri için okuma tarafında iki biçim de tanınmalı.
 
 - [ ] Yerel 4B modelle kargo, stok ve sayfalama görevlerinde davranış kabulünü güvenilir biçimde geçmek. [Kabul ölçütleri](../bugfix.md) · [Tekrarlı ölçüm](../benchmark/bugfix/report.md)
 - `pr-reviewer` eklentisi (tool, agent, komut, skill, renkli diff)

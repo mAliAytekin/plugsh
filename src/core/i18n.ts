@@ -1,7 +1,17 @@
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { BUILTIN_LOCALES } from './locales/index.ts'
 
 export type LocaleMessages = Record<string, string>
+export type I18nVars = Record<string, string | number>
+
+/** Text resolved when shown, so it follows `/lang` switches (D-94). */
+export type LocalizedText = string | (() => string)
+
+export function resolveText(text: LocalizedText | undefined): string {
+  if (text === undefined) return ''
+  return typeof text === 'function' ? text() : text
+}
 
 export interface LocaleInfo {
   code: string
@@ -39,6 +49,10 @@ export class I18nService extends Service {
     this.defaultLocale = normalizeLocale(opts?.defaultLocale ?? 'tr')
     this.fallbackLocale = normalizeLocale(opts?.fallbackLocale ?? 'en')
     this.activeLocale = this.defaultLocale
+    // Built-in dictionaries are a permanent base layer (D-94); plugin packs stack on top.
+    for (const pack of BUILTIN_LOCALES) {
+      this.layers.push({ id: this.nextId++, code: pack.code, label: pack.label, messages: pack.messages })
+    }
   }
 
   get locale(): string {
@@ -110,17 +124,13 @@ export class I18nService extends Service {
     return true
   }
 
-  t(key: string, vars?: Record<string, string | number>): string {
+  t(key: string, vars?: I18nVars): string {
     const raw =
       this.lookup(this.activeLocale, key) ??
       this.lookup(this.defaultLocale, key) ??
       this.lookup(this.fallbackLocale, key) ??
       key
-    if (!vars) return raw
-    return raw.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (match, name: string) => {
-      const val = vars[name]
-      return val === undefined ? match : String(val)
-    })
+    return interpolate(raw, vars)
   }
 
   private lookup(code: string, key: string): string | undefined {
@@ -133,6 +143,41 @@ export class I18nService extends Service {
     }
     return undefined
   }
+}
+
+function interpolate(raw: string, vars?: I18nVars): string {
+  if (!vars) return raw
+  return raw.replace(/\{([a-zA-Z0-9_.-]+)\}/g, (match, name: string) => {
+    const val = vars[name]
+    return val === undefined ? match : String(val)
+  })
+}
+
+/**
+ * Translate a user-facing message (D-94). Reads the service through `ctx.get`
+ * so callers need no `inject: ['i18n']`; without the service (bare unit-test
+ * contexts) it falls back to the built-in default dictionary.
+ */
+export function t(ctx: Context | undefined, key: string, vars?: I18nVars): string {
+  const svc = ctx?.get('i18n') as I18nService | undefined
+  if (svc) return svc.t(key, vars)
+  for (const pack of BUILTIN_LOCALES) {
+    const raw = pack.messages[key]
+    if (raw !== undefined) return interpolate(raw, vars)
+  }
+  return key
+}
+
+/** Translate with the built-in dictionaries only, before any context exists (CLI parsing, `--help`). */
+export function tBuiltin(locale: string, key: string, vars?: I18nVars): string {
+  const code = normalizeLocale(locale)
+  const pack = BUILTIN_LOCALES.find((p) => p.code === code) ?? BUILTIN_LOCALES[0]!
+  return interpolate(pack.messages[key] ?? BUILTIN_LOCALES[0]!.messages[key] ?? key, vars)
+}
+
+/** Lazily translated text for registration-time fields such as command descriptions. */
+export function lt(ctx: Context, key: string, vars?: I18nVars): () => string {
+  return () => t(ctx, key, vars)
 }
 
 export function normalizeLocale(code: string): string {

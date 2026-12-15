@@ -1,7 +1,7 @@
 import { Context } from 'cordis'
 import { AgentRegistry } from './core/agents.ts'
 import { CommandRegistry } from './core/commands.ts'
-import { I18nService, normalizeLocale } from './core/i18n.ts'
+import { I18nService, normalizeLocale, t, tBuiltin } from './core/i18n.ts'
 import { LLMService } from './core/llm.ts'
 import { PluginManager } from './core/plugins.ts'
 import type { PluginCatalogEntry } from './core/plugins.ts'
@@ -17,7 +17,8 @@ import type { TrustPromptHandlers } from './plugins/config-fs.ts'
 import { ContextService } from './plugins/context-manager.ts'
 import type { ResumeReport } from './plugins/context-manager.ts'
 import { dashboardPlugin } from './plugins/dashboard.ts'
-import { createI18nPlugin } from './plugins/i18n.ts'
+import { createI18nPlugin, DEFAULT_I18N_CONFIG } from './plugins/i18n.ts'
+import type { I18nConfig } from './plugins/i18n.ts'
 import { compactSummaryPlugin } from './plugins/context/compact-summary.ts'
 import { envInfoPlugin } from './plugins/context/env-info.ts'
 import { instructionsPlugin } from './plugins/context/instructions.ts'
@@ -47,6 +48,7 @@ import { toolsBasePlugin } from './plugins/tools-base.ts'
 import { uiCompleterPlugin } from './plugins/ui-completer.ts'
 import { uiThemesPlugin } from './plugins/ui-themes.ts'
 import { TerminalUI } from './plugins/ui.ts'
+import { yesNoChoices } from './plugins/ui.ts'
 import type { UiOptions } from './plugins/ui.ts'
 import { WatchService } from './plugins/watch.ts'
 import { WebService } from './plugins/web.ts'
@@ -123,6 +125,27 @@ export interface CliArgs {
   message?: string
 }
 
+function unknownProfile(ctx: Context, profile: string, available: string[]): UnknownProfileError {
+  return new UnknownProfileError(
+    profile,
+    available,
+    t(ctx, 'cli.profile.unknown', {
+      profile,
+      available: available.length > 0 ? available.join(', ') : t(ctx, 'common.none'),
+    }),
+  )
+}
+
+/** UI language before any context exists: `--lang` > `PLUGSH_LANG` > default (D-94). */
+function cliLocale(argv: string[]): string {
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i]!
+    if (token.startsWith('--lang=')) return token.slice('--lang='.length)
+    if (token === '--lang' && argv[i + 1]) return argv[i + 1]!
+  }
+  return process.env.PLUGSH_LANG ?? 'tr'
+}
+
 export type ParseArgsResult =
   | { ok: true; args: CliArgs }
   | { ok: false; error: string }
@@ -134,6 +157,8 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     version: false,
   }
   const positional: string[] = []
+  const locale = cliLocale(argv)
+  const cliT = (key: string, vars?: Record<string, string>) => tBuiltin(locale, key, vars)
 
   const takeValue = (flag: string, i: number): { value: string; nextIdx: number } | null => {
     const next = argv[i + 1]
@@ -171,7 +196,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '--profile') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: '--profile bir değer gerektirir' }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_value', { flag: '--profile' }) }
       args.profile = taken.value
       i = taken.nextIdx
       continue
@@ -183,7 +208,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '--mode') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: '--mode bir değer gerektirir' }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_value', { flag: '--mode' }) }
       args.mode = taken.value
       i = taken.nextIdx
       continue
@@ -195,7 +220,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '--model') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: '--model bir değer gerektirir' }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_value', { flag: '--model' }) }
       args.model = taken.value
       i = taken.nextIdx
       continue
@@ -207,7 +232,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '--lang') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: '--lang bir değer gerektirir' }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_value', { flag: '--lang' }) }
       args.lang = taken.value
       i = taken.nextIdx
       continue
@@ -219,7 +244,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '--cwd') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: '--cwd bir değer gerektirir' }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_value', { flag: '--cwd' }) }
       args.cwd = taken.value
       i = taken.nextIdx
       continue
@@ -235,7 +260,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
     if (token === '-p' || token === '--prompt') {
       const taken = takeValue(token, i)
-      if (!taken) return { ok: false, error: `${token} bir mesaj gerektirir` }
+      if (!taken) return { ok: false, error: cliT('cli.arg.needs_message', { flag: token }) }
       args.prompt = taken.value
       i = taken.nextIdx
       continue
@@ -257,7 +282,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
     }
 
     if (token.startsWith('-')) {
-      return { ok: false, error: `Bilinmeyen seçenek: ${token}` }
+      return { ok: false, error: cliT('cli.arg.unknown', { flag: token }) }
     }
 
     positional.push(token)
@@ -271,57 +296,7 @@ export function parseArgs(argv: string[]): ParseArgsResult {
 }
 
 export function formatHelp(lang?: string): string {
-  const active = normalizeLocale(lang ?? process.env.PLUGSH_LANG ?? 'tr')
-  if (active === 'en') {
-    return [
-      `plugsh v${VERSION} — plugin-based CLI coding agent`,
-      '',
-      'Usage:',
-      '  plugsh [message]               Start an interactive session',
-      '  plugsh -p "message"            Run a single non-interactive prompt',
-      '',
-      'Options:',
-      '  --profile=<name>            Profile to load (default: default)',
-      '  --mode=<name>               Initial mode (e.g., plan, build)',
-      '  --model=<id>                Pin a model (id from router.json)',
-      '  --lang=<code>               Interface language (e.g., en, tr)',
-      '  --cwd=<path>                Workspace root directory',
-      '  --yes, -y                   Auto-approve permission prompts (except deny)',
-      '  --resume [id]               Resume a previous session',
-      '  -p, --prompt <message>      Send a single-shot prompt',
-      '  -h, --help                  Show this help text',
-      '  -v, --version               Show version info',
-      '',
-      'Environment variables:',
-      '  PLUGSH_HOME              Global config directory (default: ~/.plugsh)',
-      '  PLUGSH_LANG              Default interface language (e.g., en, tr)',
-      '  NO_COLOR                    Disable colored output',
-    ].join('\n')
-  }
-  return [
-    `plugsh v${VERSION} — eklenti tabanlı CLI kodlama ajanı`,
-    '',
-    'Kullanım:',
-    '  plugsh [mesaj]                 Etkileşimli oturum başlatır',
-    '  plugsh -p "mesaj"              Tek seferlik, etkileşimsiz çalıştırır',
-    '',
-    'Seçenekler:',
-    '  --profile=<ad>              Kullanılacak profil (varsayılan: default)',
-    '  --mode=<ad>                 Başlangıç modu (ör. plan, build)',
-    '  --model=<id>                Modeli sabitle (router.json içindeki id)',
-    '  --lang=<kod>                Arayüz dili (ör. tr, en)',
-    '  --cwd=<yol>                 Workspace kök dizini',
-    '  --yes, -y                   İzin sorularını otomatik onayla (deny hariç)',
-    '  --resume [id]               Önceki oturuma devam et',
-    '  -p, --prompt <mesaj>        Tek seferlik istem gönder',
-    '  -h, --help                  Bu yardım metnini gösterir',
-    '  -v, --version               Sürüm bilgisini gösterir',
-    '',
-    'Ortam değişkenleri:',
-    '  PLUGSH_HOME              Global ayar klasörü (varsayılan: ~/.plugsh)',
-    '  PLUGSH_LANG              Varsayılan arayüz dili (ör. tr, en)',
-    '  NO_COLOR                    Renkli çıktıyı kapatır',
-  ].join('\n')
+  return tBuiltin(lang ?? process.env.PLUGSH_LANG ?? 'tr', 'cli.help', { version: VERSION })
 }
 
 export interface BootstrapOptions {
@@ -346,9 +321,13 @@ export class UnknownProfileError extends Error {
   readonly profile: string
   readonly available: string[]
 
-  constructor(profile: string, available: string[]) {
+  constructor(profile: string, available: string[], message?: string) {
     super(
-      `Bilinmeyen profil: '${profile}'. Mevcut profiller: ${available.length > 0 ? available.join(', ') : '(yok)'}`,
+      message ??
+        t(undefined, 'cli.profile.unknown', {
+          profile,
+          available: available.length > 0 ? available.join(', ') : t(undefined, 'common.none'),
+        }),
     )
     this.profile = profile
     this.available = available
@@ -420,21 +399,29 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
   await ctx.use(SecretRegistry)
   await ctx.use(I18nService)
 
+  // Built-in dictionaries are loaded; pick the CLI/env language before any prompt (D-94)
+  const earlyLocale = options.args.lang ?? process.env.PLUGSH_LANG
+  if (earlyLocale) ctx.i18n.setLocale(earlyLocale)
+
   // 2. Disk-backed config, session log & session tmp services
   await ctx.use(ConfigFsService, {
     workspace: options.args.cwd,
     globalDir: options.globalDir,
     onInfo: (msg) => stderr(msg),
-    onWarn: (msg) => stderr(`uyarı: ${msg}`),
+    onWarn: (msg) => stderr(t(ctx, 'common.warning_prefix', { message: msg })),
   })
   const isResume = options.args.resume !== undefined
+  if (!earlyLocale) {
+    const i18nCfg = ctx.config.load<I18nConfig>('i18n', DEFAULT_I18N_CONFIG, { scope: 'global' })
+    if (i18nCfg.locale) ctx.i18n.setLocale(i18nCfg.locale)
+  }
 
   // 3. Resolve harness config & profile from global scope first (architecture.md step 3)
   let harnessConfig = ctx.config.load('harness', DEFAULT_HARNESS_CONFIG, { scope: 'global' })
   let profileName = options.args.profile ?? harnessConfig.defaultProfile
   let profile = harnessConfig.profiles[profileName]
   if (!profile) {
-    throw new UnknownProfileError(profileName, Object.keys(harnessConfig.profiles))
+    throw unknownProfile(ctx, profileName, Object.keys(harnessConfig.profiles))
   }
 
   // 4. Remaining core services
@@ -458,19 +445,22 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
   const defaultTrustPrompts: TrustPromptHandlers = {
     async askInitialTrust(summary) {
       ctx.ui.panel(
-        'Proje Güveni',
+        t(ctx, 'trust.title'),
         [
-          `Workspace: ${ctx.config.paths.workspace}`,
-          `Bu projede .plugsh var: ${summary.configFiles.length} ayar dosyası, ${summary.extFiles.length} eklenti, ${summary.contentCount} agent/komut/skill.`,
+          t(ctx, 'trust.workspace', { path: ctx.config.paths.workspace }),
+          t(ctx, 'trust.summary', {
+            configs: summary.configFiles.length,
+            exts: summary.extFiles.length,
+            content: summary.contentCount,
+          }),
         ].join('\n'),
         { color: 'yellow' },
       )
       const choice = await ctx.ui.choose<'e' | 'h' | 'b'>(
-        'Bu projeye güveniyor musun?',
+        t(ctx, 'trust.question'),
         [
-          { key: 'e', label: 'Evet' },
-          { key: 'h', label: 'Hayır' },
-          { key: 'b', label: 'Bu oturumluk' },
+          ...yesNoChoices(ctx),
+          { key: 'b', label: t(ctx, 'trust.session'), hotkey: t(ctx, 'trust.session.key') },
         ],
         'e',
       )
@@ -480,11 +470,11 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
     },
     async askFileChange({ relPath, isNew, diff }) {
       ctx.ui.panel(
-        isNew ? `Yeni Proje Ayarı: ${relPath}` : `Değişen Proje Ayarı: ${relPath}`,
+        t(ctx, isNew ? 'trust.file.new' : 'trust.file.changed', { path: relPath }),
         ctx.ui.diff(diff),
         { color: 'yellow' },
       )
-      const ok = await ctx.ui.confirm(`${relPath} dosyası onaylansın mı?`, false)
+      const ok = await ctx.ui.confirm(t(ctx, 'trust.file.confirm', { path: relPath }), false)
       return ok === true
     },
   }
@@ -492,7 +482,7 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
   const trustReport = await configFs.verifyProjectTrust({
     interactive: interactiveTrust,
     prompts: options.trustPrompts ?? defaultTrustPrompts,
-    warn: (msg) => stderr(`uyarı: ${msg}`),
+    warn: (msg) => stderr(t(ctx, 'common.warning_prefix', { message: msg })),
   })
 
   // If project is trusted, reload harness.json (project may override defaultProfile/profiles)
@@ -501,7 +491,7 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
     profileName = options.args.profile ?? harnessConfig.defaultProfile
     profile = harnessConfig.profiles[profileName]
     if (!profile) {
-      throw new UnknownProfileError(profileName, Object.keys(harnessConfig.profiles))
+      throw unknownProfile(ctx, profileName, Object.keys(harnessConfig.profiles))
     }
     ctx.tools.setProfilePolicy(profile.tools)
   }
@@ -539,11 +529,9 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err)
       failedPlugins.push({ name: pluginName, error })
-      stderr(`✗ Eklenti yüklenemedi (${pluginName}): ${error}`)
+      stderr(`✗ ${t(ctx, 'cli.plugin.load_failed', { name: pluginName, error })}`)
       if (pluginName === 'permissions') {
-        stderr(
-          'uyarı: permissions yüklenemedi; fail-closed modu aktif (yalnızca okuma araçları çalışır)',
-        )
+        stderr(t(ctx, 'common.warning_prefix', { message: t(ctx, 'cli.permissions.fail_closed') }))
       }
     }
   }
@@ -559,7 +547,7 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
       targetId = prior[0]?.id
     }
     if (!targetId) {
-      throw new Error('Bu workspace için devam edilecek kayıtlı bir oturum bulunamadı.')
+      throw new Error(t(ctx, 'cli.resume.none'))
     }
 
     resumeReport = await ctx.context.resume(targetId)
@@ -573,22 +561,25 @@ async function initialize(ctx: Context, options: BootstrapOptions): Promise<Boot
     })
 
     if (resumeReport.workspaceMismatch) {
-      ctx.ui.warn(
-        `Uyarı: oturum farklı bir workspace'te başlatılmıştı (${resumeReport.previousWorkspace}).`,
-      )
+      ctx.ui.warn(t(ctx, 'cli.resume.workspace_mismatch', { path: resumeReport.previousWorkspace ?? '' }))
     }
     if (resumeReport.repairedBytes > 0) {
-      ctx.ui.warn(
-        `Bozuk günlük kuyruğu onarıldı (${resumeReport.repairedBytes} bayt .bad dosyasına taşındı).`,
-      )
+      ctx.ui.warn(t(ctx, 'cli.resume.repaired', { bytes: resumeReport.repairedBytes }))
     }
 
     const interruptedPart =
       resumeReport.interruptedTools.length > 0
-        ? ` · ${resumeReport.interruptedTools.length} araç çağrısı kesik (${resumeReport.interruptedTools.map((t) => t.tool).join(', ')})`
+        ? ` · ${t(ctx, 'cli.resume.interrupted', {
+            count: resumeReport.interruptedTools.length,
+            tools: resumeReport.interruptedTools.map((it) => it.tool).join(', '),
+          })}`
         : ''
     ctx.ui.info(
-      `Oturum devam ediyor: ${resumeReport.turns} tur · son mesaj: "${resumeReport.lastMessagePreview}"${interruptedPart}`,
+      t(ctx, 'cli.resume.info', {
+        turns: resumeReport.turns,
+        preview: resumeReport.lastMessagePreview,
+        interrupted: interruptedPart,
+      }),
     )
   }
 
@@ -627,8 +618,9 @@ export async function runCli(
 
   const parsed = parseArgs(argv)
   if (!parsed.ok) {
-    stderr(`Hata: ${parsed.error}`)
-    stderr('Yardım için: plugsh --help')
+    const locale = cliLocale(argv)
+    stderr(tBuiltin(locale, 'common.error_prefix', { message: parsed.error }))
+    stderr(tBuiltin(locale, 'cli.help_hint'))
     return 1
   }
 
@@ -647,7 +639,7 @@ export async function runCli(
     result = await bootstrap({ args, stdout, stderr })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    stderr(`Hata: ${msg}`)
+    stderr(tBuiltin(cliLocale(argv), 'common.error_prefix', { message: msg }))
     return 1
   }
 
@@ -656,11 +648,11 @@ export async function runCli(
 
   try {
     if (!ctx.agent) {
-      stderr('Hata: agent-loop eklentisi yüklenemedi; oturum başlatılamıyor.')
+      stderr(t(ctx, 'common.error_prefix', { message: t(ctx, 'cli.agent_loop_missing') }))
       return 1
     }
     if (!oneShot && !ctx.repl) {
-      stderr('Hata: repl eklentisi yüklenemedi; etkileşimli oturum başlatılamıyor.')
+      stderr(t(ctx, 'common.error_prefix', { message: t(ctx, 'cli.repl_missing') }))
       return 1
     }
 
@@ -674,16 +666,16 @@ export async function runCli(
     }
 
     ctx.ui.banner(`plugsh v${VERSION}`, [
-      `profil: ${result.profileName} · tema: ${ctx.ui.activeTheme} · oturum: ${ctx.session.id}`,
-      `workspace: ${ctx.config.paths.workspace}`,
-      `ipucu: Tab ile tamamlama · Shift+Tab ile mod geçişi · /theme · /help`,
+      t(ctx, 'cli.banner.meta', { profile: result.profileName, theme: ctx.ui.activeTheme, session: ctx.session.id }),
+      t(ctx, 'repl.banner.workspace', { path: ctx.config.paths.workspace }),
+      t(ctx, 'cli.banner.hint'),
     ])
     await ctx.repl.start(args.message)
     await ctx.session.append({ t: 'end', reason: 'exit' })
     return 0
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    stderr(`Hata: ${msg}`)
+    stderr(t(ctx, 'common.error_prefix', { message: msg }))
     await ctx.session.append({ t: 'end', reason: 'error' })
     return 1
   } finally {

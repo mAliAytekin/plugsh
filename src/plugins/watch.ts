@@ -1,5 +1,6 @@
 import { Context, Service } from 'cordis'
 import type { Disposable } from 'cordis'
+import { lt, t } from '../core/i18n.ts'
 import type { WatchReport } from '../core/types.ts'
 
 export interface WatchConfig {
@@ -174,7 +175,7 @@ export class WatchService extends Service {
 
   register(def: WatcherDefinition): Disposable {
     if (this.watchers.has(def.id)) {
-      throw new Error(`İzleyici zaten kayıtlı: ${def.id}`)
+      throw new Error(t(this.ownCtx, 'watch.duplicate', { id: def.id }))
     }
     const baseInterval = Math.max(MIN_INTERVAL_MS, def.intervalMs)
     const isDisabled = this.disabledSet.has(def.id)
@@ -225,7 +226,7 @@ export class WatchService extends Service {
 
   pause(id: string, ms?: number): void {
     const rec = this.watchers.get(id)
-    if (!rec) throw new Error(`İzleyici bulunamadı: ${id}`)
+    if (!rec) throw new Error(t(this.ownCtx, 'watch.not_found', { id }))
     rec.state = 'paused'
     if (rec.timer) {
       clearTimeout(rec.timer)
@@ -253,7 +254,7 @@ export class WatchService extends Service {
 
   resume(id: string): void {
     const rec = this.watchers.get(id)
-    if (!rec) throw new Error(`İzleyici bulunamadı: ${id}`)
+    if (!rec) throw new Error(t(this.ownCtx, 'watch.not_found', { id }))
     if (rec.resumeTimer) {
       clearTimeout(rec.resumeTimer)
       rec.resumeTimer = undefined
@@ -266,7 +267,7 @@ export class WatchService extends Service {
 
   setEnabled(id: string, on: boolean, opts?: { save?: boolean }): void {
     const rec = this.watchers.get(id)
-    if (!rec) throw new Error(`İzleyici bulunamadı: ${id}`)
+    if (!rec) throw new Error(t(this.ownCtx, 'watch.not_found', { id }))
 
     if (on) {
       this.disabledSet.delete(id)
@@ -301,8 +302,8 @@ export class WatchService extends Service {
     const ctx = this.ownCtx
     ctx.commands.register({
       name: 'watch',
-      usage: '[pause <id> [süre] | off <id> [--save] | on <id>]',
-      description: 'Arka plan izleyicilerini listeler, duraklatır veya açıp kapatır',
+      usage: lt(ctx, 'watch.cmd.usage'),
+      description: lt(ctx, 'watch.cmd.desc'),
       run: (args) => {
         const parts = args.trim().split(/\s+/).filter(Boolean)
         const sub = parts[0]
@@ -312,9 +313,7 @@ export class WatchService extends Service {
           const durMs = parts[2] ? parseDurationMs(parts[2]) : undefined
           this.pause(target, durMs)
           ctx.ui.info(
-            durMs
-              ? `İzleyici duraklatıldı: ${target} (${parts[2]})`
-              : `İzleyici duraklatıldı: ${target}`,
+            t(ctx, 'watch.paused', { id: target, duration: durMs ? ` (${parts[2]})` : '' }),
           )
           return
         }
@@ -323,9 +322,7 @@ export class WatchService extends Service {
           const save = parts.includes('--save')
           this.setEnabled(target, false, { save })
           ctx.ui.info(
-            save
-              ? `İzleyici kalıcı olarak kapatıldı: ${target}`
-              : `İzleyici bu oturum için kapatıldı: ${target}`,
+            t(ctx, save ? 'watch.disabled_saved' : 'watch.disabled_session', { id: target }),
           )
           return
         }
@@ -333,32 +330,32 @@ export class WatchService extends Service {
         if (sub === 'on' && target) {
           const save = parts.includes('--save')
           this.setEnabled(target, true, { save })
-          ctx.ui.success(`İzleyici açıldı: ${target}`)
+          ctx.ui.success(t(ctx, 'watch.enabled', { id: target }))
           return
         }
 
         const list = this.list()
         if (list.length === 0) {
-          ctx.ui.info('Kayıtlı izleyici yok.')
+          ctx.ui.info(t(ctx, 'watch.none'))
           return
         }
         const lines = list.map((w) => {
           const badge =
             w.state === 'running'
-              ? ctx.ui.c.green('● çalışıyor')
+              ? ctx.ui.c.green(`● ${t(ctx, 'watch.state.running')}`)
               : w.state === 'paused'
-                ? ctx.ui.c.yellow('⏸ duraklatıldı')
+                ? ctx.ui.c.yellow(`⏸ ${t(ctx, 'watch.state.paused')}`)
                 : w.state === 'error'
-                  ? ctx.ui.c.red('✗ hatalı')
-                  : ctx.ui.c.dim('○ kapalı')
+                  ? ctx.ui.c.red(`✗ ${t(ctx, 'repl.plugins.state.failed')}`)
+                  : ctx.ui.c.dim(`○ ${t(ctx, 'repl.plugins.state.disabled')}`)
           const summary = w.report?.summary ? ` · ${w.report.summary}` : ''
           const alerts =
-            w.report?.openAlerts !== undefined ? ` · ${w.report.openAlerts} açık alarm` : ''
-          const err = w.lastError ? ` · hata: ${w.lastError}` : ''
+            w.report?.openAlerts !== undefined ? ` · ${t(ctx, 'watch.open_alerts', { count: w.report.openAlerts })}` : ''
+          const err = w.lastError ? ` · ${t(ctx, 'watch.error', { error: w.lastError })}` : ''
           const page = w.report?.pageUrl ? ` · ${w.report.pageUrl}` : ''
-          return `  ${w.id}  ${badge}  ${Math.round(w.intervalMs / 1000)} sn'de bir${summary}${alerts}${err}${page}`
+          return `  ${w.id}  ${badge}  ${t(ctx, 'watch.interval', { seconds: Math.round(w.intervalMs / 1000) })}${summary}${alerts}${err}${page}`
         })
-        ctx.ui.panel(`İzleyiciler (${list.length})`, lines.join('\n'))
+        ctx.ui.panel(t(ctx, 'watch.title', { count: list.length }), lines.join('\n'))
       },
     })
   }

@@ -16,6 +16,7 @@ import type {
   ToolResult,
   TurnHook,
 } from '../core/types.ts'
+import { lt, resolveText, t } from '../core/i18n.ts'
 import { isTurnStart, messageText } from '../core/messages.ts'
 import { matchesToolPolicy } from '../core/registry.ts'
 import { estimateMessageTokens } from './context-manager.ts'
@@ -84,25 +85,19 @@ export const DEFAULT_PLAN_PROMPT = [
   'List risks and open questions. Implementation starts after the user switches to build mode.',
 ].join('\n')
 
-function formatRouteFailure(
-  res: Exclude<RouteResult, { ok: true }>,
-  emptyMsg?: string,
-): string {
+function formatRouteFailure(ctx: Context, res: Exclude<RouteResult, { ok: true }>): string {
   switch (res.reason) {
     case 'empty':
-      return (
-        emptyMsg ??
-        'Model kataloğu boş. Yerel Ollama başlatın ya da OpenRouter (OPENROUTER_API_KEY + plugins/openrouter.json) veya OpenAI uyumlu bir API (plugins/openai-compat.json — DeepSeek, vLLM vb.) bağlayın. Ayarları tarayıcıdan düzenlemek için /dashboard kullanabilirsiniz.'
-      )
+      return t(ctx, 'llm.catalog.empty')
     case 'caps':
-      return `Gereken yetenekleri (${res.missing.join(', ')}) taşıyan model yok; router.json veya sağlayıcı ayarlarını kontrol edin.`
+      return t(ctx, 'agent.route.caps', { missing: res.missing.join(', ') })
     case 'require':
       if (res.missing.includes('local')) {
-        return 'Bu iş yalnızca yerel bir modelle yapılabilir, ama yerel model yok (Ollama çalışıyor mu?).'
+        return t(ctx, 'agent.route.local')
       }
-      return `Zorunlu etiketleri (${res.missing.join(', ')}) taşıyan uygun model bulunamadı.`
+      return t(ctx, 'agent.route.require', { missing: res.missing.join(', ') })
     case 'context':
-      return `Bağlam penceresi yeten model yok (en büyük pencere: ${res.largestWindow} token). /clear ile yeni konuşma başlatabilirsiniz.`
+      return t(ctx, 'agent.route.context', { window: res.largestWindow })
   }
 }
 
@@ -192,7 +187,7 @@ export class AgentService extends Service {
     if (!ctx.agents.get('plan')) {
       ctx.agents.register({
         name: 'plan',
-        description: 'Salt-okunur planlama ve tasarım modu',
+        description: lt(ctx, 'agent.mode.plan.desc'),
         mode: 'primary',
         prompt: DEFAULT_PLAN_PROMPT,
         tools: { tags: ['read', 'agent'] },
@@ -202,7 +197,7 @@ export class AgentService extends Service {
     if (!ctx.agents.get('build')) {
       ctx.agents.register({
         name: 'build',
-        description: 'Tüm araçlara erişimi olan varsayılan uygulama modu',
+        description: lt(ctx, 'agent.mode.build.desc'),
         mode: 'primary',
         prompt: DEFAULT_BUILD_PROMPT,
       })
@@ -253,7 +248,7 @@ export class AgentService extends Service {
         if (subs.length === 0) {
           return 'Delegate a focused task to a subagent running in an isolated context.'
         }
-        const list = subs.map((s) => `- ${s.name}: ${s.description}`).join('\n')
+        const list = subs.map((s) => `- ${s.name}: ${resolveText(s.description)}`).join('\n')
         return `Delegate a focused task to a subagent running in an isolated context. Available agents:\n${list}`
       },
       get parameters() {
@@ -276,18 +271,18 @@ export class AgentService extends Service {
       },
       tags: ['agent'],
       subject: (args) => `${args.agent ?? ''}`,
-      async execute(args, t) {
-        const res = await self.runSubAgent(args.agent, args.prompt, { signal: t.signal, allowedTools: t.allowedTools })
+      async execute(args, toolCtx) {
+        const res = await self.runSubAgent(args.agent, args.prompt, { signal: toolCtx.signal, allowedTools: toolCtx.allowedTools })
         if (res.stopped === 'error') {
           const reason = res.error || res.text || 'unknown error'
           return {
             content: `Subagent ${args.agent} failed: ${reason}`,
-            display: `Alt-ajan hatası (${args.agent}): ${reason}`,
+            display: t(self.ownCtx, 'agent.subagent.failed', { name: args.agent, error: reason }),
             isError: true,
           }
         }
         if (res.stopped === 'aborted') {
-          return { content: '[cancelled by the user]', display: '[iptal edildi]', isError: true }
+          return { content: '[cancelled by the user]', display: t(self.ownCtx, 'agent.cancelled'), isError: true }
         }
         const maxChars = self.cfg.subAgentReportMaxChars
         if (maxChars > 0 && res.text.length > maxChars) {
@@ -324,7 +319,7 @@ export class AgentService extends Service {
       if (ctx.tools.get(name)) continue
       const dispose = ctx.tools.register({
         name: def.name,
-        description: def.description,
+        description: resolveText(def.description),
         parameters: def.parameters ?? {
           type: 'object',
           properties: {
@@ -334,22 +329,22 @@ export class AgentService extends Service {
         },
         tags: ['agent'],
         subject: () => def.name,
-        execute: async (args: Record<string, unknown>, t) => {
+        execute: async (args: Record<string, unknown>, toolCtx) => {
           const prompt =
             typeof args.prompt === 'string'
               ? args.prompt
               : JSON.stringify(args, null, 2)
-          const res = await this.runSubAgent(def.name, prompt, { signal: t.signal, allowedTools: t.allowedTools })
+          const res = await this.runSubAgent(def.name, prompt, { signal: toolCtx.signal, allowedTools: toolCtx.allowedTools })
           if (res.stopped === 'error') {
             const reason = res.error || res.text || 'unknown error'
             return {
               content: `Subagent ${def.name} failed: ${reason}`,
-              display: `Alt-ajan hatası (${def.name}): ${reason}`,
+              display: t(ctx, 'agent.subagent.failed', { name: def.name, error: reason }),
               isError: true,
             }
           }
           if (res.stopped === 'aborted') {
-            return { content: '[cancelled by the user]', display: '[iptal edildi]', isError: true }
+            return { content: '[cancelled by the user]', display: t(ctx, 'agent.cancelled'), isError: true }
           }
           return res.text || '(the subagent returned an empty report)'
         },
@@ -432,10 +427,8 @@ export class AgentService extends Service {
 
   async retry(): Promise<RunResult> {
     if (!this.lastUserInput) {
-      this.ownCtx.ui.warn(
-        this.ownCtx.i18n?.t('agent.no_prev_msg') ?? 'Yeniden denenecek önceki kullanıcı mesajı yok.',
-      )
-      return { text: '', steps: 0, stopped: 'error', error: 'Önceki mesaj yok' }
+      this.ownCtx.ui.warn(t(this.ownCtx, 'agent.no_prev_msg'))
+      return { text: '', steps: 0, stopped: 'error', error: t(this.ownCtx, 'agent.no_prev_msg') }
     }
     return await this.send(this.lastUserInput)
   }
@@ -452,7 +445,7 @@ export class AgentService extends Service {
         text: '',
         steps: 0,
         stopped: 'error',
-        error: `Bilinmeyen alt-ajan: ${name}`,
+        error: t(ctx, 'agent.subagent.unknown', { name }),
       }
     }
 
@@ -487,7 +480,7 @@ export class AgentService extends Service {
     })
 
     ctx.ui.info(
-      `▸ ${ctx.ui.c.bold.magenta(name)} ${ctx.i18n ? ctx.i18n.t('agent.subagent.started', { name: '' }).trim() : 'başlatıldı'}`,
+      `▸ ${t(ctx, 'agent.subagent.started', { name: ctx.ui.c.bold.magenta(name) })}`,
     )
 
     const res = await this.runLoop({
@@ -504,17 +497,15 @@ export class AgentService extends Service {
       const preview =
         res.text.length > 400 ? `${res.text.slice(0, 400)}…` : res.text
       ctx.ui.panel(
-        ctx.i18n ? ctx.i18n.t('agent.subagent.report', { name }) : `Alt-ajan raporu: ${name}`,
+        t(ctx, 'agent.subagent.report', { name }),
         preview,
         { color: 'green' },
       )
     } else if (res.stopped === 'aborted') {
-      ctx.ui.warn(ctx.i18n ? ctx.i18n.t('agent.subagent.aborted', { name }) : `[${name}] iptal edildi`)
+      ctx.ui.warn(t(ctx, 'agent.subagent.aborted', { name }))
     } else if (res.stopped === 'error') {
       ctx.ui.error(
-        ctx.i18n
-          ? ctx.i18n.t('agent.subagent.error', { name, error: res.error ?? 'unknown' })
-          : `[${name}] hata: ${res.error ?? 'bilinmeyen hata'}`,
+        t(ctx, 'agent.subagent.error', { name, error: res.error ?? t(ctx, 'agent.unknown_error') }),
       )
     }
 
@@ -629,7 +620,7 @@ export class AgentService extends Service {
 
       if (opts.signal.aborted) return { text: '', steps: 0, stopped: 'aborted' }
       if (!routed.ok) {
-        const msg = formatRouteFailure(routed, ctx.i18n?.t('llm.catalog.empty'))
+        const msg = formatRouteFailure(ctx, routed)
         if (opts.output === 'stream') ctx.ui.error(msg)
         return { text: '', steps: 0, stopped: 'error', error: msg }
       }
@@ -699,7 +690,7 @@ export class AgentService extends Service {
         ctx.emit('agent:turn-start', turnInfo)
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        ctx.logger('agent').warn(`agent:turn-start dinleyici hatası: ${msg}`)
+        ctx.logger('agent').warn(t(ctx, 'core.listener_error', { event: 'agent:turn-start', error: msg }))
       }
     }
 
@@ -715,7 +706,7 @@ export class AgentService extends Service {
           ctx.emit('agent:turn-end', turnInfo, result)
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          ctx.logger('agent').warn(`agent:turn-end dinleyici hatası: ${msg}`)
+          ctx.logger('agent').warn(t(ctx, 'core.listener_error', { event: 'agent:turn-end', error: msg }))
         }
       }
       return result
@@ -789,7 +780,7 @@ export class AgentService extends Service {
           }
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+          ctx.logger('agent').warn(t(ctx, 'agent.hook_error', { id: hook.id, error: msg }))
         }
       }
 
@@ -886,7 +877,7 @@ export class AgentService extends Service {
           if (updated) result = updated
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+          ctx.logger('agent').warn(t(ctx, 'agent.hook_error', { id: hook.id, error: msg }))
         }
       }
       ledger.push(record)
@@ -920,7 +911,7 @@ export class AgentService extends Service {
           if (nudge) return nudge
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err)
-          ctx.logger('agent').warn(`Tur kancası hatası (${hook.id}): ${msg}`)
+          ctx.logger('agent').warn(t(ctx, 'agent.hook_error', { id: hook.id, error: msg }))
         }
       }
       return undefined
@@ -957,7 +948,7 @@ export class AgentService extends Service {
           'what has already been tried, then take a different approach.',
       })
       if (opts.output === 'stream') {
-        ctx.ui.info(`⤴ model yükseltildi: ${from} → ${selectedModelId} (ilerleme durdu)`)
+        ctx.ui.info(`⤴ ${t(ctx, 'agent.escalated', { from, to: selectedModelId })}`)
       }
     }
 
@@ -994,7 +985,7 @@ export class AgentService extends Service {
         const streamWriter = opts.output === 'stream' ? ctx.ui.stream() : undefined
         const spinner =
           opts.output === 'stream' && ctx.ui.interactive
-            ? ctx.ui.spinner(`${selectedModelId} düşünüyor...`)
+            ? ctx.ui.spinner(t(ctx, 'agent.thinking', { model: selectedModelId }))
             : undefined
         let spinnerStopped = false
         const stopSpinner = () => {
@@ -1032,7 +1023,7 @@ export class AgentService extends Service {
               const interruptedText = `${err.partialText}\n[kullanıcı tarafından kesildi]`
               opts.store.append({ role: 'assistant', content: interruptedText })
               if (opts.output === 'stream') {
-                ctx.ui.warn('Yanıt kullanıcı tarafından kesildi.')
+                ctx.ui.warn(t(ctx, 'agent.response_interrupted'))
               }
               return finish({ text: err.partialText, steps, stopped: 'aborted' })
             }
@@ -1042,9 +1033,7 @@ export class AgentService extends Service {
               : '[bağlantı kesildi]'
             opts.store.append({ role: 'assistant', content: disconnectedText })
             if (opts.output === 'stream') {
-              ctx.ui.error(
-                `Bağlantı akış ortasında kesildi: ${err.providerError.message}. Tekrar denemek için /retry kullanabilirsiniz.`,
-              )
+              ctx.ui.error(t(ctx, 'agent.disconnected_midstream', { error: err.providerError.message }))
             }
             return finish({
               text: err.partialText,
@@ -1060,7 +1049,7 @@ export class AgentService extends Service {
               content: '[kullanıcı tarafından kesildi]',
             })
             if (opts.output === 'stream') {
-              ctx.ui.warn('İstek kullanıcı tarafından kesildi.')
+              ctx.ui.warn(t(ctx, 'agent.request_interrupted'))
             }
             return finish({ text: lastText, steps, stopped: 'aborted' })
           }
@@ -1087,7 +1076,7 @@ export class AgentService extends Service {
                 continue
               }
             }
-            const msg = `Bağlam penceresi aşıldı: ${err.message}. /clear ile yeni konuşma başlatabilirsiniz.`
+            const msg = t(ctx, 'agent.context_exceeded', { error: err.message })
             if (opts.output === 'stream') ctx.ui.error(msg)
             return finish({ text: lastText, steps, stopped: 'error', error: msg })
           }
@@ -1110,14 +1099,14 @@ export class AgentService extends Service {
                 ctx.context.setWindow(fallbackRoute.model.context)
               }
               if (opts.output === 'stream') {
-                ctx.ui.info(`⤷ yedek model: ${selectedModelId}`)
+                ctx.ui.info(`⤷ ${t(ctx, 'agent.fallback_model', { model: selectedModelId })}`)
               }
               continue
             }
           }
 
           const msg = err instanceof Error ? err.message : String(err)
-          if (opts.output === 'stream') ctx.ui.error(`LLM hatası: ${msg}`)
+          if (opts.output === 'stream') ctx.ui.error(t(ctx, 'agent.llm_error', { error: msg }))
           return finish({ text: lastText, steps, stopped: 'error', error: msg })
         } finally {
           stopSpinner()
@@ -1148,7 +1137,7 @@ export class AgentService extends Service {
               'Continue with smaller, focused steps (one file edit or short command at a time).',
           })
           if (opts.output === 'stream') {
-            ctx.ui.info(ctx.ui.c.dim('↻ yanıt çıktı sınırında kesildi; daha küçük adımla devam isteniyor'))
+            ctx.ui.info(ctx.ui.c.dim(`↻ ${t(ctx, 'agent.length_nudge')}`))
           }
           continue
         }
@@ -1196,7 +1185,7 @@ export class AgentService extends Service {
 
       if (abortedDuringTools) {
         if (opts.output === 'stream') {
-          ctx.ui.warn('Araç çalıştırması kullanıcı tarafından kesildi.')
+          ctx.ui.warn(t(ctx, 'agent.tools_interrupted'))
         }
         return finish({ text: lastText, steps, stopped: 'aborted' })
       }
@@ -1216,11 +1205,7 @@ export class AgentService extends Service {
     }
 
     if (opts.output === 'stream') {
-      ctx.ui.warn(
-        ctx.i18n
-          ? ctx.i18n.t('agent.max_steps', { maxSteps })
-          : `Maksimum adım sınırına (${maxSteps}) ulaşıldı.`,
-      )
+      ctx.ui.warn(t(ctx, 'agent.max_steps', { maxSteps }))
     }
     return finish({ text: lastText, steps, stopped: 'max_steps' })
   }

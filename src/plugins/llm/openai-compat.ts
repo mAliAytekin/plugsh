@@ -24,7 +24,7 @@ export const DEFAULT_OPENAI_COMPAT_CONFIG: OpenAiCompatConfig = {
 export function createOpenAiCompatProvider(
   name: string,
   cfg: OpenAiCompatEndpointConfig,
-  opts: { apiKey?: string; globalLocalModels: string[] },
+  opts: { apiKey?: string; globalLocalModels: string[]; ctx?: Context },
 ): ProviderDefinition {
   const providerId = `openai-compat:${name}`
   const localSet = new Set(opts.globalLocalModels)
@@ -50,6 +50,7 @@ export function createOpenAiCompatProvider(
 
     chat(req) {
       return streamOpenAiChat(req, {
+        ctx: opts.ctx,
         providerId,
         baseUrl: cfg.baseUrl,
         apiKey: opts.apiKey,
@@ -86,6 +87,7 @@ export const openaiCompatPlugin = {
         createOpenAiCompatProvider(name, ep, {
           apiKey,
           globalLocalModels,
+          ctx,
         }),
       )
     }

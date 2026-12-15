@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Context } from 'cordis'
 import type { ChatMessage, ContentPart } from '../../core/types.ts'
+import { t } from '../../core/i18n.ts'
 import { isTurnStart } from '../../core/messages.ts'
 
 export interface VisionConfig {
@@ -81,6 +82,7 @@ export function parseImagePathsFromText(
   text: string,
   cwd: string,
   cfg: Pick<VisionConfig, 'maxImageMB' | 'maxImagesPerMessage'>,
+  ctx?: Context,
 ): ParsedImageInput {
   const images: { path: string; mediaType: string; sizeBytes: number }[] = []
   const warnings: string[] = []
@@ -104,14 +106,14 @@ export function parseImagePathsFromText(
 
       if (images.length >= cfg.maxImagesPerMessage) {
         warnings.push(
-          `Mesaj başına en fazla ${cfg.maxImagesPerMessage} görsel eklenebilir; '${path.basename(resolved)}' atlandı.`,
+          t(ctx, 'vision.too_many', { max: cfg.maxImagesPerMessage, name: path.basename(resolved) }),
         )
         return fullMatch
       }
 
       if (stat.size > maxBytes) {
         warnings.push(
-          `'${path.basename(resolved)}' ${cfg.maxImageMB} MB sınırını aşıyor (${formatBytes(stat.size)}); eklenmedi.`,
+          t(ctx, 'vision.too_large', { name: path.basename(resolved), max: cfg.maxImageMB, size: formatBytes(stat.size) }),
         )
         return fullMatch
       }
@@ -199,7 +201,7 @@ export const visionPlugin = {
     // 1. Input preprocessor: parse pasted image paths into ContentPart[] (no base64 in history)
     ctx.agent.registerInputPreprocessor((content) => {
       if (typeof content !== 'string') return content
-      const parsed = parseImagePathsFromText(content, ctx.config.paths.workspace, cfg)
+      const parsed = parseImagePathsFromText(content, ctx.config.paths.workspace, cfg, ctx)
       for (const w of parsed.warnings) {
         ctx.ui.warn(w)
       }
@@ -348,9 +350,7 @@ export const visionPlugin = {
             // No vision-capable model available -> warn once, fall back to plain path text
             if (!warnedNoVision) {
               warnedNoVision = true
-              ctx.ui.warn(
-                'Vision destekli bir model bulunamadı; görsel yalnızca dosya yolu olarak iletildi.',
-              )
+              ctx.ui.warn(t(ctx, 'vision.no_model_fallback'))
             }
             newParts.push({
               type: 'text',
@@ -380,26 +380,39 @@ export const visionPlugin = {
       tags: ['read'],
       subject: (args: { path?: string }) =>
         args.path ? ctx.config.resolvePath(args.path) : '',
-      async execute(args: { path: string; question: string }, t) {
+      async execute(args: { path: string; question: string }, toolCtx) {
         const resolved = ctx.config.resolvePath(args.path)
         if (!fs.existsSync(resolved)) {
-          return { content: `Görsel dosyası bulunamadı: ${resolved}`, isError: true }
+          return {
+            content: `Image file not found: ${resolved}`,
+            display: t(ctx, 'vision.file_missing', { path: resolved }),
+            isError: true,
+          }
         }
         const ext = path.extname(resolved).toLowerCase()
         const mediaType = IMAGE_EXTENSIONS[ext]
         if (!mediaType) {
-          return { content: `Desteklenmeyen görsel uzantısı: ${ext}`, isError: true }
+          return {
+            content: `Unsupported image extension: ${ext}. Supported: ${Object.keys(IMAGE_EXTENSIONS).join(', ')}`,
+            display: t(ctx, 'vision.bad_ext', { ext }),
+            isError: true,
+          }
         }
         const visionModel = findVisionModel()
         if (!visionModel) {
           return {
-            content: 'Katalogda vision destekli model bulunamadı.',
+            content: 'No vision-capable model is available in the catalog; this image cannot be inspected.',
+            display: t(ctx, 'vision.no_model'),
             isError: true,
           }
         }
-        const desc = await describeWithBridge(resolved, mediaType, args.question, t.signal)
+        const desc = await describeWithBridge(resolved, mediaType, args.question, toolCtx.signal)
         if (!desc) {
-          return { content: 'Görsel incelenemedi.', isError: true }
+          return {
+            content: 'The image could not be inspected. Continue without it or ask the user to describe it.',
+            display: t(ctx, 'vision.failed'),
+            isError: true,
+          }
         }
         return desc
       },

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { Context, Disposable } from 'cordis'
+import { lt, t } from '../../core/i18n.ts'
 import { parseFrontmatter } from './md-agents.ts'
 
 export interface SkillsConfig {
@@ -103,7 +104,7 @@ function hasNestedSkills(dir: string): boolean {
   return false
 }
 
-function buildSkillTemplate(name: string, description: string): string {
+function buildSkillTemplate(ctx: Context, name: string, description: string): string {
   return [
     '---',
     `name: ${name}`,
@@ -112,12 +113,12 @@ function buildSkillTemplate(name: string, description: string): string {
     '',
     `# ${name}`,
     '',
-    '## Ne zaman kullanılır',
-    '- Bu skill hangi durumlarda devreye girmeli?',
+    `## ${t(ctx, 'skills.template.when')}`,
+    `- ${t(ctx, 'skills.template.when_hint')}`,
     '',
-    '## Adımlar',
-    '1. İlk adımı buraya yaz.',
-    '2. Doğrulama adımını buraya yaz.',
+    `## ${t(ctx, 'skills.template.steps')}`,
+    `1. ${t(ctx, 'skills.template.step1')}`,
+    `2. ${t(ctx, 'skills.template.step2')}`,
     '',
   ].join('\n')
 }
@@ -257,11 +258,15 @@ export const skillsPlugin = {
         execute(args: { name: string }) {
           const entry = skills.get(args.name)
           if (!entry) {
-            return { content: `Skill bulunamadı: ${args.name}`, isError: true }
+            return {
+              content: `Skill not found: ${args.name}. Available skills: ${Array.from(skills.keys()).join(', ') || '(none)'}`,
+              display: t(ctx, 'skills.not_found', { name: args.name }),
+              isError: true,
+            }
           }
           const raw = fs.readFileSync(entry.skillFile, 'utf8')
           const { body } = parseFrontmatter(raw)
-          return `# Skill: ${entry.name}\n(Klasör: ${entry.dir})\n\n${body}`
+          return `# Skill: ${entry.name}\n(Directory: ${entry.dir})\n\n${body}`
         },
       })
 
@@ -313,14 +318,14 @@ export const skillsPlugin = {
 
       if (sorted.length === 0) {
         const lines = [
-          'Henüz yüklü skill yok.',
+          t(ctx, 'skills.none'),
           '',
-          'Yeni skill oluşturmak için:',
-          '  /skills new <ad> [--project] [--desc "kısa açıklama"]',
-          'Mevcut bir skill klasörünü veya .md dosyasını eklemek için:',
-          '  /skills add <yol> [--project | --dir]',
+          t(ctx, 'skills.how_new'),
+          `  ${t(ctx, 'skills.usage.new')}`,
+          t(ctx, 'skills.how_add'),
+          `  ${t(ctx, 'skills.usage.add_short')}`,
           '',
-          'Taranan klasörler:',
+          t(ctx, 'skills.scanned_dirs'),
           ...roots.map((r) => `  [${r.source}] ${r.dir}`),
         ]
         ctx.ui.panel('Skills', lines.join('\n'))
@@ -336,7 +341,7 @@ export const skillsPlugin = {
           return `${tag} ${ctx.ui.colorize('info', s.name)} — ${s.description}\n  ${ctx.ui.colorize('muted', s.dir)}`
         }),
         '',
-        ctx.ui.colorize('muted', 'Taranan klasörler:'),
+        ctx.ui.colorize('muted', t(ctx, 'skills.scanned_dirs')),
         ...roots.map((r) => ctx.ui.colorize('muted', `  [${r.source}] ${r.dir}`)),
       ]
       ctx.ui.panel(`Skills (${sorted.length})`, lines.join('\n'))
@@ -349,8 +354,8 @@ export const skillsPlugin = {
     ctx.commands.register({
       name: 'skills',
       aliases: ['skill'],
-      description: 'Skill listele, oluştur, ekle, göster veya yenile',
-      usage: '/skills [list | new <ad> [--project] [--desc "..."] | add <yol> [--project|--dir] | show <ad> | remove <ad> | reload]',
+      description: lt(ctx, 'skills.cmd.desc'),
+      usage: lt(ctx, 'skills.cmd.usage'),
       run(rawArgs) {
         const tokens = tokenizeArgs(rawArgs.trim())
         const sub = tokens[0]?.toLowerCase()
@@ -362,26 +367,26 @@ export const skillsPlugin = {
 
         if (sub === 'reload') {
           const count = scanAndSync()
-          ctx.ui.success(`Skill listesi yenilendi (${count} aktif skill).`)
+          ctx.ui.success(t(ctx, 'skills.reloaded', { count }))
           return
         }
 
         if (sub === 'show') {
           const name = tokens[1]
           if (!name) {
-            ctx.ui.warn('Kullanım: /skills show <ad>')
+            ctx.ui.warn(t(ctx, 'skills.usage_prefix', { usage: t(ctx, 'skills.usage.show') }))
             return
           }
           const entry = skills.get(name)
           if (!entry) {
-            ctx.ui.error(`Skill bulunamadı: ${name}`)
+            ctx.ui.error(t(ctx, 'skills.not_found', { name }))
             return
           }
           const raw = fs.readFileSync(entry.skillFile, 'utf8')
           const { body } = parseFrontmatter(raw)
           ctx.ui.panel(
             `Skill: ${entry.name}`,
-            `Kaynak: ${entry.source}\nAçıklama: ${entry.description}\nDosya: ${entry.skillFile}`,
+            t(ctx, 'skills.show_body', { source: entry.source, description: entry.description, file: entry.skillFile }),
           )
           if (body.trim()) {
             ctx.ui.print(body)
@@ -409,13 +414,11 @@ export const skillsPlugin = {
           }
 
           if (!name) {
-            ctx.ui.warn('Kullanım: /skills new <ad> [--project] [--desc "kısa açıklama"]')
+            ctx.ui.warn(t(ctx, 'skills.usage_prefix', { usage: t(ctx, 'skills.usage.new') }))
             return
           }
           if (!validateSkillName(name)) {
-            ctx.ui.error(
-              `Geçersiz skill adı: "${name}". Sadece harf, rakam, '.', '_' ve '-' kullanın.`,
-            )
+            ctx.ui.error(t(ctx, 'skills.invalid_name_hint', { name }))
             return
           }
 
@@ -424,22 +427,20 @@ export const skillsPlugin = {
           const skillFile = path.join(dir, 'SKILL.md')
 
           if (fs.existsSync(skillFile)) {
-            ctx.ui.warn(`Bu skill zaten var: ${skillFile}`)
+            ctx.ui.warn(t(ctx, 'skills.exists', { path: skillFile }))
             return
           }
 
           fs.mkdirSync(dir, { recursive: true })
-          const finalDesc = desc.trim() || `${name} için kullanım rehberi`
-          fs.writeFileSync(skillFile, buildSkillTemplate(name, finalDesc), 'utf8')
+          const finalDesc = desc.trim() || t(ctx, 'skills.default_desc', { name })
+          fs.writeFileSync(skillFile, buildSkillTemplate(ctx, name, finalDesc), 'utf8')
 
           const count = scanAndSync()
-          ctx.ui.success(`Skill oluşturuldu: ${skillFile}`)
+          ctx.ui.success(t(ctx, 'skills.created', { path: skillFile }))
           if (projectUntrusted) {
-            ctx.ui.warn(
-              'Bu çalışma alanındaki .plugsh/ henüz güvenilir işaretli değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
-            )
+            ctx.ui.warn(t(ctx, 'skills.project_untrusted'))
           } else {
-            ctx.ui.info(`Aktif skill sayısı: ${count}. Dosyayı düzenledikten sonra /skills reload çalıştırabilirsin.`)
+            ctx.ui.info(t(ctx, 'skills.count_after_create', { count }))
           }
           return
         }
@@ -467,13 +468,13 @@ export const skillsPlugin = {
           }
 
           if (!rawPath) {
-            ctx.ui.warn('Kullanım: /skills add <yol> [--project | --dir] [--name <ad>]')
+            ctx.ui.warn(t(ctx, 'skills.usage_prefix', { usage: t(ctx, 'skills.usage.add') }))
             return
           }
 
           const resolved = ctx.config.resolvePath(rawPath)
           if (!fs.existsSync(resolved)) {
-            ctx.ui.error(`Yol bulunamadı: ${resolved}`)
+            ctx.ui.error(t(ctx, 'tools.not_found.path', { path: resolved }))
             return
           }
 
@@ -481,15 +482,15 @@ export const skillsPlugin = {
 
           if (asExtraDir) {
             if (!stat.isDirectory()) {
-              ctx.ui.error(`--dir için bir klasör yolu verilmelidir: ${resolved}`)
+              ctx.ui.error(t(ctx, 'skills.dir_required', { path: resolved }))
               return
             }
             const added = addExtraDir(resolved)
             const count = scanAndSync()
             if (added) {
-              ctx.ui.success(`Ek skill klasörü eklendi: ${resolved} (${count} aktif skill)`)
+              ctx.ui.success(t(ctx, 'skills.extra_added', { path: resolved, count }))
             } else {
-              ctx.ui.info(`Bu klasör zaten extraDirs içinde: ${resolved} (${count} aktif skill)`)
+              ctx.ui.info(t(ctx, 'skills.extra_exists', { path: resolved, count }))
             }
             return
           }
@@ -506,25 +507,23 @@ export const skillsPlugin = {
                 (typeof meta.name === 'string' && meta.name.trim()) ||
                 path.basename(resolved)
               if (!validateSkillName(inferred)) {
-                ctx.ui.error(`Geçersiz skill adı: "${inferred}"`)
+                ctx.ui.error(t(ctx, 'skills.invalid_name', { name: inferred }))
                 return
               }
               const destDir = path.join(root, inferred)
               if (path.resolve(destDir) === path.resolve(resolved)) {
                 const count = scanAndSync()
-                ctx.ui.info(`Skill zaten hedef klasörde: ${destDir} (${count} aktif skill)`)
+                ctx.ui.info(t(ctx, 'skills.already_in_place', { path: destDir, count }))
                 return
               }
               fs.mkdirSync(root, { recursive: true })
               fs.cpSync(resolved, destDir, { recursive: true, force: true })
               const count = scanAndSync()
-              ctx.ui.success(`Skill eklendi: ${inferred} → ${destDir}`)
+              ctx.ui.success(t(ctx, 'skills.added', { name: inferred, path: destDir }))
               if (projectUntrusted) {
-                ctx.ui.warn(
-                  'Bu çalışma alanındaki .plugsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
-                )
+                ctx.ui.warn(t(ctx, 'skills.project_untrusted'))
               } else {
-                ctx.ui.info(`Aktif skill sayısı: ${count}`)
+                ctx.ui.info(t(ctx, 'skills.count', { count }))
               }
               return
             }
@@ -534,20 +533,14 @@ export const skillsPlugin = {
               const added = addExtraDir(resolved)
               const count = scanAndSync()
               if (added) {
-                ctx.ui.success(
-                  `Skill koleksiyon klasörü extraDirs listesine eklendi: ${resolved} (${count} aktif skill)`,
-                )
+                ctx.ui.success(t(ctx, 'skills.collection_added', { path: resolved, count }))
               } else {
-                ctx.ui.info(
-                  `Bu koleksiyon klasörü zaten ekli: ${resolved} (${count} aktif skill)`,
-                )
+                ctx.ui.info(t(ctx, 'skills.collection_exists', { path: resolved, count }))
               }
               return
             }
 
-            ctx.ui.error(
-              `Klasörde SKILL.md (veya alt klasörlerde SKILL.md) bulunamadı: ${resolved}`,
-            )
+            ctx.ui.error(t(ctx, 'skills.no_skill_md', { path: resolved }))
             return
           }
 
@@ -561,7 +554,7 @@ export const skillsPlugin = {
               (base.toUpperCase() === 'SKILL' ? path.basename(path.dirname(resolved)) : base)
 
             if (!validateSkillName(inferred)) {
-              ctx.ui.error(`Geçersiz skill adı: "${inferred}"`)
+              ctx.ui.error(t(ctx, 'skills.invalid_name', { name: inferred }))
               return
             }
 
@@ -574,18 +567,16 @@ export const skillsPlugin = {
               'utf8',
             )
             const count = scanAndSync()
-            ctx.ui.success(`Skill içe aktarıldı: ${inferred} → ${destFile}`)
+            ctx.ui.success(t(ctx, 'skills.imported', { name: inferred, path: destFile }))
             if (projectUntrusted) {
-              ctx.ui.warn(
-                'Bu çalışma alanındaki .plugsh/ henüz güvenilir değil; proje skill\'leri bir sonraki açılışta onaydan sonra yüklenir.',
-              )
+              ctx.ui.warn(t(ctx, 'skills.project_untrusted'))
             } else {
-              ctx.ui.info(`Aktif skill sayısı: ${count}`)
+              ctx.ui.info(t(ctx, 'skills.count', { count }))
             }
             return
           }
 
-          ctx.ui.error('Yalnızca skill klasörü veya .md dosyası eklenebilir.')
+          ctx.ui.error(t(ctx, 'skills.add_kind'))
           return
         }
 
@@ -593,36 +584,34 @@ export const skillsPlugin = {
           if (tokens[1] === '--dir') {
             const rawDir = tokens[2]
             if (!rawDir) {
-              ctx.ui.warn('Kullanım: /skills remove --dir <yol>')
+              ctx.ui.warn(t(ctx, 'skills.usage_prefix', { usage: t(ctx, 'skills.usage.remove_dir') }))
               return
             }
             const resolved = ctx.config.resolvePath(rawDir)
             const removed = removeExtraDir(resolved)
             const count = scanAndSync()
             if (removed) {
-              ctx.ui.success(`Ek skill klasörü kaldırıldı: ${resolved} (${count} aktif skill)`)
+              ctx.ui.success(t(ctx, 'skills.extra_removed', { path: resolved, count }))
             } else {
-              ctx.ui.warn(`Bu klasör extraDirs içinde bulunamadı: ${resolved}`)
+              ctx.ui.warn(t(ctx, 'skills.extra_missing', { path: resolved }))
             }
             return
           }
 
           const name = tokens[1]
           if (!name) {
-            ctx.ui.warn('Kullanım: /skills remove <ad>  veya  /skills remove --dir <yol>')
+            ctx.ui.warn(t(ctx, 'skills.usage_prefix', { usage: t(ctx, 'skills.usage.remove') }))
             return
           }
 
           const entry = skills.get(name)
           if (!entry) {
-            ctx.ui.error(`Skill bulunamadı: ${name}`)
+            ctx.ui.error(t(ctx, 'skills.not_found', { name }))
             return
           }
 
           if (entry.source === 'extra') {
-            ctx.ui.warn(
-              `"${name}" harici bir klasörden (extraDirs) geliyor ve silinmedi. Klasörü çıkarmak için: /skills remove --dir ${entry.root}`,
-            )
+            ctx.ui.warn(t(ctx, 'skills.extra_not_deleted', { name, root: entry.root }))
             return
           }
 
@@ -632,19 +621,17 @@ export const skillsPlugin = {
               : path.join(ctx.config.paths.global, 'skills')
 
           if (!isWithinDir(managedRoot, entry.dir)) {
-            ctx.ui.error(`Güvenlik kontrolü: ${entry.dir} yönetilen skill klasörü dışında.`)
+            ctx.ui.error(t(ctx, 'skills.outside_managed', { path: entry.dir }))
             return
           }
 
           fs.rmSync(entry.dir, { recursive: true, force: true })
           const count = scanAndSync()
-          ctx.ui.success(`Skill silindi: ${name} (${count} aktif skill kaldı)`)
+          ctx.ui.success(t(ctx, 'skills.deleted', { name, count }))
           return
         }
 
-        ctx.ui.warn(
-          `Bilinmeyen alt komut: "${sub}". Kullanım: /skills [list | new | add | show | remove | reload]`,
-        )
+        ctx.ui.warn(t(ctx, 'skills.unknown_sub', { sub: sub ?? '' }))
       },
     })
 

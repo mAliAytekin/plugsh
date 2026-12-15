@@ -1,5 +1,6 @@
 import crypto from 'node:crypto'
 import type { Context } from 'cordis'
+import { t } from '../../core/i18n.ts'
 import { ProviderError } from '../../core/llm.ts'
 import type {
   ModelInfo,
@@ -191,23 +192,28 @@ export function toOllamaMessages(messages: ChatMessage[]): OllamaMessage[] {
   return out
 }
 
-function mapHttpError(status: number, body: string, retryAfterHeader?: string | null): ProviderError {
+function mapHttpError(
+  status: number,
+  body: string,
+  retryAfterHeader: string | null | undefined,
+  ctx?: Context,
+): ProviderError {
   const lower = body.toLowerCase()
   const retryAfterMs = retryAfterHeader ? Number(retryAfterHeader) * 1000 : undefined
   const parsedRetryAfter =
     retryAfterMs !== undefined && Number.isFinite(retryAfterMs) ? retryAfterMs : undefined
 
   if (status === 401 || status === 403) {
-    return new ProviderError('auth', `Ollama kimlik doğrulama hatası (${status}): ${body}`, { status })
+    return new ProviderError('auth', t(ctx, 'llm.err.auth', { provider: 'Ollama', status, body }), { status })
   }
   if (status === 429) {
-    return new ProviderError('rate_limit', `Ollama hız sınırı aşıldı (${status}): ${body}`, {
+    return new ProviderError('rate_limit', t(ctx, 'llm.err.rate_limit', { provider: 'Ollama', status, body }), {
       status,
       retryAfterMs: parsedRetryAfter,
     })
   }
   if (status >= 500) {
-    return new ProviderError('server', `Ollama sunucu hatası (${status}): ${body}`, {
+    return new ProviderError('server', t(ctx, 'llm.err.server', { provider: 'Ollama', status, body }), {
       status,
       retryAfterMs: parsedRetryAfter,
     })
@@ -217,9 +223,9 @@ function mapHttpError(status: number, body: string, retryAfterHeader?: string | 
     lower.includes('too many tokens') ||
     lower.includes('num_ctx')
   ) {
-    return new ProviderError('context_length', `Bağlam penceresi aşıldı: ${body}`, { status })
+    return new ProviderError('context_length', t(ctx, 'llm.err.context', { provider: 'Ollama', body }), { status })
   }
-  return new ProviderError('bad_request', `Ollama isteği reddedildi (${status}): ${body}`, { status })
+  return new ProviderError('bad_request', t(ctx, 'llm.err.rejected', { provider: 'Ollama', status, body }), { status })
 }
 
 function parseCapabilities(rawCaps?: string[]): Cap[] {
@@ -241,7 +247,7 @@ function extractContextLength(modelInfo?: Record<string, unknown>): number | und
   return undefined
 }
 
-export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
+export function createOllamaProvider(cfg: OllamaConfig, ctx?: Context): ProviderDefinition {
   const baseUrl = cfg.baseUrl.replace(/\/+$/, '')
   const loopback = isLoopbackUrl(baseUrl)
 
@@ -344,21 +350,21 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
         })
       } catch (err) {
         if (req.signal.aborted) {
-          throw new ProviderError('aborted', 'İstek iptal edildi', { cause: err })
+          throw new ProviderError('aborted', t(ctx, 'llm.aborted'), { cause: err })
         }
         const msg = err instanceof Error ? err.message : String(err)
-        throw new ProviderError('network', `Ollama bağlantı hatası (${baseUrl}): ${msg}`, {
+        throw new ProviderError('network', t(ctx, 'llm.err.connection', { provider: 'Ollama', url: baseUrl, error: msg }), {
           cause: err,
         })
       }
 
       if (!response.ok) {
         const errText = await response.text().catch(() => '')
-        throw mapHttpError(response.status, errText, response.headers.get('retry-after'))
+        throw mapHttpError(response.status, errText, response.headers.get('retry-after'), ctx)
       }
 
       if (!response.body) {
-        throw new ProviderError('server', 'Ollama boş yanıt gövdesi döndürdü')
+        throw new ProviderError('server', t(ctx, 'llm.err.empty_body', { provider: 'Ollama' }))
       }
 
       const reader = response.body.getReader()
@@ -374,7 +380,7 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
         try {
           chunk = JSON.parse(trimmed) as OllamaStreamChunk
         } catch (err) {
-          throw new ProviderError('server', `Geçersiz Ollama NDJSON satırı: ${trimmed.slice(0, 120)}`, {
+          throw new ProviderError('server', t(ctx, 'llm.err.bad_ndjson', { data: trimmed.slice(0, 120) }), {
             cause: err,
           })
         }
@@ -384,7 +390,7 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
           if (lower.includes('context') || lower.includes('too many tokens')) {
             throw new ProviderError('context_length', chunk.error)
           }
-          throw new ProviderError('server', `Ollama akış hatası: ${chunk.error}`)
+          throw new ProviderError('server', t(ctx, 'llm.err.response', { provider: 'Ollama', error: chunk.error }))
         }
 
         const events: StreamEvent[] = []
@@ -462,16 +468,16 @@ export function createOllamaProvider(cfg: OllamaConfig): ProviderDefinition {
       } catch (err) {
         if (err instanceof ProviderError) throw err
         if (req.signal.aborted) {
-          throw new ProviderError('aborted', 'İstek iptal edildi', { cause: err })
+          throw new ProviderError('aborted', t(ctx, 'llm.aborted'), { cause: err })
         }
         const msg = err instanceof Error ? err.message : String(err)
-        throw new ProviderError('network', `Ollama akışı kesildi: ${msg}`, { cause: err })
+        throw new ProviderError('network', t(ctx, 'llm.err.stream_broken', { provider: 'Ollama', error: msg }), { cause: err })
       } finally {
         reader.releaseLock()
       }
 
       if (!sawDone) {
-        throw new ProviderError('network', 'Ollama akışı tamamlanmadan kapandı')
+        throw new ProviderError('network', t(ctx, 'llm.err.stream_incomplete', { provider: 'Ollama' }))
       }
     },
   }
@@ -482,7 +488,7 @@ export const ollamaPlugin = {
   inject: ['config', 'llm'] as const,
   apply(ctx: Context) {
     const cfg = ctx.config.load('ollama', DEFAULT_OLLAMA_CONFIG)
-    ctx.llm.registerProvider(createOllamaProvider(cfg))
+    ctx.llm.registerProvider(createOllamaProvider(cfg, ctx))
   },
 }
 

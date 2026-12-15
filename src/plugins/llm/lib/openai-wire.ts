@@ -1,4 +1,6 @@
 import crypto from 'node:crypto'
+import type { Context } from 'cordis'
+import { t } from '../../../core/i18n.ts'
 import { ProviderError } from '../../../core/llm.ts'
 import type { ModelInfo, ProviderRequest, StreamEvent } from '../../../core/llm.ts'
 import type { Cap, ChatMessage, ContentPart, ToolCall } from '../../../core/types.ts'
@@ -16,6 +18,8 @@ export interface OpenAiWireOptions {
   temperature?: number
   extraBody?: Record<string, unknown>
   stream?: boolean
+  /** Context for translating user-facing error messages (D-94). */
+  ctx?: Context
 }
 
 type OpenAiContentPart =
@@ -200,6 +204,7 @@ export function mapOpenAiHttpError(
   status: number,
   body: string,
   retryAfterHeader?: string | null,
+  ctx?: Context,
 ): ProviderError {
   const lower = body.toLowerCase()
   const retryAfterSec = retryAfterHeader ? Number(retryAfterHeader) : Number.NaN
@@ -208,21 +213,21 @@ export function mapOpenAiHttpError(
   if (status === 401 || status === 403) {
     return new ProviderError(
       'auth',
-      `${providerId} kimlik doğrulama hatası (${status}): ${body}`,
+      t(ctx, 'llm.err.auth', { provider: providerId, status, body }),
       { status },
     )
   }
   if (status === 429) {
     return new ProviderError(
       'rate_limit',
-      `${providerId} hız sınırı aşıldı (${status}): ${body}`,
+      t(ctx, 'llm.err.rate_limit', { provider: providerId, status, body }),
       { status, retryAfterMs },
     )
   }
   if (status >= 500) {
     return new ProviderError(
       'server',
-      `${providerId} sunucu hatası (${status}): ${body}`,
+      t(ctx, 'llm.err.server', { provider: providerId, status, body }),
       { status, retryAfterMs },
     )
   }
@@ -234,25 +239,29 @@ export function mapOpenAiHttpError(
   ) {
     return new ProviderError(
       'context_length',
-      `${providerId} bağlam penceresi aşıldı: ${body}`,
+      t(ctx, 'llm.err.context', { provider: providerId, body }),
       { status },
     )
   }
   return new ProviderError(
     'bad_request',
-    `${providerId} isteği reddedildi (${status}): ${body}`,
+    t(ctx, 'llm.err.rejected', { provider: providerId, status, body }),
     { status },
   )
 }
 
 /** Maps an `error` field found in a response body (streamed chunk or JSON reply) to `ProviderError`. */
-function bodyError(providerId: string, error: NonNullable<OpenAiStreamChunk['error']>): ProviderError {
+function bodyError(
+  providerId: string,
+  error: NonNullable<OpenAiStreamChunk['error']>,
+  ctx?: Context,
+): ProviderError {
   const errMsg = typeof error === 'string' ? error : error.message ?? JSON.stringify(error)
   const lower = errMsg.toLowerCase()
   if (lower.includes('context') || lower.includes('too many tokens')) {
     return new ProviderError('context_length', errMsg)
   }
-  return new ProviderError('server', `${providerId} yanıt hatası: ${errMsg}`)
+  return new ProviderError('server', t(ctx, 'llm.err.response', { provider: providerId, error: errMsg }))
 }
 
 export async function* streamOpenAiChat(
@@ -292,10 +301,10 @@ export async function* streamOpenAiChat(
     })
   } catch (err) {
     if (req.signal.aborted) {
-      throw new ProviderError('aborted', 'İstek iptal edildi', { cause: err })
+      throw new ProviderError('aborted', t(opts.ctx, 'llm.aborted'), { cause: err })
     }
     const msg = err instanceof Error ? err.message : String(err)
-    throw new ProviderError('network', `${opts.providerId} bağlantı hatası (${baseUrl}): ${msg}`, {
+    throw new ProviderError('network', t(opts.ctx, 'llm.err.connection', { provider: opts.providerId, url: baseUrl, error: msg }), {
       cause: err,
     })
   }
@@ -307,6 +316,7 @@ export async function* streamOpenAiChat(
       response.status,
       errText,
       response.headers.get('retry-after'),
+      opts.ctx,
     )
   }
 
@@ -314,7 +324,7 @@ export async function* streamOpenAiChat(
   if (!useStream) {
     const payload = (await response.json()) as OpenAiStreamChunk
     // Some gateways (OpenRouter) report failures in a 200 body.
-    if (payload.error) throw bodyError(opts.providerId, payload.error)
+    if (payload.error) throw bodyError(opts.providerId, payload.error, opts.ctx)
     const choice = payload.choices?.[0]
     const msg = choice?.message
     if (typeof msg?.reasoning_content === 'string') {
@@ -356,7 +366,7 @@ export async function* streamOpenAiChat(
   }
 
   if (!response.body) {
-    throw new ProviderError('server', `${opts.providerId} boş yanıt gövdesi döndürdü`)
+    throw new ProviderError('server', t(opts.ctx, 'llm.err.empty_body', { provider: opts.providerId }))
   }
 
   const reader = response.body.getReader()
@@ -429,12 +439,12 @@ export async function* streamOpenAiChat(
     } catch (err) {
       throw new ProviderError(
         'server',
-        `${opts.providerId} geçersiz SSE JSON verisi: ${data.slice(0, 120)}`,
+        t(opts.ctx, 'llm.err.bad_sse', { provider: opts.providerId, data: data.slice(0, 120) }),
         { cause: err },
       )
     }
 
-    if (chunk.error) throw bodyError(opts.providerId, chunk.error)
+    if (chunk.error) throw bodyError(opts.providerId, chunk.error, opts.ctx)
 
     const events: StreamEvent[] = []
     const choice = chunk.choices?.[0]
@@ -523,10 +533,10 @@ export async function* streamOpenAiChat(
   } catch (err) {
     if (err instanceof ProviderError) throw err
     if (req.signal.aborted) {
-      throw new ProviderError('aborted', 'İstek iptal edildi', { cause: err })
+      throw new ProviderError('aborted', t(opts.ctx, 'llm.aborted'), { cause: err })
     }
     const msg = err instanceof Error ? err.message : String(err)
-    throw new ProviderError('network', `${opts.providerId} SSE akışı kesildi: ${msg}`, {
+    throw new ProviderError('network', t(opts.ctx, 'llm.err.stream_broken', { provider: opts.providerId, error: msg }), {
       cause: err,
     })
   } finally {
@@ -540,7 +550,7 @@ export async function* streamOpenAiChat(
       }
       yield { type: 'done', finishReason }
     } else {
-      throw new ProviderError('network', `${opts.providerId} SSE akışı tamamlanmadan kapandı`)
+      throw new ProviderError('network', t(opts.ctx, 'llm.err.stream_incomplete', { provider: opts.providerId }))
     }
   }
 }

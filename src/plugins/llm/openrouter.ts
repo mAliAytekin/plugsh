@@ -129,7 +129,7 @@ export function mapOpenRouterModel(item: OpenRouterApiModel): ModelInfo {
 
 export function createOpenRouterProvider(
   cfg: OpenRouterConfig,
-  opts: { apiKey?: string },
+  opts: { apiKey?: string; ctx?: Context },
 ): ProviderDefinition {
   const baseUrl = cfg.baseUrl.replace(/\/+$/, '')
 
@@ -183,6 +183,7 @@ export function createOpenRouterProvider(
 
     chat(req) {
       return streamOpenAiChat(req, {
+        ctx: opts.ctx,
         providerId: 'openrouter',
         baseUrl,
         apiKey: opts.apiKey,
@@ -205,7 +206,7 @@ export const openrouterPlugin = {
       ctx.secrets.register(cfg.apiKeyEnv, apiKey)
     }
 
-    ctx.llm.registerProvider(createOpenRouterProvider(cfg, { apiKey }))
+    ctx.llm.registerProvider(createOpenRouterProvider(cfg, { apiKey, ctx }))
   },
 }
 
