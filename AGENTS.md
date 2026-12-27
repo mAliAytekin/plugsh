@@ -2,6 +2,7 @@
 
 This file contains the shared instructions for coding agents working in this repository (Codex, Claude Code, and others). `CLAUDE.md` imports this file. **Rules live only here.**
 
+
 ## Project
 
 `plugsh` is a plugin-based CLI coding agent (harness) for personal use. Key properties:
